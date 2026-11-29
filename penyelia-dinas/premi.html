@@ -784,11 +784,18 @@ function isStandaloneR(item) {
 
         const mas = entry.mas || {};
         const asmas = entry.asmas || {};
-        const noDinas = escapeHtml(entry.key);
-
+        const noDinas = escapeHtml(entry.key || "-");
         const ketDisp = mas.keterangan || asmas.keterangan || "Sudah Diinput";
         const safeKetDisp = escapeHtml(ketDisp);
         const colorClass = getStatusColorClass(ketDisp);
+
+        const masKa = String(mas.no_ka || "-").trim();
+        const asmasKa = String(asmas.no_ka || "-").trim();
+        const masRel = String(mas.relasi || "-").trim();
+        const asmasRel = String(asmas.relasi || "-").trim();
+
+        const isSameKa = masKa.toUpperCase() === asmasKa.toUpperCase();
+        const isSameRel = masRel.toUpperCase() === asmasRel.toUpperCase();
 
         // Baris 1: MAS (ATAS)
         trHtml += `
@@ -798,8 +805,14 @@ function isStandaloneR(item) {
             <td style="text-align: center;">${escapeHtml(mas.nipp || '-')}</td>
             <td style="text-align: center; font-weight: 700;">MAS</td>
             <td rowspan="2" style="text-align: center; vertical-align: middle; font-weight: 800; color: #000000;">${noDinas}</td>
-            <td style="text-align: center; font-weight: 700;">${escapeHtml(mas.no_ka || '-')}</td>
-            <td style="text-align: center;">${escapeHtml(mas.relasi || '-')}</td>
+            ${isSameKa
+              ? `<td rowspan="2" style="text-align: center; vertical-align: middle; font-weight: 700;">${escapeHtml(masKa)}</td>`
+              : `<td style="text-align: center; font-weight: 700;">${escapeHtml(masKa)}</td>`
+            }
+            ${isSameRel
+              ? `<td rowspan="2" style="text-align: center; vertical-align: middle;">${escapeHtml(masRel)}</td>`
+              : `<td style="text-align: center;">${escapeHtml(masRel)}</td>`
+            }
             <td class="${colorClass}" style="text-align: right;">${escapeHtml(formatRupiah(mas.premi_1))}</td>
             <td class="${colorClass}" style="text-align: right;">${escapeHtml(formatRupiah(mas.premi_2))}</td>
             <td rowspan="2" class="${colorClass}" style="text-align: center; vertical-align: middle;">${safeKetDisp}</td>
@@ -812,8 +825,8 @@ function isStandaloneR(item) {
             <td style="text-align: left; font-weight: 700;">${escapeHtml(asmas.nama || '-')}</td>
             <td style="text-align: center;">${escapeHtml(asmas.nipp || '-')}</td>
             <td style="text-align: center; font-weight: 700;">ASMAS</td>
-            <td style="text-align: center; font-weight: 700;">${escapeHtml(asmas.no_ka || '-')}</td>
-            <td style="text-align: center;">${escapeHtml(asmas.relasi || '-')}</td>
+            ${!isSameKa ? `<td style="text-align: center; font-weight: 700;">${escapeHtml(asmasKa)}</td>` : ""}
+            ${!isSameRel ? `<td style="text-align: center;">${escapeHtml(asmasRel)}</td>` : ""}
             <td class="${colorClass}" style="text-align: right;">${escapeHtml(formatRupiah(asmas.premi_1))}</td>
             <td class="${colorClass}" style="text-align: right;">${escapeHtml(formatRupiah(asmas.premi_2))}</td>
           </tr>
