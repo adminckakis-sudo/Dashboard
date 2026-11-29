@@ -84,7 +84,6 @@
     .input-uppercase { text-transform: uppercase; }
     .input-rupiah { text-align: right; font-weight: 700; transition: all 0.3s ease; }
 
-    /* Class Warna 2 Status Premi */
     .status-sudah { background-color: #fef9c3 !important; color: #ca8a04 !important; border-color: #fde047 !important; }
     .status-terkirim { background-color: #dcfce7 !important; color: #15803d !important; border-color: #86efac !important; }
 
@@ -183,7 +182,6 @@
 </head>
 <body>
 
-  <!-- HEADER DENGAN PROFIL DAN TOMBOL LOGOUT SEPERTI DI PREMI.HTML -->
   <header class="top-header" role="banner">
     <div class="top-header-inner" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
       <div class="header-left-group" style="display: flex; align-items: center; gap: 14px;">
@@ -208,7 +206,6 @@
   </header>
 
   <div class="app-layout-wrapper">
-    <!-- SIDEBAR PERSIS DENGAN OPSI CETAK/PDF SEPERTI DI PREMI.HTML -->
     <aside class="app-sidebar collapsed no-print" id="app-sidebar" aria-label="Sidebar Navigasi">
       <div>
         <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange, #F06400); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
@@ -262,13 +259,13 @@
             </svg>
             <span class="sidebar-text">Papan Pantauan</span>
           </a>
-            <a href="./rekap-pegawai.html" class="sidebar-item" title="Rekapitulasi Pegawai">
+          <a href="./rekap-pegawai.html" class="sidebar-item" title="Rekapitulasi Pegawai">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="3" y1="9" x2="21" y2="9"></line>
-            <line x1="9" y1="21" x2="9" y2="9"></line>
-            <path d="M13 13h4"></path>
-            <path d="M13 17h4"></path>
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+              <path d="M13 13h4"></path>
+              <path d="M13 17h4"></path>
             </svg>
             <span class="sidebar-text">Rekapitulasi Pegawai</span>
           </a>
@@ -304,20 +301,19 @@
                   <th style="width: 3%;">NO</th>
                   <th style="width: 8%;">KODE DINASAN</th>
                   <th style="width: 6%;">JABATAN</th>
-                  <th style="width: 18%;">NAMA ASP</th>
+                  <th style="width: 19%;">NAMA ASP</th>
                   <th style="width: 8%;">NIPP</th>
-                  <th style="width: 7%;">NO KA</th>
-                  <th style="width: 7%;">RELASI</th>
-                  <th style="width: 9%;">PREMI 1</th>
-                  <th style="width: 9%;">PREMI 2</th>
-                  <th style="width: 11%;">STATUS PREMI</th>
+                  <th style="width: 8%;">NO KA</th>
+                  <th style="width: 8%;">RELASI</th>
+                  <th style="width: 11%;">PREMI</th>
+                  <th style="width: 12%;">STATUS PREMI</th>
                   <th style="width: 14%;">CATATAN</th>
                   <th style="width: 6%;">AKSI</th>
                 </tr>
               </thead>
               <tbody id="editTableBody">
                 <tr>
-                  <td colspan="12" style="padding: 24px; color: #64748b; text-align: center;">
+                  <td colspan="11" style="padding: 24px; color: #64748b; text-align: center;">
                     Pilih tanggal dinas dan klik <strong>Muat Data</strong>.
                   </td>
                 </tr>
@@ -467,7 +463,6 @@
       return 0;
     }
 
-    // Setiap kode dinasan berdiri sendiri dengan pasangannya (MAS + ASMAS) sesuai Master_Template_Dinasan
     async function fetchMasterDinasan() {
       try {
         const res = await fetch(`${API_URL}?action=getMasterDinasan`);
@@ -557,10 +552,8 @@
               ka_1: g.ka_mas || g.ka_asmas || "",
               ka_2: g.ka_asmas || g.ka_mas || "",
               relasi: relDisplay,
-              mas_p1: g.mas_p1 || 0,
-              mas_p2: g.mas_p2 || 0,
-              asmas_p1: g.asmas_p1 || 0,
-              asmas_p2: g.asmas_p2 || 0
+              mas_p1: g.mas_p1 || g.mas_p2 || 0,
+              asmas_p1: g.asmas_p1 || g.asmas_p2 || 0
             };
           });
         }
@@ -580,10 +573,7 @@
       setInputValue("mdRelasi", p.relasi);
 
       setInputValue("mdMasP1", p.mas_p1 > 0 ? formatRupiahInput(p.mas_p1) : "");
-      setInputValue("mdMasP2", p.mas_p2 > 0 ? formatRupiahInput(p.mas_p2) : "");
-
       setInputValue("mdAsmasP1", p.asmas_p1 > 0 ? formatRupiahInput(p.asmas_p1) : "");
-      setInputValue("mdAsmasP2", p.asmas_p2 > 0 ? formatRupiahInput(p.asmas_p2) : "");
     }
 
     function formatRupiahInput(val) {
@@ -608,12 +598,10 @@
 
     function updateRowStatusColor(idx, statusVal) {
       const p1El = document.getElementById(`ed_p1_${idx}`);
-      const p2El = document.getElementById(`ed_p2_${idx}`);
       const selectEl = document.getElementById(`ed_status_${idx}`);
-
       const colorClass = getStatusColorClass(statusVal);
 
-      [p1El, p2El, selectEl].forEach(el => {
+      [p1El, selectEl].forEach(el => {
         if (el) {
           el.classList.remove("status-sudah", "status-terkirim");
           el.classList.add(colorClass);
@@ -621,7 +609,6 @@
       });
     }
 
-    // Mengubah seluruh status premi pada tanggal yang tertampil menjadi "Terkirim" lalu menyimpan ke server
     async function markAllDisplayedAsTerkirim() {
       const tanggal = document.getElementById("inputTanggalEdit").value;
       if (!tanggal) {
@@ -700,7 +687,7 @@
       tomSelectInstances = {};
 
       const tbody = document.getElementById("editTableBody");
-      tbody.innerHTML = `<tr><td colspan="12" style="padding: 24px; text-align: center; color: #64748b;">Memuat data...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; text-align: center; color: #64748b;">Memuat data...</td></tr>`;
 
       try {
         const res = await fetch(`${API_URL}?action=getDinasan&tanggal=${encodeURIComponent(tanggal)}`);
@@ -722,30 +709,30 @@
           });
           renderEditTable(loadedCurrentData);
         } else {
-          tbody.innerHTML = `<tr><td colspan="12" style="padding: 24px; color: #ef4444; text-align: center;">Gagal memuat data.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; color: #ef4444; text-align: center;">Gagal memuat data.</td></tr>`;
         }
       } catch (err) {
         console.error(err);
-        tbody.innerHTML = `<tr><td colspan="12" style="padding: 24px; color: #ef4444; text-align: center;">Kesalahan server.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; color: #ef4444; text-align: center;">Kesalahan server.</td></tr>`;
       }
     }
 
     function renderEditTable(dataList) {
       const tbody = document.getElementById("editTableBody");
       if (dataList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="12" style="padding: 24px; text-align: center;">Tidak ada data dinasan. Silakan klik "Tambah Dinasan Baru" atau "Tambah Running".</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; text-align: center;">Tidak ada data dinasan. Silakan klik "Tambah Dinasan Baru" atau "Tambah Running".</td></tr>`;
         return;
       }
 
       let html = "";
       dataList.forEach((item, idx) => {
-        const p1Formatted = formatRupiahInput(item.premi_1);
-        const p2Formatted = formatRupiahInput(item.premi_2);
+        const premiNominal = Number(item.premi_1) || Number(item.premi_2) || 0;
+        const p1Formatted = formatRupiahInput(premiNominal);
         const rawKet = String(item.keterangan || "").trim().toLowerCase();
         const currentStatus = (rawKet === "terkirim ke payroll" || rawKet === "terkirim" || rawKet.includes("terkirim"))
-                  ? "Terkirim Ke Payroll"
-                  : "Sudah Diinput";        
-          const colorClass = getStatusColorClass(currentStatus);
+          ? "Terkirim Ke Payroll"
+          : "Sudah Diinput";
+        const colorClass = getStatusColorClass(currentStatus);
         const isRowR = String(item.posisi || "").trim().toUpperCase() === "R" || String(item.no_dinasan || "").trim().toUpperCase() === "R";
         const jabatanDisplay = isRowR ? "" : (item.jabatan || "MAS");
         const catatanVal = item.catatan ?? "";
@@ -761,7 +748,6 @@
             <td><input type="text" class="input-cell input-uppercase" id="ed_relasi_${idx}" value="${item.relasi || ''}"></td>
             
             <td><input type="text" class="input-cell input-rupiah ${colorClass}" id="ed_p1_${idx}" value="${p1Formatted}" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)"></td>
-            <td><input type="text" class="input-cell input-rupiah ${colorClass}" id="ed_p2_${idx}" value="${p2Formatted}" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)"></td>
             
             <td>
               <select id="ed_status_${idx}" class="select-status ${colorClass}" onchange="updateRowStatusColor(${idx}, this.value)">
@@ -837,7 +823,7 @@
         no_ka: document.getElementById(`ed_noka_${idx}`).value,
         relasi: document.getElementById(`ed_relasi_${idx}`).value,
         premi_1: cleanRupiahToNumber(document.getElementById(`ed_p1_${idx}`).value),
-        premi_2: cleanRupiahToNumber(document.getElementById(`ed_p2_${idx}`).value)
+        premi_2: 0
       };
 
       if (isRowR) {
@@ -999,7 +985,7 @@
                 <input type="text" id="mdNoKa1" class="modal-input input-uppercase" placeholder="U54">
               </div>
               <div class="modal-col">
-                <label style="font-weight:700;">No KA 2 :</label>
+                <label style="font-weight:700;">No KA 2:</label>
                 <input type="text" id="mdNoKa2" class="modal-input input-uppercase" placeholder="U55">
               </div>
               <div class="modal-col">
@@ -1008,7 +994,6 @@
               </div>
             </div>
 
-            <!-- BLOK MASINIS -->
             <div class="crew-section-box">
               <div class="crew-section-title">1. Masinis (MAS)</div>
               <div class="modal-row">
@@ -1023,17 +1008,12 @@
               </div>
               <div class="modal-row">
                 <div class="modal-col">
-                  <label style="font-weight:700;">Premi Masinis 1 (Rp):</label>
+                  <label style="font-weight:700;">Premi Masinis (Rp):</label>
                   <input type="text" id="mdMasP1" class="modal-input input-rupiah" placeholder="0" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)">
-                </div>
-                <div class="modal-col">
-                  <label style="font-weight:700;">Premi Masinis 2 (Rp):</label>
-                  <input type="text" id="mdMasP2" class="modal-input input-rupiah" placeholder="0" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)">
                 </div>
               </div>
             </div>
 
-            <!-- BLOK ASISTEN MASINIS -->
             <div class="crew-section-box">
               <div class="crew-section-title">2. Asisten Masinis (ASMAS)</div>
               <div class="modal-row">
@@ -1048,12 +1028,8 @@
               </div>
               <div class="modal-row">
                 <div class="modal-col">
-                  <label style="font-weight:700;">Premi Asmas 1 (Rp):</label>
+                  <label style="font-weight:700;">Premi Asmas (Rp):</label>
                   <input type="text" id="mdAsmasP1" class="modal-input input-rupiah" placeholder="0" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)">
-                </div>
-                <div class="modal-col">
-                  <label style="font-weight:700;">Premi Asmas 2 (Rp):</label>
-                  <input type="text" id="mdAsmasP2" class="modal-input input-rupiah" placeholder="0" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)">
                 </div>
               </div>
             </div>
@@ -1063,7 +1039,7 @@
                 <label style="font-weight:700;">Status Premi Awal:</label>
                 <select id="mdStatusSelect" class="modal-input">
                   <option value="Sudah Diinput" selected>Sudah Diinput</option>
-                  <option value="Terkirim">Terkirim</option>
+                  <option value="Terkirim Ke Payroll">Terkirim Ke Payroll</option>
                 </select>
               </div>
               <div class="modal-col">
@@ -1131,10 +1107,7 @@
           const asmasRelasi = relasiParts[1] || relasiParts[0] || baseRelasi;
 
           const masP1 = cleanRupiahToNumber(getInputValue('mdMasP1'));
-          const masP2 = cleanRupiahToNumber(getInputValue('mdMasP2'));
-
           const asmasP1 = cleanRupiahToNumber(getInputValue('mdAsmasP1'));
-          const asmasP2 = cleanRupiahToNumber(getInputValue('mdAsmasP2'));
           const catatanVal = document.getElementById('mdCatatan') ? document.getElementById('mdCatatan').value.trim() : "";
 
           return {
@@ -1148,7 +1121,7 @@
               no_ka: masKa,
               relasi: masRelasi,
               premi_1: masP1,
-              premi_2: masP2,
+              premi_2: 0,
               catatan: catatanVal
             } : null,
             asmas: asmasNama ? {
@@ -1158,7 +1131,7 @@
               no_ka: asmasKa,
               relasi: asmasRelasi,
               premi_1: asmasP1,
-              premi_2: asmasP2,
+              premi_2: 0,
               catatan: catatanVal
             } : null
           };
@@ -1252,12 +1225,8 @@
 
             <div class="modal-row">
               <div class="modal-col">
-                <label style="font-weight:700;">Premi 1 (Rp):</label>
+                <label style="font-weight:700;">Premi (Rp):</label>
                 <input type="text" id="mdRP1" class="modal-input input-rupiah" placeholder="0" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)">
-              </div>
-              <div class="modal-col">
-                <label style="font-weight:700;">Premi 2 (Rp):</label>
-                <input type="text" id="mdRP2" class="modal-input input-rupiah" placeholder="0" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)">
               </div>
             </div>
 
@@ -1306,7 +1275,7 @@
               no_ka: getInputValue('mdRNoKa'),
               relasi: getInputValue('mdRRelasi'),
               premi_1: cleanRupiahToNumber(getInputValue('mdRP1')),
-              premi_2: cleanRupiahToNumber(getInputValue('mdRP2')),
+              premi_2: 0,
               catatan: catatanVal
             }
           };
@@ -1448,6 +1417,7 @@
         Swal.fire("Error", "Gagal menghapus data di server.", "error");
       }
     }
+
     function bindEnterToSaveRow(idx) {
       const tbody = document.getElementById("editTableBody");
       const rowEl = tbody ? tbody.children[idx] : null;
@@ -1456,7 +1426,6 @@
       rowEl.addEventListener("keydown", function(e) {
         if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
 
-        // Jika dropdown Tom Select sedang terbuka, biarkan Enter memilih item dulu
         const tsInst = tomSelectInstances[idx];
         if (tsInst && tsInst.isOpen) return;
 
