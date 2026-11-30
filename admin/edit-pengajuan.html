@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Progress Pengajuan & Perpanjangan - UPT Crew KA Kisaran</title>
+    <link rel="shortcut icon" href="../favicon.ico">
+    <link rel="apple-touch-icon" href="../favicon.ico">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,6 +95,47 @@
     </script>
 
     <style>
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 10px 16px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .sidebar-logo-mark {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: var(--kai-orange, #f06400);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+        .sidebar-brand-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+            overflow: hidden;
+        }
+        .sidebar-brand-title {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #fff;
+            white-space: nowrap;
+        }
+        .sidebar-brand-sub {
+            font-size: 0.68rem;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+        .app-sidebar.collapsed .sidebar-brand-text {
+            display: none;
+        }
         .card-container {
             background: #fff;
             border: 1px solid var(--border-color, #e2e8f0);
@@ -105,6 +148,8 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
             margin-bottom: 16px;
         }
         .btn-add-pengajuan {
@@ -157,7 +202,7 @@
             color: var(--kai-orange, #f06400);
             border-bottom-color: var(--kai-orange, #f06400);
         }
-        
+
         .modal-backdrop {
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -174,6 +219,8 @@
             width: 90%;
             max-width: 550px;
             box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            max-height: 90vh;
+            overflow-y: auto;
         }
         .btn-action {
             padding: 6px 12px;
@@ -183,13 +230,18 @@
             font-size: 0.75rem;
             cursor: pointer;
         }
+        .btn-action:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
         .btn-update { background-color: var(--kai-orange, #f06400); color: #fff; }
-        .btn-update:hover { background-color: #d95700; }
+        .btn-update:hover:not(:disabled) { background-color: #d95700; }
         .btn-delete { background-color: #ef4444; color: #fff; }
-        .btn-delete:hover { background-color: #dc2626; }
-        
+        .btn-delete:hover:not(:disabled) { background-color: #dc2626; }
+
         .form-group-custom {
             margin-bottom: 12px;
+            position: relative;
         }
         .form-group-custom label {
             display: block;
@@ -207,9 +259,51 @@
             font-size: 0.85rem;
             box-sizing: border-box;
         }
+        .form-control-custom:focus {
+            outline: none;
+            border-color: var(--kai-orange, #f06400);
+        }
         .form-control-custom:read-only {
             background-color: #f1f5f9;
             color: #64748b;
+        }
+        .search-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-top: none;
+            border-radius: 0 0 6px 6px;
+            box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1050;
+            display: none;
+        }
+        .suggestion-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 0.83rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+        .suggestion-item:hover {
+            background-color: #fff7ed;
+            color: #c2410c;
+        }
+        .suggestion-nipp {
+            font-family: monospace;
+            font-weight: 700;
+            color: #475569;
+            font-size: 0.78rem;
         }
         .step-item {
             display: flex;
@@ -255,16 +349,16 @@
     <header class="top-header" role="banner">
         <div class="top-header-inner">
             <div class="header-left-group">
-                <button id="btn-toggle-menu" type="button" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer;">
-                    <i class="fa-solid fa-bars"></i>
+                <button id="btn-toggle-menu" type="button" aria-label="Toggle Menu" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 0.95rem;">
+                    &#9776;
                 </button>
                 <div class="brand-affiliation">
                     <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
-                </div> 
+                </div>
             </div>
             <div class="header-right-group">
                 <button type="button" class="btn" style="background-color: #ef4444; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; cursor: pointer;" onclick="handleLogout()">
-                    <i class="fa-solid fa-right-from-bracket"></i> Logout
+                    Logout
                 </button>
             </div>
         </div>
@@ -273,13 +367,21 @@
     <div class="app-layout-wrapper">
         <aside class="app-sidebar collapsed" id="app-sidebar">
             <div>
+                <div class="sidebar-brand">
+                    <span class="sidebar-logo-mark" aria-hidden="true">KAI</span>
+                    <div class="sidebar-brand-text">
+                        <span class="sidebar-brand-title">CREW KISARAN</span>
+                        <span class="sidebar-brand-sub">Sertifikasi ASP</span>
+                    </div>
+                </div>
+
                 <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; color: var(--kai-orange); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
                 <nav style="display: flex; flex-direction: column; gap: 6px;">
                     <a href="../index.html" class="sidebar-item">
-                        <i class="fa-solid fa-house"></i> <span class="sidebar-text">Homepage</span>
+                        <span class="sidebar-text">Homepage</span>
                     </a>
                     <a href="../admin/homepage-admin.html" class="sidebar-item">
-                        <i class="fa-solid fa-user-shield"></i> <span class="sidebar-text">Administrator</span>
+                        <span class="sidebar-text">Administrator</span>
                     </a>
                     <div class="sidebar-sub-menu" style="display: flex; flex-direction: column; gap: 2px; padding-left: 16px; border-left: 2px solid rgba(240, 100, 0, 0.3);">
                         <a href="./data-logger.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
@@ -307,10 +409,10 @@
                 <!-- TAB SWITCHER -->
                 <div class="tab-container">
                     <button type="button" class="tab-button active" id="tabPengajuanBaru" onclick="switchTab('BARU')">
-                        <i class="fa-solid fa-file-circle-plus"></i> Pengajuan Baru
+                        Pengajuan Baru
                     </button>
                     <button type="button" class="tab-button" id="tabPerpanjangan" onclick="switchTab('PERPANJANGAN')">
-                        <i class="fa-solid fa-arrows-rotate"></i> Progress Perpanjangan
+                        Progress Perpanjangan
                     </button>
                 </div>
 
@@ -320,7 +422,7 @@
                             Daftar Usulan Pengajuan Baru
                         </h2>
                         <button type="button" class="btn-add-pengajuan" id="btnOpenAddModal">
-                            <i class="fa-solid fa-plus"></i> Tambah Pengajuan Baru
+                            + Tambah Pengajuan Baru
                         </button>
                     </div>
 
@@ -339,7 +441,7 @@
                             <tbody id="progressTableBody">
                                 <tr>
                                     <td colspan="6" class="cell-center" style="padding: 20px; color: var(--text-muted);">
-                                        <i class="fa-solid fa-spinner fa-spin"></i> Memuat data dari Google Spreadsheet...
+                                        Memuat data dari Google Spreadsheet...
                                     </td>
                                 </tr>
                             </tbody>
@@ -354,8 +456,20 @@
     <div id="addModal" class="modal-backdrop">
         <div class="modal-content">
             <h3 style="margin-top:0; color: var(--kai-blue); margin-bottom: 16px;">Input Pengajuan Sertifikasi Baru</h3>
-            
+
             <form id="formTambahPengajuan">
+                <div class="form-group-custom">
+                    <label for="searchPegawaiModal">Cari Nama atau NIPP Pegawai</label>
+                    <input
+                        type="text"
+                        id="searchPegawaiModal"
+                        class="form-control-custom"
+                        placeholder="Ketik nama pegawai atau NIPP untuk mencari..."
+                        autocomplete="off"
+                    >
+                    <div id="pegawaiSuggestions" class="search-suggestions"></div>
+                </div>
+
                 <div class="form-group-custom">
                     <label for="addNipp">NIPP Pegawai</label>
                     <input type="text" id="addNipp" class="form-control-custom" placeholder="Ketik NIPP personel (Contoh: 51128)..." required>
@@ -389,10 +503,10 @@
         <div class="modal-content">
             <h3 style="margin-top:0; color: var(--kai-blue);">Update Progress <span id="modalModeTitle">Pengajuan</span></h3>
             <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 16px;">Pegawai: <strong id="modalNama"></strong> (<span id="modalNipp"></span>)</p>
-            
+
             <form id="formUpdateProgress">
                 <input type="hidden" id="modalIndex">
-                
+
                 <div style="margin-bottom: 16px;">
                     <div class="step-item" id="containerRefresh">
                         <label class="step-label">
@@ -433,7 +547,7 @@
                 <div id="smartCardUploadContainer" style="display: none; background: #f8fafc; padding: 12px; border: 1px dashed #cbd5e1; border-radius: 6px; margin-bottom: 16px;">
                     <div class="form-group-custom" style="margin-bottom: 0;">
                         <label for="smartCardExpInput" style="font-size: 0.8rem; font-weight: 700; display: block; margin-bottom: 4px;">
-                            <i class="fa-solid fa-calendar-xmark" style="color: var(--kai-orange);"></i> Tanggal Kadaluwarsa Smart Card Baru
+                            Tanggal Kadaluwarsa Smart Card Baru
                         </label>
                         <input type="date" id="smartCardExpInput" class="form-control-custom">
                     </div>
@@ -456,6 +570,8 @@
         var pengajuanList = [];
         var perpanjanganList = [];
         var activeTab = 'BARU';
+        var isSubmittingAdd = false;
+        var matchedPegawai = null;
 
         var steps = [
             { key: 'refresh', chk: 'chkRefresh', date: 'dateRefresh', container: 'containerRefresh' },
@@ -464,6 +580,45 @@
             { key: 'ujiSertifikasi', chk: 'chkUjiSertifikasi', date: 'dateUjiSertifikasi', container: 'containerUjiSertifikasi' },
             { key: 'terimaSmartCard', chk: 'chkTerimaSmartCard', date: 'dateTerimaSmartCard', container: 'containerTerimaSmartCard' }
         ];
+
+        function normalizeNipp(nipp) {
+            return String(nipp || '').replace(/\s+/g, '').trim();
+        }
+
+        function normalizeProgressRecord(rec) {
+            return {
+                nama: String(rec.nama || '').trim(),
+                nipp: normalizeNipp(rec.nipp),
+                jabatan: String(rec.jabatan || '-').trim(),
+                tingkat: String(rec.tingkat || 'PERTAMA').trim().toUpperCase(),
+                refresh: Boolean(rec.refresh),
+                refreshDate: rec.refreshDate || '',
+                diajukan: Boolean(rec.diajukan),
+                diajukanDate: rec.diajukanDate || '',
+                disetujuiMT: Boolean(rec.disetujuiMT),
+                disetujuiMTDate: rec.disetujuiMTDate || '',
+                ujiSertifikasi: Boolean(rec.ujiSertifikasi),
+                ujiSertifikasiDate: rec.ujiSertifikasiDate || '',
+                terimaSmartCard: Boolean(rec.terimaSmartCard),
+                terimaSmartCardDate: rec.terimaSmartCardDate || '',
+                smartCardExpDate: rec.expBaru || rec.smartCardExpDate || ''
+            };
+        }
+
+        async function fetchProgressFromDatabase() {
+            try {
+                const res = await fetch(WEB_APP_URL + "?action=getProgress&_t=" + Date.now(), {
+                    method: "GET"
+                });
+                if (!res.ok) return null;
+                const data = await res.json();
+                const rows = Array.isArray(data) ? data : (Array.isArray(data.records) ? data.records : (Array.isArray(data.data) ? data.data : null));
+                return rows;
+            } catch (err) {
+                console.warn("Fetch progress dari database belum tersedia/gagal, memakai cache lokal:", err);
+                return null;
+            }
+        }
 
         async function sendLogToSpreadsheet(nipp, nama, actionText) {
             try {
@@ -492,22 +647,79 @@
             }
         }
 
+        async function syncAllData() {
+            var localBaru = JSON.parse(localStorage.getItem('pengajuanBaruList') || '[]').map(normalizeProgressRecord);
+            var localPerp = JSON.parse(localStorage.getItem('perpanjanganList') || '[]').map(normalizeProgressRecord);
+            var dbRows = await fetchProgressFromDatabase();
+
+            if (Array.isArray(dbRows)) {
+                var dbBaru = dbRows
+                    .filter(function(r) { return String(r.jenis || '').toUpperCase() === 'BARU'; })
+                    .map(normalizeProgressRecord)
+                    .filter(function(r) { return r.nipp !== ''; });
+
+                pengajuanList = dbBaru;
+                localStorage.setItem('pengajuanBaruList', JSON.stringify(pengajuanList));
+
+                var dbPerpMap = {};
+                dbRows
+                    .filter(function(r) { return String(r.jenis || '').toUpperCase() === 'PERPANJANGAN'; })
+                    .map(normalizeProgressRecord)
+                    .forEach(function(r) {
+                        if (r.nipp) dbPerpMap[r.nipp] = r;
+                    });
+
+                localPerp = Object.values(dbPerpMap);
+                localStorage.setItem('perpanjanganList', JSON.stringify(localPerp));
+            } else {
+                pengajuanList = localBaru;
+            }
+
+            if (rawData.length > 0) {
+                rebuildPerpanjanganList(localPerp);
+            }
+
+            renderTable();
+        }
+
+        function rebuildPerpanjanganList(savedPerpanjangan) {
+            var today = new Date();
+            var savedList = savedPerpanjangan || JSON.parse(localStorage.getItem('perpanjanganList') || '[]').map(normalizeProgressRecord);
+
+            perpanjanganList = rawData.filter(function(item) {
+                if (!item.expDateObj) return false;
+                var diffTime = item.expDateObj.getTime() - today.getTime();
+                var diffDays = Math.ceil(diffTime / (1000 * 3600 * 24));
+                item.diffDays = diffDays;
+                return diffDays <= 730;
+            }).map(function(item) {
+                var existing = savedList.find(function(s) { return normalizeNipp(s.nipp) === normalizeNipp(item.nipp); });
+                return existing ? Object.assign({}, item, existing) : Object.assign({}, item, {
+                    refresh: false,
+                    diajukan: false,
+                    disetujuiMT: false,
+                    ujiSertifikasi: false,
+                    terimaSmartCard: false,
+                    smartCardExpDate: ''
+                });
+            });
+        }
+
         function fetchDirectSpreadsheetData() {
             window.handleSpreadsheetResponse = function(response) {
                 if (!response || !response.table || !response.table.rows) return;
-                
+
                 var rows = response.table.rows;
-                var today = new Date();
 
                 rawData = rows.map(function(r) {
                     var c = r.c;
                     if (!c) return null;
-                    
+
                     var namaVal = (c[1] && c[1].v !== null && c[1].v !== undefined) ? String(c[1].v).trim() : '';
-                    var nippVal = (c[2] && c[2].v !== null && c[2].v !== undefined) ? String(c[2].v).trim() : '';
+                    var nippVal = (c[2] && c[2].v !== null && c[2].v !== undefined) ? normalizeNipp(c[2].v) : '';
                     var jabatanVal = (c[3] && c[3].v !== null && c[3].v !== undefined) ? String(c[3].v).trim() : '';
                     var tingkatVal = (c[4] && c[4].v !== null && c[4].v !== undefined) ? String(c[4].v).trim() : '';
-                    
+
                     var expVal = (c[5] && c[5].v !== null && c[5].v !== undefined) ? c[5].v : null;
                     var expDateObj = parseGoogleDate(expVal);
 
@@ -519,36 +731,20 @@
                         expDateObj: expDateObj,
                         expDateStr: (c[5] && c[5].f) ? c[5].f : (expDateObj ? formatDateISOToVerbose(expDateObj) : '-')
                     };
-                }).filter(function(item) { 
-                    return item !== null && item.nipp !== '' && item.nipp.toUpperCase() !== 'NIPP'; 
+                }).filter(function(item) {
+                    return item !== null && item.nipp !== '' && item.nipp.toUpperCase() !== 'NIPP';
                 });
 
-                var savedPerpanjangan = JSON.parse(localStorage.getItem('perpanjanganList') || '[]');
-
-                perpanjanganList = rawData.filter(function(item) {
-                    if (!item.expDateObj) return false;
-                    var diffTime = item.expDateObj.getTime() - today.getTime();
-                    var diffDays = Math.ceil(diffTime / (1000 * 3600 * 24));
-                    item.diffDays = diffDays;
-                    return diffDays <= 730;
-                }).map(function(item) {
-                    var existing = savedPerpanjangan.find(function(s) { return s.nipp === item.nipp; });
-                    return existing ? Object.assign({}, item, existing) : {
-                        ...item,
-                        refresh: false,
-                        diajukan: false,
-                        disetujuiMT: false,
-                        ujiSertifikasi: false,
-                        terimaSmartCard: false,
-                        smartCardExpDate: ''
-                    };
-                });
-
-                loadData();
+                rebuildPerpanjanganList();
+                renderTable();
             };
 
+            var existingScript = document.getElementById('gviz-personel-script');
+            if (existingScript) existingScript.remove();
+
             var script = document.createElement('script');
-            script.src = "https://docs.google.com/spreadsheets/d/" + SPREADSHEET_ID + "/gviz/tq?gid=" + GID + "&tqx=responseHandler:handleSpreadsheetResponse";
+            script.id = 'gviz-personel-script';
+            script.src = "https://docs.google.com/spreadsheets/d/" + SPREADSHEET_ID + "/gviz/tq?gid=" + GID + "&tqx=responseHandler:handleSpreadsheetResponse&_t=" + Date.now();
             document.body.appendChild(script);
         }
 
@@ -588,7 +784,7 @@
                 btnAdd.style.display = 'none';
                 title.innerText = 'Daftar Pegawai Perpanjangan Smart Card (< 2 Tahun)';
             }
-            loadData();
+            renderTable();
         }
 
         function getTodayFormatted() {
@@ -629,11 +825,14 @@
             }
         }
 
-        function openModal(index) {
-            var item = (activeTab === 'BARU') ? pengajuanList[index] : perpanjanganList[index];
+        function openModalByNipp(nipp) {
+            var targetNipp = normalizeNipp(nipp);
+            var list = (activeTab === 'BARU') ? pengajuanList : perpanjanganList;
+            var realIndex = list.findIndex(function(x) { return normalizeNipp(x.nipp) === targetNipp; });
+            var item = realIndex >= 0 ? list[realIndex] : null;
             if (!item) return;
 
-            document.getElementById('modalIndex').value = index;
+            document.getElementById('modalIndex').value = realIndex;
             document.getElementById('modalModeTitle').innerText = activeTab === 'BARU' ? 'Pengajuan Baru' : 'Perpanjangan';
             document.getElementById('modalNama').innerText = item.nama;
             document.getElementById('modalNipp').innerText = item.nipp;
@@ -658,12 +857,17 @@
         function closeAddModal() {
             document.getElementById('addModal').style.display = 'none';
             document.getElementById('formTambahPengajuan').reset();
+            document.getElementById('pegawaiSuggestions').style.display = 'none';
             document.getElementById('addNippAlert').style.display = 'none';
             document.getElementById('btnSubmitAddPengajuan').disabled = true;
+            matchedPegawai = null;
+            isSubmittingAdd = false;
         }
 
-        function deletePengajuan(index) {
-            var item = pengajuanList[index];
+        function deletePengajuanByNipp(nipp) {
+            var targetNipp = normalizeNipp(nipp);
+            var index = pengajuanList.findIndex(function(x) { return normalizeNipp(x.nipp) === targetNipp; });
+            var item = index >= 0 ? pengajuanList[index] : null;
             if (!item) return;
 
             Swal.fire({
@@ -681,21 +885,36 @@
 
                     pengajuanList.splice(index, 1);
                     localStorage.setItem('pengajuanBaruList', JSON.stringify(pengajuanList));
-                    
+
+                    try {
+                        const idToken = window.auth?.currentUser ? await window.auth.currentUser.getIdToken(true) : "";
+                        await fetch(WEB_APP_URL, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({
+                                authToken: idToken,
+                                action: "deleteProgress",
+                                jenis: "BARU",
+                                nipp: item.nipp
+                            })
+                        });
+                    } catch (err) {
+                        console.error("Gagal menghapus data di Spreadsheet:", err);
+                    }
+
                     Swal.fire({
                         title: 'Berhasil!',
                         text: 'Data pengajuan berhasil dihapus.',
                         icon: 'success',
                         confirmButtonColor: '#f06400'
                     });
-                    
-                    loadData();
+
+                    renderTable();
                 }
             });
         }
 
-        function loadData() {
-            pengajuanList = JSON.parse(localStorage.getItem('pengajuanBaruList') || '[]');
+        function renderTable() {
             var tbody = document.getElementById('progressTableBody');
             var trHead = document.getElementById('tableHeaderRow');
 
@@ -722,9 +941,9 @@
                     steps.forEach(function(s) { if (item[s.key]) countChecked++; });
 
                     var isComplete = countChecked === steps.length;
-                    var statusBadge = isComplete 
-                        ? '<span class="badge-status badge-success"><i class="fa-solid fa-check-circle"></i> Selesai (5/5)</span>'
-                        : '<span class="badge-status badge-process"><i class="fa-solid fa-spinner fa-spin"></i> Proses (' + countChecked + '/5)</span>';
+                    var statusBadge = isComplete
+                        ? '<span class="badge-status badge-success">Selesai (5/5)</span>'
+                        : '<span class="badge-status badge-process">Proses (' + countChecked + '/5)</span>';
 
                     var row = document.createElement('tr');
                     row.innerHTML = `
@@ -734,11 +953,11 @@
                         <td class="cell-center">${item.tingkat}</td>
                         <td class="cell-center">${statusBadge}</td>
                         <td class="cell-center" style="display: flex; justify-content: center; gap: 6px;">
-                            <button type="button" class="btn-action btn-update btn-edit-row" data-index="${index}">
-                                <i class="fa-solid fa-pen-to-square"></i> Edit
+                            <button type="button" class="btn-action btn-update btn-edit-row" data-nipp="${item.nipp}">
+                                Edit
                             </button>
-                            <button type="button" class="btn-action btn-delete btn-delete-row" data-index="${index}">
-                                <i class="fa-solid fa-trash-can"></i> Hapus
+                            <button type="button" class="btn-action btn-delete btn-delete-row" data-nipp="${item.nipp}">
+                                Hapus
                             </button>
                         </td>
                     `;
@@ -766,11 +985,11 @@
                     steps.forEach(function(s) { if (item[s.key]) countChecked++; });
 
                     var isComplete = countChecked === steps.length;
-                    var statusBadge = isComplete 
-                        ? '<span class="badge-status badge-success"><i class="fa-solid fa-check-circle"></i> Selesai (5/5)</span>'
-                        : '<span class="badge-status badge-process"><i class="fa-solid fa-spinner fa-spin"></i> Proses (' + countChecked + '/5)</span>';
+                    var statusBadge = isComplete
+                        ? '<span class="badge-status badge-success">Selesai (5/5)</span>'
+                        : '<span class="badge-status badge-process">Proses (' + countChecked + '/5)</span>';
 
-                    var sisaWaktuBadge = item.diffDays <= 0 
+                    var sisaWaktuBadge = item.diffDays <= 0
                         ? '<span class="badge-status badge-warning">Expired</span>'
                         : '<span style="font-weight:700; color:#b45309;">' + item.diffDays + ' Hari</span>';
 
@@ -783,8 +1002,8 @@
                         <td class="cell-center">${sisaWaktuBadge}</td>
                         <td class="cell-center">${statusBadge}</td>
                         <td class="cell-center">
-                            <button type="button" class="btn-action btn-update btn-edit-row" data-index="${index}">
-                                <i class="fa-solid fa-pen-to-square"></i> Progress
+                            <button type="button" class="btn-action btn-update btn-edit-row" data-nipp="${item.nipp}">
+                                Progress
                             </button>
                         </td>
                     `;
@@ -794,21 +1013,20 @@
 
             document.querySelectorAll('.btn-edit-row').forEach(function(btn) {
                 btn.addEventListener('click', function() {
-                    var idx = parseInt(this.getAttribute('data-index'));
-                    openModal(idx);
+                    openModalByNipp(this.getAttribute('data-nipp'));
                 });
             });
 
             document.querySelectorAll('.btn-delete-row').forEach(function(btn) {
                 btn.addEventListener('click', function() {
-                    var idx = parseInt(this.getAttribute('data-index'));
-                    deletePengajuan(idx);
+                    deletePengajuanByNipp(this.getAttribute('data-nipp'));
                 });
             });
         }
 
         document.addEventListener('DOMContentLoaded', function() {
             fetchDirectSpreadsheetData();
+            syncAllData();
 
             var btnToggle = document.getElementById('btn-toggle-menu');
             var sidebar = document.getElementById('app-sidebar');
@@ -818,60 +1036,142 @@
 
             document.getElementById('btnOpenAddModal')?.addEventListener('click', function() {
                 document.getElementById('addModal').style.display = 'flex';
+                document.getElementById('searchPegawaiModal')?.focus();
             });
 
             document.getElementById('btnBatalAddModal')?.addEventListener('click', closeAddModal);
             document.getElementById('btnBatalModal')?.addEventListener('click', closeModal);
 
+            var searchModalInput = document.getElementById('searchPegawaiModal');
+            var suggestionsBox = document.getElementById('pegawaiSuggestions');
             var addNippInput = document.getElementById('addNipp');
             var addNamaInput = document.getElementById('addNama');
             var addTingkatSelect = document.getElementById('addTingkat');
             var addNippAlert = document.getElementById('addNippAlert');
             var btnSubmitAdd = document.getElementById('btnSubmitAddPengajuan');
 
-            var matchedPegawai = null;
-
-            addNippInput?.addEventListener('input', function() {
-                var typedNipp = this.value.trim();
+            function applyMatchedPegawai(pegawai) {
+                matchedPegawai = pegawai || null;
                 addNippAlert.style.display = 'none';
 
-                if (typedNipp === '') {
-                    addNamaInput.value = '';
-                    addTingkatSelect.value = 'PERTAMA';
-                    btnSubmitAdd.disabled = true;
-                    matchedPegawai = null;
-                    return;
-                }
-
-                matchedPegawai = rawData.find(function(item) { 
-                    return String(item.nipp).replace(/\s+/g, '') === String(typedNipp).replace(/\s+/g, ''); 
-                });
-
                 if (matchedPegawai) {
+                    addNippInput.value = matchedPegawai.nipp;
                     addNamaInput.value = matchedPegawai.nama;
                     var valTingkat = matchedPegawai.tingkat ? matchedPegawai.tingkat.toUpperCase() : 'PERTAMA';
-                    if (['PERTAMA', 'MUDA', 'MADYA'].includes(valTingkat)) {
-                        addTingkatSelect.value = valTingkat;
-                    } else {
-                        addTingkatSelect.value = 'PERTAMA';
-                    }
+                    addTingkatSelect.value = ['PERTAMA', 'MUDA', 'MADYA'].includes(valTingkat) ? valTingkat : 'PERTAMA';
                     btnSubmitAdd.disabled = false;
                 } else {
                     addNamaInput.value = '';
                     addTingkatSelect.value = 'PERTAMA';
                     btnSubmitAdd.disabled = true;
+                }
+            }
+
+            function renderPegawaiSuggestions(keyword) {
+                var q = String(keyword || '').trim().toLowerCase();
+                if (!q || rawData.length === 0) {
+                    suggestionsBox.style.display = 'none';
+                    suggestionsBox.innerHTML = '';
+                    return;
+                }
+
+                var matches = rawData.filter(function(item) {
+                    var namaMatch = item.nama.toLowerCase().indexOf(q) !== -1;
+                    var nippMatch = item.nipp.toLowerCase().indexOf(q) !== -1;
+                    return namaMatch || nippMatch;
+                }).slice(0, 8);
+
+                if (matches.length === 0) {
+                    suggestionsBox.innerHTML = '<div class="suggestion-item" style="color:#64748b; cursor:default;">Pegawai tidak ditemukan</div>';
+                    suggestionsBox.style.display = 'block';
+                    return;
+                }
+
+                suggestionsBox.innerHTML = '';
+                matches.forEach(function(item) {
+                    var el = document.createElement('div');
+                    el.className = 'suggestion-item';
+                    el.innerHTML = '<span><strong>' + item.nama + '</strong></span><span class="suggestion-nipp">' + item.nipp + '</span>';
+                    el.addEventListener('click', function() {
+                        searchModalInput.value = item.nama + ' (' + item.nipp + ')';
+                        suggestionsBox.style.display = 'none';
+                        applyMatchedPegawai(item);
+                    });
+                    suggestionsBox.appendChild(el);
+                });
+                suggestionsBox.style.display = 'block';
+            }
+
+            searchModalInput?.addEventListener('input', function() {
+                var val = this.value.trim();
+                renderPegawaiSuggestions(val);
+
+                if (!val) {
+                    addNippInput.value = '';
+                    applyMatchedPegawai(null);
+                    return;
+                }
+
+                var exact = rawData.find(function(item) {
+                    return normalizeNipp(item.nipp) === normalizeNipp(val) || item.nama.toLowerCase() === val.toLowerCase();
+                });
+                if (exact) {
+                    applyMatchedPegawai(exact);
+                }
+            });
+
+            addNippInput?.addEventListener('input', function() {
+                var typedNipp = normalizeNipp(this.value);
+                addNippAlert.style.display = 'none';
+
+                if (typedNipp === '') {
+                    applyMatchedPegawai(null);
+                    return;
+                }
+
+                var found = rawData.find(function(item) {
+                    return normalizeNipp(item.nipp) === typedNipp;
+                });
+
+                if (found) {
+                    applyMatchedPegawai(found);
+                } else {
+                    applyMatchedPegawai(null);
                     addNippAlert.innerText = 'Error: NIPP ' + typedNipp + ' tidak terdaftar di database Spreadsheet!';
                     addNippAlert.style.display = 'block';
+                }
+            });
+
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('#searchPegawaiModal') && !e.target.closest('#pegawaiSuggestions')) {
+                    suggestionsBox.style.display = 'none';
                 }
             });
 
             // SIMPAN PENGAJUAN BARU + SINKRONISASI KE SHEET 'Progress Pengajuan'
             document.getElementById('formTambahPengajuan')?.addEventListener('submit', async function(e) {
                 e.preventDefault();
+                if (isSubmittingAdd || !matchedPegawai) return;
 
-                var newEntry = {
+                var cleanNipp = normalizeNipp(addNippInput.value);
+                var alreadyExists = pengajuanList.some(function(item) {
+                    return normalizeNipp(item.nipp) === cleanNipp;
+                });
+
+                if (alreadyExists) {
+                    addNippAlert.innerText = 'NIPP ' + cleanNipp + ' sudah ada dalam daftar Pengajuan Baru.';
+                    addNippAlert.style.display = 'block';
+                    return;
+                }
+
+                isSubmittingAdd = true;
+                btnSubmitAdd.disabled = true;
+                var originalBtnText = btnSubmitAdd.innerText;
+                btnSubmitAdd.innerText = 'Menyimpan...';
+
+                var newEntry = normalizeProgressRecord({
                     nama: addNamaInput.value,
-                    nipp: addNippInput.value.trim(),
+                    nipp: cleanNipp,
                     jabatan: matchedPegawai ? matchedPegawai.jabatan : "-",
                     tingkat: addTingkatSelect.value,
                     refresh: false,
@@ -880,18 +1180,13 @@
                     ujiSertifikasi: false,
                     terimaSmartCard: false,
                     smartCardExpDate: ''
-                };
-
-                pengajuanList.push(newEntry);
-                localStorage.setItem('pengajuanBaruList', JSON.stringify(pengajuanList));
-
-                await sendLogToSpreadsheet(newEntry.nipp, newEntry.nama, 'Menambahkan Usulan Pengajuan Sertifikasi Baru (' + newEntry.tingkat + ')');
+                });
 
                 try {
                     const idToken = window.auth?.currentUser ? await window.auth.currentUser.getIdToken(true) : "";
                     await fetch(WEB_APP_URL, {
                         method: 'POST',
-                        headers: { 'Content-Type': 'text/plain' },
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                         body: JSON.stringify({
                             authToken: idToken,
                             action: "saveProgress",
@@ -910,19 +1205,33 @@
                             expBaru: ""
                         })
                     });
+
+                    await sendLogToSpreadsheet(newEntry.nipp, newEntry.nama, 'Menambahkan Usulan Pengajuan Sertifikasi Baru (' + newEntry.tingkat + ')');
+
+                    pengajuanList.push(newEntry);
+                    localStorage.setItem('pengajuanBaruList', JSON.stringify(pengajuanList));
+
+                    Swal.fire({
+                        title: 'Berhasil!',
+                        text: 'Pengajuan baru berhasil disimpan dan disinkronkan ke Spreadsheet.',
+                        icon: 'success',
+                        confirmButtonColor: '#f06400'
+                    });
+
+                    closeAddModal();
+                    renderTable();
                 } catch (err) {
                     console.error("Gagal sinkronisasi tambah data ke Spreadsheet:", err);
+                    Swal.fire({
+                        title: 'Gagal Menyimpan!',
+                        text: 'Terjadi kendala saat mengirim data ke Spreadsheet: ' + err.message,
+                        icon: 'error',
+                        confirmButtonColor: '#f06400'
+                    });
+                } finally {
+                    isSubmittingAdd = false;
+                    btnSubmitAdd.innerText = originalBtnText;
                 }
-
-                Swal.fire({
-                    title: 'Berhasil!',
-                    text: 'Pengajuan baru berhasil disimpan dan disinkronkan ke Spreadsheet.',
-                    icon: 'success',
-                    confirmButtonColor: '#f06400'
-                });
-
-                closeAddModal();
-                loadData();
             });
 
             steps.forEach(function(s) {
@@ -948,8 +1257,9 @@
                 formUpdate.addEventListener('submit', async function(e) {
                     e.preventDefault();
 
-                    var idx = document.getElementById('modalIndex').value;
+                    var idx = parseInt(document.getElementById('modalIndex').value, 10);
                     var item = (activeTab === 'BARU') ? pengajuanList[idx] : perpanjanganList[idx];
+                    if (!item) return;
 
                     steps.forEach(function(s) {
                         var chkElem = document.getElementById(s.chk);
@@ -976,7 +1286,8 @@
 
                     var btnSubmit = e.target.querySelector('button[type="submit"]');
                     btnSubmit.disabled = true;
-                    btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
+                    var originalText = btnSubmit.innerText;
+                    btnSubmit.innerText = 'Memproses...';
 
                     try {
                         if (isAllStepsCompleted && expDateVal) {
@@ -992,10 +1303,9 @@
 
                         const idToken = window.auth?.currentUser ? await window.auth.currentUser.getIdToken(true) : "";
 
-                        // Kirim data update langsung ke backend Google Apps Script (sheet Progress Pengajuan)
                         await fetch(WEB_APP_URL, {
                             method: 'POST',
-                            headers: { 'Content-Type': 'text/plain' },
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                             body: JSON.stringify({
                                 authToken: idToken,
                                 action: "saveProgress",
@@ -1031,7 +1341,7 @@
                         });
 
                         closeModal();
-                        loadData();
+                        renderTable();
 
                     } catch (error) {
                         console.error("Gagal update ke Spreadsheet:", error);
@@ -1043,12 +1353,10 @@
                         });
                     } finally {
                         btnSubmit.disabled = false;
-                        btnSubmit.innerHTML = 'Simpan Perubahan';
+                        btnSubmit.innerText = originalText;
                     }
                 });
             }
-
-            loadData();
         });
     </script>
 </body>
