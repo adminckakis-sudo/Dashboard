@@ -435,9 +435,22 @@
             <button type="button" class="btn-load" onclick="loadViewData()">Tampilkan Data</button>
           </div>
           <div class="btn-action-group">
+            <button type="button" id="btnSyncO241" onclick="handleSyncO241()"
+              style="background:#0f766e; color:#ffffff; border:none; border-radius:8px; padding:10px 16px; font-weight:700; font-size:0.85rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(0,0,0,0.15);">
+              &#8635; Sync O.241
+            </button>
             <a href="./edit-premi.html" class="btn-edit-link">Edit Data Premi</a>
             <button type="button" class="btn-print-link" onclick="window.print()"> Cetak / PDF</button>
           </div>
+        </div>
+
+        <div id="unregisteredAlertBox" class="no-print" style="display:none; background:#fffbeb; border:1.5px solid #f59e0b; border-left:6px solid #d97706; border-radius:10px; padding:14px 18px; margin-bottom:18px; box-shadow:0 6px 16px rgba(0,0,0,0.12);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
+            <strong style="color:#92400e; font-size:0.9rem;">
+              &#9888; Peringatan: Ditemukan Dinasan UPT Crew KA Kisaran Belum Dinput Ke Laporan Premi
+            </strong>
+          </div>
+          <ul id="unregisteredAlertList" style="margin:0; padding-left:20px; color:#78350f; font-size:0.8rem; line-height:1.5;"></ul>
         </div>
 
         <div class="table-card">
@@ -628,7 +641,7 @@
 
       document.getElementById("viewSubPeriode").textContent = formatTanggalDisplay(tanggal);
       const tbody = document.getElementById("viewTableBody");
-      renderPremiSkeleton(tbody);
+      renderPremiSpinner(tbody, "Memuat data dinasan...");
       updatePenyeliaSignature(null);
 
       try {
@@ -638,6 +651,7 @@
         if (result.status === "success" && Array.isArray(result.data)) {
           const rawData = result.data;
           updatePenyeliaSignature(result.penyelia);
+          renderUnregisteredNotification(result.unregistered || []);
 
           if (rawData.length === 0) {
             renderTableStatusMessage(tbody, `Tidak ada data dinasan ditemukan untuk tanggal ${tanggal}.`, '#64748b', true);
@@ -654,31 +668,18 @@
       }
     }
 
-    function renderPremiSkeleton(tbody) {
-      let html = "";
-      for (let i = 0; i < 4; i++) {
-        html += `
-          <tr>
-            <td rowspan="2"><span class="skeleton-box" style="width:20px;"></span></td>
-            <td><span class="skeleton-box" style="width:85%;"></span></td>
-            <td><span class="skeleton-box" style="width:70%;"></span></td>
-            <td><span class="skeleton-box" style="width:40px;"></span></td>
-            <td rowspan="2"><span class="skeleton-box" style="width:35px;"></span></td>
-            <td><span class="skeleton-box" style="width:55px;"></span></td>
-            <td><span class="skeleton-box" style="width:65px;"></span></td>
-            <td><span class="skeleton-box" style="width:75px;"></span></td>
-            <td rowspan="2"><span class="skeleton-box pill"></span></td>
-          </tr>
-          <tr>
-            <td><span class="skeleton-box" style="width:80%;"></span></td>
-            <td><span class="skeleton-box" style="width:70%;"></span></td>
-            <td><span class="skeleton-box" style="width:45px;"></span></td>
-            <td><span class="skeleton-box" style="width:55px;"></span></td>
-            <td><span class="skeleton-box" style="width:65px;"></span></td>
-            <td><span class="skeleton-box" style="width:75px;"></span></td>
-          </tr>`;
-      }
-      tbody.innerHTML = html;
+    function renderPremiSpinner(tbody, text = "Memuat data dinasan...") {
+      if (!tbody) return;
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="9" style="padding: 36px 16px; text-align: center; color: #475569; font-weight: 600;">
+            <div style="display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;">
+              <span class="spinner-arch orange" style="width: 28px; height: 28px; border-width: 3px;"></span>
+              <span>${escapeHtml(text)}</span>
+            </div>
+          </td>
+        </tr>
+      `;
     }
 
     function isStandaloneR(item) {
@@ -705,12 +706,15 @@
         }
 
         const key = item.no_dinasan || item.no_urut;
-        if (!pairMap[key]) {
+        const isMasRow = String(item.posisi).toUpperCase() === "ATAS" || String(item.jabatan).toUpperCase() === "MAS";
+
+        // Buat entri baru jika belum ada, ATAU jika slot posisi tersebut sudah terisi (misal multi-SEREP)
+        if (!pairMap[key] || (isMasRow && pairMap[key].mas) || (!isMasRow && pairMap[key].asmas)) {
           pairMap[key] = { type: "pair", mas: null, asmas: null, key: key, no_urut: item.no_urut };
           entries.push(pairMap[key]);
         }
 
-        if (String(item.posisi).toUpperCase() === "ATAS" || String(item.jabatan).toUpperCase() === "MAS") {
+        if (isMasRow) {
           pairMap[key].mas = item;
         } else {
           pairMap[key].asmas = item;
@@ -822,11 +826,16 @@
         });
         const result = await res.json();
 
-        if (result.status === "success") {
-          await Swal.fire("Berhasil", result.message, "success");
-          loadViewData();
+        if (result.status === "success" || result.status === "warning") {
+          await loadViewData();
+          Swal.fire({
+            icon: result.status === "success" ? "success" : "info",
+            title: result.status === "success" ? "Sinkronisasi Selesai" : "Info Sinkronisasi",
+            text: result.message || "Data O.241 berhasil diperbarui.",
+            confirmButtonColor: "#1C2A5F"
+          });
         } else {
-          Swal.fire("Peringatan", result.message, "warning");
+          Swal.fire("Error", result.message || "Gagal sinkronisasi.", "error");
         }
       } catch (err) {
         console.error("Sync error:", err);
@@ -841,28 +850,26 @@
       if (isAutoSyncRunning) return;
       isAutoSyncRunning = true;
 
-      const tanggal = document.getElementById("inputTanggalView").value;
-      if (tanggal) {
-        document.getElementById("viewSubPeriode").textContent = formatTanggalDisplay(tanggal);
-      }
+      // 1. Langsung tampilkan data yang sudah ada di DB_Dinasan (cepat)
+      await loadViewData();
 
-      const tbody = document.getElementById("viewTableBody");
-      if (tbody) {
-        renderPremiSkeleton(tbody);
-      }
-
+      // 2. Jalankan sinkronisasi O.241 di latar belakang tanpa memblokir layar
       try {
-        await fetch(API_URL, {
+        const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({ action: "syncO241" })
         });
+        const result = await res.json();
+
+        // Muat ulang tabel HANYA jika sinkronisasi menemukan & menambah data baru
+        if (result.status === "success" && result.message && !result.message.includes("(0 dinasan baru")) {
+          await loadViewData();
+        }
       } catch (err) {
         console.warn("Auto-sync background melewati error:", err);
       } finally {
         isAutoSyncRunning = false;
       }
-
-      await loadViewData();
     }
 
     document.addEventListener("DOMContentLoaded", function() {
@@ -877,7 +884,7 @@
         altFormat: "d/m/Y",
         defaultDate: new Date(),
         onChange: function() {
-          runAutoSyncAndLoad();
+          loadViewData();
         }
       });
 
@@ -897,7 +904,29 @@
       runAutoSyncAndLoad();
     });
 
+    function renderUnregisteredNotification(list) {
+      const box = document.getElementById("unregisteredAlertBox");
+      const ul = document.getElementById("unregisteredAlertList");
+      if (!box || !ul) return;
+
+      if (!Array.isArray(list) || list.length === 0) {
+        box.style.display = "none";
+        ul.innerHTML = "";
+        return;
+      }
+
+      ul.innerHTML = list.map(item => `
+        <li>
+          <strong>[${escapeHtml(item.tanggal)}] KA / Dinasan: ${escapeHtml(item.no_ka)}</strong>
+           &mdash; Masinis: ${escapeHtml(item.masinis)}, Asmas: ${escapeHtml(item.asisten_masinis)}
+          <span style="color:#b45309; font-weight:600;">(${escapeHtml(item.alasan)})</span>
+        </li>
+      `).join("");
+      box.style.display = "block";
+    }
+
     function toggleSidebar() { document.getElementById('app-sidebar').classList.toggle('collapsed'); }
+    
   </script>
 </body>
 </html>
