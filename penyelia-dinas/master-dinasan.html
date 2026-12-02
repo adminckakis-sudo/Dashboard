@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master Template Dinasan & Tarif Premi - UPT Crew KA Kisaran</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://npmcdn.com/flatpickr/dist/l10n/id.js"></script>
+  <style>
+    body {
+      background-image: linear-gradient(135deg, rgba(18, 29, 66, 0.92) 0%, rgba(28, 42, 95, 0.88) 100%), url('../assets/images/assesment.jpg');
+      background-size: cover; background-position: center; background-attachment: fixed;
+      font-family: 'Montserrat', sans-serif; color: #0f172a; margin: 0;
+    }
+    .page-container { max-width: 1450px; margin: 24px auto; padding: 0 16px; }
+    .page-title { font-size: 1.45rem; font-weight: 800; color: #fff; text-align: center; margin-bottom: 16px; }
+    .toolbar-card {
+      background: #fff; border-radius: 12px; padding: 16px 20px; margin-bottom: 18px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+    .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ctrl-input, .ctrl-select {
+      padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 0.84rem;
+    }
+    .btn {
+      border: none; padding: 9px 15px; border-radius: 8px; font-weight: 700; font-size: 0.82rem;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: inherit;
+    }
+    .btn-primary { background: #1C2A5F; color: #fff; }
+    .btn-primary:hover { background: #121d42; }
+    .btn-orange { background: #F06400; color: #fff; }
+    .btn-orange:hover { background: #d95800; }
+    .btn-green { background: #059669; color: #fff; }
+    .btn-green:hover { background: #047857; }
+    .btn-outline { background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-sm { padding: 5px 9px; font-size: 0.75rem; border-radius: 6px; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-danger:hover { background: #fecaca; }
+
+    .table-card { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 12px 28px rgba(0,0,0,0.2); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th { background: #1C2A5F; color: #fff; padding: 10px 8px; text-align: center; font-size: 0.75rem; text-transform: uppercase; }
+    td { border-bottom: 1px solid #e2e8f0; padding: 9px 8px; text-align: center; vertical-align: middle; }
+    tr:hover td { background: #f8fafc; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
+    .badge-awal { background: #dbeafe; color: #1e40af; }
+    .badge-akhir { background: #fef3c7; color: #92400e; }
+    .badge-ganda { background: #f3e8ff; color: #6b21a8; margin-left: 4px; }
+    .money { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none;
+      align-items: center; justify-content: center; z-index: 999; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 14px; max-width: 760px; width: 100%; max-height: 90vh;
+      overflow-y: auto; padding: 22px 24px; box-shadow: 0 20px 45px rgba(0,0,0,0.3);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group label { font-size: 0.76rem; font-weight: 700; color: #334155; }
+    .leg-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; background: #f8fafc; margin-top: 12px; }
+    .leg-title { font-size: 0.8rem; font-weight: 800; color: #1C2A5F; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page-container">
+    <h1 class="page-title">Pengaturan Master Template Dinasan & Tarif Premi</h1>
+
+    <div class="toolbar-card">
+      <div class="toolbar-left">
+        <a href="./edit-premi.html" class="btn btn-outline">&larr; Kembali ke Edit Premi</a>
+        <div>
+          <label style="font-size:0.75rem; font-weight:700; display:block; color:#475569;">Versi Tanggal Aktif:</label>
+          <select id="selectVersion" class="ctrl-select" onchange="renderMasterTable()"></select>
+        </div>
+        <div>
+          <label style="font-size:0.75rem; font-weight:700; display:block; color:#475569;">Cari Kode / No KA / Relasi:</label>
+          <input type="text" id="searchInput" class="ctrl-input" placeholder="Ketik misal: 24 A, U56, KIS-MDN..." oninput="renderMasterTable()">
+        </div>
+      </div>
+
+      <div class="toolbar-right">
+        <button type="button" class="btn btn-green" onclick="openDuplicateModal()">Salin ke Tanggal Aktif Baru</button>
+        <button type="button" class="btn btn-orange" onclick="openEditorModal()">+ Tambah Dinasan</button>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:7%;">Urutan</th>
+            <th style="width:11%;">Kode Dinasan</th>
+            <th style="width:10%;">Sumber Laporan Dinas</th>
+            <th style="width:15%;">No KA (Mas / Asmas)</th>
+            <th style="width:14%;">Relasi</th>
+            <th style="width:13%;">Premi Masinis</th>
+            <th style="width:13%;">Premi Asmas</th>
+            <th style="width:17%;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="masterTableBody">
+          <tr><td colspan="8" style="padding:24px; color:#64748b;">Memuat data master template...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT DINASAN -->
+  <div class="modal-backdrop" id="editorModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalTitle" style="margin:0; font-size:1.05rem; font-weight:800; color:#f7f7f7;">Tambah Master Dinasan</h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeEditorModal()">Tutup</button>
+      </div>
+
+      <input type="hidden" id="editRowIndices">
+      <input type="hidden" id="editUrutan">
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Kode Dinasan  *</label>
+          <input type="text" id="inpNoDinasan" class="ctrl-input" placeholder="Contoh: 24 A, 5, LD">
+        </div>
+        <div class="form-group">
+          <label>Sumber Laporan Dinas  *</label>
+          <select id="inpLaporanDinas" class="ctrl-select">
+            <option value="AWAL">AWAL (Form Awal Dinas)</option>
+            <option value="AKHIR">AKHIR (Form Akhir Dinas)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tanggal Aktif Berlaku </label>
+          <input type="text" id="inpTanggalAktif" class="ctrl-input" placeholder="Kosongkan jika versi default">
+        </div>
+        <div class="form-group">
+          <label>Tipe Perjalanan</label>
+          <select id="inpTipeLeg" class="ctrl-select" onchange="toggleSecondLeg()">
+            <option value="1">1 Single Trip</option>
+            <option value="2">2 Perjalanan PP</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- LEG 1 -->
+      <div class="leg-card">
+        <div class="leg-title"><span>PERJALANAN 1 (UTAMA / BERANGKAT)</span></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>No KA Masinis  *</label>
+            <input type="text" id="leg1KaMas" class="ctrl-input" placeholder="Contoh: U56" oninput="syncAsmasAuto(1)">
+          </div>
+          <div class="form-group">
+            <label>Relasi Masinis  *</label>
+            <input type="text" id="leg1RelMas" class="ctrl-input" placeholder="Contoh: KIS-RAP" oninput="syncAsmasAuto(1)">
+          </div>
+          <div class="form-group">
+            <label> Premi Masinis Rp  *</label>
+            <input type="number" id="leg1RateMas" class="ctrl-input" placeholder="Contoh: 99200">
+          </div>
+          <div class="form-group">
+            <label> Premi Asmas Rp  *</label>
+            <input type="number" id="leg1RateAsmas" class="ctrl-input" placeholder="Contoh: 85300">
+          </div>
+          <div class="form-group">
+            <label>No KA Asmas (Otomatis sama dengan Masinis)</label>
+            <input type="text" id="leg1KaAsmas" class="ctrl-input">
+          </div>
+          <div class="form-group">
+            <label>Relasi Asmas (Otomatis sama dengan Masinis)</label>
+            <input type="text" id="leg1RelAsmas" class="ctrl-input">
+          </div>
+        </div>
+      </div>
+
+      <!-- LEG 2 (OPSIONAL) -->
+      <div class="leg-card" id="leg2Container" style="display:none;">
+        <div class="leg-title"><span>PERJALANAN 2 (LANJUTAN / KEMBALI)</span></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>No KA Masinis 2 *</label>
+            <input type="text" id="leg2KaMas" class="ctrl-input" placeholder="Contoh: U57F" oninput="syncAsmasAuto(2)">
+          </div>
+          <div class="form-group">
+            <label>Relasi Masinis 2 *</label>
+            <input type="text" id="leg2RelMas" class="ctrl-input" placeholder="Contoh: RAP-KIS" oninput="syncAsmasAuto(2)">
+          </div>
+          <div class="form-group">
+            <label>Premi Masinis 2 Rp *</label>
+            <input type="number" id="leg2RateMas" class="ctrl-input" placeholder="Contoh: 193400">
+          </div>
+          <div class="form-group">
+            <label>Premi Asmas 2 Rp *</label>
+            <input type="number" id="leg2RateAsmas" class="ctrl-input" placeholder="Contoh: 173500">
+          </div>
+          <div class="form-group">
+            <label>No KA Asmas 2</label>
+            <input type="text" id="leg2KaAsmas" class="ctrl-input">
+          </div>
+          <div class="form-group">
+            <label>Relasi Asmas 2</label>
+            <input type="text" id="leg2RelAsmas" class="ctrl-input">
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+        <button type="button" class="btn btn-outline" onclick="closeEditorModal()">Batal</button>
+        <button type="button" class="btn btn-primary" onclick="saveMasterItem()">Simpan Template</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec";
+    let RAW_ROWS = [];
+    let GROUPED_ITEMS = [];
+    let fpAktif;
+
+    function formatRp(n) {
+      return "Rp " + (Number(n) || 0).toLocaleString("id-ID");
+    }
+
+    function formatVersiLabel(v) {
+      if (!v || v === "DEFAULT") return "Versi Default (Tanpa Tanggal Aktif)";
+      const [y, m, d] = v.split("-");
+      const bln = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+      return `Berlaku mulai ${parseInt(d,10)} ${bln[parseInt(m,10)-1]} ${y}`;
+    }
+
+    async function loadMasterRaw() {
+      const tbody = document.getElementById("masterTableBody");
+      tbody.innerHTML = `<tr><td colspan="8" style="padding:24px; color:#64748b;">Memuat data master...</td></tr>`;
+      try {
+        const res = await fetch(`${API_URL}?action=getMasterTemplateRaw`);
+        const json = await res.json();
+        if (json.status !== "success") throw new Error(json.message);
+
+        RAW_ROWS = json.data || [];
+        const sel = document.getElementById("selectVersion");
+        const prevVal = sel.value;
+        sel.innerHTML = "";
+        (json.versions || ["DEFAULT"]).forEach(v => {
+          const opt = document.createElement("option");
+          opt.value = v;
+          opt.textContent = formatVersiLabel(v);
+          sel.appendChild(opt);
+        });
+        if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
+          sel.value = prevVal;
+        } else if (sel.options.length > 0) {
+          sel.selectedIndex = sel.options.length - 1; // Pilih versi terbaru otomatis
+        }
+        renderMasterTable();
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" style="padding:24px; color:#ef4444;">Gagal memuat: ${err.message}</td></tr>`;
+      }
+    }
+
+    function groupRowsByDinasan(rows) {
+      const groups = [];
+      const map = {};
+      rows.sort((a, b) => a.urutan - b.urutan).forEach(r => {
+        const key = r.no_dinasan.toUpperCase() === "LD" ? `LD_${r.no_ka_mas}_${r.urutan_data.replace(/[ab]/gi,'')}` : r.no_dinasan;
+        if (!map[key]) {
+          map[key] = {
+            key,
+            no_dinasan: r.no_dinasan,
+            laporan_dinas: r.laporan_dinas,
+            tanggal_aktif: r.tanggal_aktif,
+            urutan: r.urutan,
+            legs: []
+          };
+          groups.push(map[key]);
+        }
+        map[key].legs.push(r);
+      });
+      return groups;
+    }
+
+    function renderMasterTable() {
+      const ver = document.getElementById("selectVersion").value || "DEFAULT";
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = RAW_ROWS.filter(r => (r.tanggal_aktif || "DEFAULT") === ver);
+      GROUPED_ITEMS = groupRowsByDinasan(filtered).filter(g => {
+        if (!q) return true;
+        const text = [g.no_dinasan, ...g.legs.map(l => `${l.no_ka_mas} ${l.no_ka_asmas} ${l.relasi_mas}`)].join(" ").toLowerCase();
+        return text.includes(q);
+      });
+
+      const tbody = document.getElementById("masterTableBody");
+      if (GROUPED_ITEMS.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="padding:24px; color:#64748b;">Tidak ada template pada versi ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = GROUPED_ITEMS.map((g, idx) => {
+        const isDouble = g.legs.length > 1;
+        const kaHtml = g.legs.map(l => l.no_ka_mas === l.no_ka_asmas ? `<b>${l.no_ka_mas}</b>` : `<b>${l.no_ka_mas}</b> / ${l.no_ka_asmas}`).join("<br>");
+        const relHtml = g.legs.map(l => l.relasi_mas).join("<br>");
+        const rateMasHtml = g.legs.map(l => formatRp(l.rate_mas)).join("<br>");
+        const rateAsmasHtml = g.legs.map(l => formatRp(l.rate_asmas)).join("<br>");
+        const badgeStage = g.laporan_dinas === "AKHIR" ? `<span class="badge badge-akhir">AKHIR</span>` : `<span class="badge badge-awal">AWAL</span>`;
+
+        return `
+          <tr>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="moveOrder(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>▲</button>
+              <button class="btn btn-outline btn-sm" onclick="moveOrder(${idx}, 1)" ${idx === GROUPED_ITEMS.length - 1 ? "disabled" : ""}>▼</button>
+            </td>
+            <td style="font-weight:800; color:#1C2A5F;">
+              ${g.no_dinasan} ${isDouble ? '<span class="badge badge-ganda">PP</span>' : ''}
+            </td>
+            <td>${badgeStage}</td>
+            <td>${kaHtml}</td>
+            <td>${relHtml}</td>
+            <td class="money">${rateMasHtml}</td>
+            <td class="money">${rateAsmasHtml}</td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="openEditorModal(${idx})">Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteMasterItem(${idx})">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function syncAsmasAuto(legNum) {
+      document.getElementById(`leg${legNum}KaAsmas`).value = document.getElementById(`leg${legNum}KaMas`).value;
+      document.getElementById(`leg${legNum}RelAsmas`).value = document.getElementById(`leg${legNum}RelMas`).value;
+    }
+
+    function toggleSecondLeg() {
+      const isTwo = document.getElementById("inpTipeLeg").value === "2";
+      document.getElementById("leg2Container").style.display = isTwo ? "block" : "none";
+    }
+
+    function openEditorModal(groupIdx = null) {
+      const currentVer = document.getElementById("selectVersion").value;
+      document.getElementById("editorModal").classList.add("open");
+
+      if (groupIdx === null) {
+        document.getElementById("modalTitle").textContent = "Tambah Master Dinasan Baru";
+        document.getElementById("editRowIndices").value = "";
+        document.getElementById("editUrutan").value = (GROUPED_ITEMS.length + 1) * 2;
+        document.getElementById("inpNoDinasan").value = "";
+        document.getElementById("inpLaporanDinas").value = "AWAL";
+        fpAktif.setDate(currentVer !== "DEFAULT" ? currentVer : null);
+        document.getElementById("inpTipeLeg").value = "1";
+        [1, 2].forEach(n => {
+          ["KaMas","RelMas","RateMas","RateAsmas","KaAsmas","RelAsmas"].forEach(f => {
+            document.getElementById(`leg${n}${f}`).value = "";
+          });
+        });
+        toggleSecondLeg();
+        return;
+      }
+
+      const g = GROUPED_ITEMS[groupIdx];
+      document.getElementById("modalTitle").textContent = `Edit Dinasan: ${g.no_dinasan}`;
+      document.getElementById("editRowIndices").value = JSON.stringify(g.legs.map(l => l.rowIndex));
+      document.getElementById("editUrutan").value = g.urutan;
+      document.getElementById("inpNoDinasan").value = g.no_dinasan;
+      document.getElementById("inpLaporanDinas").value = g.laporan_dinas || "AWAL";
+      fpAktif.setDate(g.tanggal_aktif || null);
+      document.getElementById("inpTipeLeg").value = g.legs.length >= 2 ? "2" : "1";
+      toggleSecondLeg();
+
+      g.legs.forEach((leg, i) => {
+        const n = i + 1;
+        if (n > 2) return;
+        document.getElementById(`leg${n}KaMas`).value = leg.no_ka_mas;
+        document.getElementById(`leg${n}RelMas`).value = leg.relasi_mas;
+        document.getElementById(`leg${n}RateMas`).value = leg.rate_mas;
+        document.getElementById(`leg${n}RateAsmas`).value = leg.rate_asmas;
+        document.getElementById(`leg${n}KaAsmas`).value = leg.no_ka_asmas;
+        document.getElementById(`leg${n}RelAsmas`).value = leg.relasi_asmas;
+      });
+    }
+
+    function closeEditorModal() {
+      document.getElementById("editorModal").classList.remove("open");
+    }
+
+    async function saveMasterItem() {
+      const noDinasan = document.getElementById("inpNoDinasan").value.trim();
+      if (!noDinasan) return Swal.fire("Peringatan", "Kode Dinasan wajib diisi!", "warning");
+
+      const tipeLeg = document.getElementById("inpTipeLeg").value;
+      const legCount = tipeLeg === "2" ? 2 : 1;
+      const legs = [];
+
+      for (let n = 1; n <= legCount; n++) {
+        const kaMas = document.getElementById(`leg${n}KaMas`).value.trim();
+        const relMas = document.getElementById(`leg${n}RelMas`).value.trim();
+        if (!kaMas || !relMas) {
+          return Swal.fire("Peringatan", `No KA dan Relasi pada Perjalanan ${n} wajib diisi!`, "warning");
+        }
+        legs.push({
+          no_ka_mas: kaMas,
+          relasi_mas: relMas,
+          rate_mas: Number(document.getElementById(`leg${n}RateMas`).value) || 0,
+          rate_asmas: Number(document.getElementById(`leg${n}RateAsmas`).value) || 0,
+          no_ka_asmas: document.getElementById(`leg${n}KaAsmas`).value.trim() || kaMas,
+          relasi_asmas: document.getElementById(`leg${n}RelAsmas`).value.trim() || relMas
+        });
+      }
+
+      const rawIdx = document.getElementById("editRowIndices").value;
+      const payload = {
+        action: "saveMasterTemplateItem",
+        rowIndices: rawIdx ? JSON.parse(rawIdx) : [],
+        urutan: Number(document.getElementById("editUrutan").value) || 1,
+        no_dinasan: noDinasan,
+        laporan_dinas: document.getElementById("inpLaporanDinas").value,
+        tanggal_aktif: document.getElementById("inpTanggalAktif").value,
+        legs
+      };
+
+      Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+      const json = await res.json();
+      if (json.status === "success") {
+        closeEditorModal();
+        await Swal.fire("Berhasil", json.message, "success");
+        loadMasterRaw();
+      } else {
+        Swal.fire("Error", json.message, "error");
+      }
+    }
+
+    async function deleteMasterItem(groupIdx) {
+      const g = GROUPED_ITEMS[groupIdx];
+      const confirm = await Swal.fire({
+        title: `Hapus Dinasan ${g.no_dinasan}?`,
+        text: "Data master yang dihapus tidak bisa dikembalikan.",
+        icon: "warning", showCancelButton: true, confirmButtonColor: "#ef4444", confirmButtonText: "Ya, Hapus"
+      });
+      if (!confirm.isConfirmed) return;
+
+      Swal.fire({ title: "Menghapus...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "deleteMasterTemplateItem", rowIndices: g.legs.map(l => l.rowIndex) })
+      });
+      const json = await res.json();
+      if (json.status === "success") {
+        await Swal.fire("Terhapus", json.message, "success");
+        loadMasterRaw();
+      } else {
+        Swal.fire("Error", json.message, "error");
+      }
+    }
+
+    async function moveOrder(idx, dir) {
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= GROUPED_ITEMS.length) return;
+      const temp = GROUPED_ITEMS[idx];
+      GROUPED_ITEMS[idx] = GROUPED_ITEMS[targetIdx];
+      GROUPED_ITEMS[targetIdx] = temp;
+
+      const updates = [];
+      let counter = 1;
+      GROUPED_ITEMS.forEach(g => {
+        g.legs.forEach(l => {
+          updates.push({ rowIndex: l.rowIndex, urutan: counter++ });
+        });
+      });
+
+      Swal.fire({ title: "Mengurutkan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "reorderMasterTemplate", updates }) });
+      Swal.close();
+      loadMasterRaw();
+    }
+
+    async function openDuplicateModal() {
+      const currentVer = document.getElementById("selectVersion").value;
+      const { value: newDate } = await Swal.fire({
+        title: "Salin Template ke Tanggal Aktif Baru",
+        html: `<p style="font-size:0.85rem; color:#475569;">Seluruh dinasan pada versi aktif saat ini akan disalin ke tanggal berlaku baru sehingga Anda tinggal mengedit perubahan tarif/KA saja.</p>
+               <input type="date" id="swalNewDate" class="swal2-input">`,
+        showCancelButton: true,
+        confirmButtonText: "Salin Sekarang",
+        preConfirm: () => document.getElementById("swalNewDate").value
+      });
+      if (!newDate) return;
+
+      Swal.fire({ title: "Menyalin template...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "duplicateMasterVersion", sourceVersion: currentVer, targetDate: newDate })
+      });
+      const json = await res.json();
+      if (json.status === "success") {
+        await Swal.fire("Berhasil", json.message, "success");
+        document.getElementById("selectVersion").value = newDate;
+        loadMasterRaw();
+      } else {
+        Swal.fire("Gagal", json.message, "error");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      fpAktif = flatpickr("#inpTanggalAktif", {
+        locale: "id", dateFormat: "Y-m-d", altInput: true, altFormat: "d F Y", allowInput: true
+      });
+      loadMasterRaw();
+    });
+  </script>
+</body>
+</html>
