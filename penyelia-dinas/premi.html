@@ -199,12 +199,13 @@
     .view-table th {
       background-color: #ffffff;
       color: #000000;
-      padding: 4px 10px;
+      padding: 4px 4px;
       text-align: center;
       font-weight: 800;
       border: 1px solid #000000;
       text-transform: uppercase;
-      font-size: 10px;
+      font-size: 9.5px;
+      line-height: 1.2;
     }
 
     .view-table td {
@@ -434,7 +435,6 @@
             <button type="button" class="btn-load" onclick="loadViewData()">Tampilkan Data</button>
           </div>
           <div class="btn-action-group">
-            <button type="button" class="btn-sync" onclick="handleSyncO241()">Sync Data</button>
             <a href="./edit-premi.html" class="btn-edit-link">Edit Data Premi</a>
             <button type="button" class="btn-print-link" onclick="window.print()"> Cetak / PDF</button>
           </div>
@@ -452,15 +452,15 @@
             <table class="view-table">
               <thead>
                 <tr>
-                  <th style="width: 6%;">NO</th>
+                  <th style="width: 5%;">NO</th>
                   <th style="width: 24%;">NAMA ASP</th>
                   <th style="width: 9%;">NIPP</th>
-                  <th style="width: 8%;">JBT</th>
-                  <th style="width: 8%;"> </th>
-                  <th style="width: 12%;">NO KA</th>
+                  <th style="width: 7%;">JBT</th>
+                  <th style="width: 10%;">KODE DINASAN</th>
+                  <th style="width: 11%;">NO KA</th>
                   <th style="width: 10%;">RELASI</th>
-                  <th style="width: 12%;">JUMLAH PREMI</th>
-                  <th style="width: 15%;">KETERANGAN</th>
+                  <th style="width: 11%;">JUMLAH PREMI</th>
+                  <th style="width: 13%;">KETERANGAN</th>
                 </tr>
               </thead>
               <tbody id="viewTableBody">
@@ -835,6 +835,35 @@
     }
 
     let fpTanggal;
+    let isAutoSyncRunning = false;
+
+    async function runAutoSyncAndLoad() {
+      if (isAutoSyncRunning) return;
+      isAutoSyncRunning = true;
+
+      const tanggal = document.getElementById("inputTanggalView").value;
+      if (tanggal) {
+        document.getElementById("viewSubPeriode").textContent = formatTanggalDisplay(tanggal);
+      }
+
+      const tbody = document.getElementById("viewTableBody");
+      if (tbody) {
+        renderPremiSkeleton(tbody);
+      }
+
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "syncO241" })
+        });
+      } catch (err) {
+        console.warn("Auto-sync background melewati error:", err);
+      } finally {
+        isAutoSyncRunning = false;
+      }
+
+      await loadViewData();
+    }
 
     document.addEventListener("DOMContentLoaded", function() {
       document.getElementById("penyeliaNama").textContent = loggedInNama || "--";
@@ -848,7 +877,7 @@
         altFormat: "d/m/Y",
         defaultDate: new Date(),
         onChange: function() {
-          loadViewData();
+          runAutoSyncAndLoad();
         }
       });
 
@@ -865,7 +894,7 @@
         };
       }
 
-      loadViewData();
+      runAutoSyncAndLoad();
     });
 
     function toggleSidebar() { document.getElementById('app-sidebar').classList.toggle('collapsed'); }
