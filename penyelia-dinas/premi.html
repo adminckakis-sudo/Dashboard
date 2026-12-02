@@ -809,39 +809,52 @@
     }
     
     async function handleSyncO241() {
+  const btnSync = document.getElementById("btnSyncO241");
+  if (btnSync) {
+    btnSync.disabled = true;
+    btnSync.style.opacity = "0.7";
+    btnSync.style.cursor = "not-allowed";
+  }
+
+  Swal.fire({
+    title: 'Menyinkronkan Seluruh Tanggal...',
+    html: `<div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-top:8px;">
+            <span class="spinner-arch orange" style="width:22px; height:22px; border-width:3px;"></span>
+            <span>Memperbarui data O.241...</span>
+          </div>`,
+    allowOutsideClick: false,
+    showConfirmButton: false
+  });
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "syncO241" })
+    });
+    const result = await res.json();
+
+    if (result.status === "success" || result.status === "warning") {
+      await loadViewData();
       Swal.fire({
-        title: 'Menyinkronkan Seluruh Tanggal...',
-        html: `<div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-top:8px;">
-                <span class="spinner-arch orange" style="width:22px; height:22px; border-width:3px;"></span>
-                <span>Memperbarui data O.241...</span>
-              </div>`,
-        allowOutsideClick: false,
-        showConfirmButton: false
+        icon: result.status === "success" ? "success" : "info",
+        title: result.status === "success" ? "Sinkronisasi Selesai" : "Info Sinkronisasi",
+        text: result.message || "Data O.241 berhasil diperbarui.",
+        confirmButtonColor: "#1C2A5F"
       });
-
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "syncO241" })
-        });
-        const result = await res.json();
-
-        if (result.status === "success" || result.status === "warning") {
-          await loadViewData();
-          Swal.fire({
-            icon: result.status === "success" ? "success" : "info",
-            title: result.status === "success" ? "Sinkronisasi Selesai" : "Info Sinkronisasi",
-            text: result.message || "Data O.241 berhasil diperbarui.",
-            confirmButtonColor: "#1C2A5F"
-          });
-        } else {
-          Swal.fire("Error", result.message || "Gagal sinkronisasi.", "error");
-        }
-      } catch (err) {
-        console.error("Sync error:", err);
-        Swal.fire("Error", "Gagal melakukan sinkronisasi server.", "error");
-      }
+    } else {
+      Swal.fire("Error", result.message || "Gagal sinkronisasi.", "error");
     }
+  } catch (err) {
+    console.error("Sync error:", err);
+    Swal.fire("Error", "Gagal melakukan sinkronisasi server.", "error");
+  } finally {
+    if (btnSync) {
+      btnSync.disabled = false;
+      btnSync.style.opacity = "1";
+      btnSync.style.cursor = "pointer";
+    }
+  }
+}
 
     let fpTanggal;
     let isAutoSyncRunning = false;
@@ -850,20 +863,24 @@
       if (isAutoSyncRunning) return;
       isAutoSyncRunning = true;
 
-      // 1. Langsung tampilkan data yang sudah ada di DB_Dinasan (cepat)
-      await loadViewData();
-
-      // 2. Jalankan sinkronisasi O.241 di latar belakang tanpa memblokir layar
       try {
+        // 1. Tampilkan data DB_Dinasan awal secepat mungkin
+        await loadViewData();
+
+        // 2. Jalankan syncO241 di latar belakang
         const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({ action: "syncO241" })
         });
         const result = await res.json();
 
-        // Muat ulang tabel HANYA jika sinkronisasi menemukan & menambah data baru
-        if (result.status === "success" && result.message && !result.message.includes("(0 dinasan baru")) {
-          await loadViewData();
+        // 3. Reload tabel jika ada dinasan baru ATAU ada kru yang dilengkapi
+        if (result.status === "success" && result.message) {
+          const hasNoNew = result.message.includes("(0 dinasan baru");
+          const hasNoCompleted = result.message.includes("0 data kru dilengkapi)");
+          if (!hasNoNew || !hasNoCompleted) {
+            await loadViewData();
+          }
         }
       } catch (err) {
         console.warn("Auto-sync background melewati error:", err);
