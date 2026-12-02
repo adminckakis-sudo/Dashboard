@@ -299,6 +299,15 @@
 
         <h1 class="page-title-outer">Report G43</h1>
 
+        <div id="unregisteredAlertBox" style="display:none; background:#fffbeb; border:1.5px solid #f59e0b; border-left:6px solid #d97706; border-radius:10px; padding:14px 18px; margin-bottom:18px; box-shadow:0 6px 16px rgba(0,0,0,0.12);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
+            <strong style="color:#92400e; font-size:0.9rem;">
+              &#9888; Peringatan: Ditemukan Dinasan UPT Crew KA Kisaran Belum Dinput Ke Laporan Premi
+            </strong>
+          </div>
+          <ul id="unregisteredAlertList" style="margin:0; padding-left:20px; color:#78350f; font-size:0.8rem; line-height:1.5;"></ul>
+        </div>
+
         <div class="filter-card">
           <div class="filter-group">
             <label class="filter-label">Tanggal Dinas:</label>
@@ -697,6 +706,21 @@
         Swal.fire("Error", "Gagal menghubungi server.", "error");
       }
     }
+    
+
+function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
+      if (!tbody) return;
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="11" style="padding: 36px 16px; text-align: center; color: #475569; font-weight: 600;">
+            <div style="display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;">
+              <span class="spinner-arch orange" style="width: 28px; height: 28px; border-width: 3px;"></span>
+              <span>${text}</span>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
 
     async function loadEditData() {
       const tanggal = document.getElementById("inputTanggalEdit").value;
@@ -704,6 +728,7 @@
         Swal.fire("Peringatan", "Pilih tanggal terlebih dahulu!", "warning");
         return;
       }
+      
 
       Object.keys(tomSelectInstances).forEach(k => {
         if (tomSelectInstances[k]) tomSelectInstances[k].destroy();
@@ -711,13 +736,13 @@
       tomSelectInstances = {};
 
       const tbody = document.getElementById("editTableBody");
-      tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; text-align: center; color: #64748b;">Memuat data...</td></tr>`;
-
+      renderEditSpinner(tbody, "Memuat data dinasan...");
       try {
         const res = await fetch(`${API_URL}?action=getDinasan&tanggal=${encodeURIComponent(tanggal)}`);
         const result = await res.json();
 
         if (result.status === "success" && Array.isArray(result.data)) {
+          renderUnregisteredNotification(result.unregistered || []);
           const seenRows = new Set();
           loadedCurrentData = result.data.filter(item => {
             const key = [
@@ -984,12 +1009,13 @@
       }
 
       if (Object.keys(DYNAMIC_DINASAN_MAP).length === 0) {
-      sSwal.fire({ title: 'Memuat Master Dinasan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      await Promise.all([
-        MASTER_CREW_KISARAN.length === 0 ? fetchMasterCrew() : Promise.resolve(),
-        fetchMasterDinasan(tanggal)
-      ]);
-      Swal.close();      }
+        Swal.fire({ title: 'Memuat Master Dinasan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        await Promise.all([
+          MASTER_CREW_KISARAN.length === 0 ? fetchMasterCrew() : Promise.resolve(),
+          fetchMasterDinasan(tanggal)
+        ]);
+        Swal.close();
+      }
 
       let tsPreset = null;
       let tsMasNama = null;
@@ -1348,23 +1374,25 @@
       if (isAutoSyncRunning) return;
       isAutoSyncRunning = true;
 
-      const tbody = document.getElementById("editTableBody");
-      if (tbody) {
-        tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; text-align: center; color: #64748b;">Menyinkronkan &amp; memuat data dinasan...</td></tr>`;
-      }
+      // 1. Tampilkan data DB_Dinasan secepat mungkin
+      await loadEditData();
 
+      // 2. Sinkronisasi O.241 di background; reload hanya jika ada baris baru
       try {
-        await fetch(API_URL, {
+        const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({ action: "syncO241" })
         });
+        const result = await res.json();
+
+        if (result.status === "success" && result.message && !result.message.includes("(0 dinasan baru")) {
+          await loadEditData();
+        }
       } catch (err) {
         console.warn("Auto-sync background melewati error:", err);
       } finally {
         isAutoSyncRunning = false;
       }
-
-      await loadEditData();
     }
 
     document.addEventListener("DOMContentLoaded", function() {
@@ -1391,13 +1419,17 @@
         altInput: true,
         altFormat: "d/m/Y",
         defaultDate: new Date(),
-        onChange: function() { runAutoSyncAndLoad(); }
+        onChange: function() {
+          loadEditData();
+        }
       });
 
+      // Jalankan secara paralel: master data + tampilkan tabel langsung
       Promise.all([fetchMasterCrew(), fetchMasterDinasan(), fetchMasterPenyeliaR()]);
       runAutoSyncAndLoad();
     });
 
+    
     function toggleSidebar() { document.getElementById('app-sidebar').classList.toggle('collapsed'); }
 
     async function handleSyncO241() {
@@ -1501,6 +1533,37 @@
       el.style.height = "auto";
       el.style.height = el.scrollHeight + "px";
     }
+
+    function escapeHtml(unsafe) {
+      return String(unsafe ?? '')
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function renderUnregisteredNotification(list) {
+      const box = document.getElementById("unregisteredAlertBox");
+      const ul = document.getElementById("unregisteredAlertList");
+      if (!box || !ul) return;
+
+      if (!Array.isArray(list) || list.length === 0) {
+        box.style.display = "none";
+        ul.innerHTML = "";
+        return;
+      }
+
+      ul.innerHTML = list.map(item => `
+        <li>
+          <strong>[${escapeHtml(item.tanggal)}] KA / Dinasan: ${escapeHtml(item.no_ka)}</strong>
+           &mdash; Masinis: ${escapeHtml(item.masinis)}, Asmas: ${escapeHtml(item.asisten_masinis)}
+          <span style="color:#b45309; font-weight:600;">(${escapeHtml(item.alasan || "Belum masuk ke Laporan Premi")})</span>
+        </li>
+      `).join("");
+      box.style.display = "block";
+    }
+    
 </script>
 </body>
 </html>
