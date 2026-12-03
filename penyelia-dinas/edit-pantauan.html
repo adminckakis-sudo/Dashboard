@@ -11,8 +11,8 @@
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://npmcdn.com/flatpickr/dist/l10n/id.js"></script>
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
-<link rel="shortcut icon" href="../favicon.ico">
-<link rel="apple-touch-icon" href="../favicon.ico">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" href="../favicon.ico">
   <style>
     * { box-sizing: border-box; }
     body {
@@ -209,6 +209,22 @@
     }
     .btn-add:hover { background: #15803d; }
 
+    .btn-add-sm {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.72rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-add-sm:hover { background: #15803d; }
+
     .btn-primary {
       background: #1C2A5F;
       color: #fff;
@@ -279,6 +295,62 @@
       font-size: 0.74rem;
     }
     .text-center { text-align: center; }
+
+    /* GRID 3 KOLOM TASPAT PER LINTAS */
+    .taspat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 1120px) {
+      .taspat-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .taspat-col-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .taspat-col-header {
+      background: #1C2A5F;
+      color: #ffffff;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .taspat-col-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .taspat-col-count {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+    .taspat-col-card table {
+      background: #ffffff;
+      font-size: 0.76rem;
+    }
+    .taspat-col-card th,
+    .taspat-col-card td {
+      padding: 7px 8px;
+    }
+    .taspat-col-card th {
+      font-size: 0.69rem;
+    }
 
     .badge-open {
       background: #fee2e2;
@@ -567,33 +639,98 @@
         </div>
 
         <!-- ===================================================================== -->
-        <!-- SECTION 2: PANTAUAN TASPAT (KIS-MDN, KIS-RAP, KIS-TNB)                -->
+        <!-- SECTION 2: PANTAUAN TASPAT (TERPISAH PER LINTAS: KIS-MDN, KIS-RAP, KIS-TNB) -->
         <!-- ===================================================================== -->
         <div class="section-card">
           <div class="section-header">
             <h3 class="section-title">
-              2. Pantauan Taspat (KIS-MDN, KIS-RAP, KIS-TNB)
+              2. Pantauan Taspat Per Lintas (KIS-MDN, KIS-RAP, KIS-TNB)
               <span class="section-badge" id="countTaspat">0 Data</span>
             </h3>
-            <button class="btn-add" onclick="openModalTaspat()">+ Tambah Taspat</button>
+            <button class="btn-add" onclick="openModalTaspat(null, 'KIS-MDN')">+ Tambah Taspat</button>
           </div>
 
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr>
-                  <th style="width: 6%;" class="text-center">No</th>
-                  <th style="width: 14%;" class="text-center">Lintas</th>
-                  <th style="width: 26%;">Petak Jalan</th>
-                  <th style="width: 28%;">Letak Kilometer</th>
-                  <th style="width: 14%;" class="text-center">Kecepatan</th>
-                  <th style="width: 12%;" class="text-center">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="listTaspat">
-                <tr><td colspan="6" class="text-center">Memuat seluruh data taspat...</td></tr>
-              </tbody>
-            </table>
+          <div class="taspat-grid">
+            <!-- KOLOM 1: LINTAS KIS-MDN -->
+            <div class="taspat-col-card">
+              <div class="taspat-col-header">
+                <div class="taspat-col-title">
+                  <span>LINTAS KIS-MDN</span>
+                  <span class="taspat-col-count" id="countTaspatKisMdn">0</span>
+                </div>
+                <button class="btn-add-sm" onclick="openModalTaspat(null, 'KIS-MDN')">+ Tambah</button>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width: 8%;" class="text-center">No</th>
+                      <th style="width: 30%;">Petak Jalan</th>
+                      <th style="width: 32%;">Letak KM</th>
+                      <th style="width: 15%;" class="text-center">Kec.</th>
+                      <th style="width: 15%;" class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="listTaspatKisMdn">
+                    <tr><td colspan="5" class="text-center">Memuat...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- KOLOM 2: LINTAS KIS-RAP -->
+            <div class="taspat-col-card">
+              <div class="taspat-col-header">
+                <div class="taspat-col-title">
+                  <span>LINTAS KIS-RAP</span>
+                  <span class="taspat-col-count" id="countTaspatKisRap">0</span>
+                </div>
+                <button class="btn-add-sm" onclick="openModalTaspat(null, 'KIS-RAP')">+ Tambah</button>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width: 8%;" class="text-center">No</th>
+                      <th style="width: 30%;">Petak Jalan</th>
+                      <th style="width: 32%;">Letak KM</th>
+                      <th style="width: 15%;" class="text-center">Kec.</th>
+                      <th style="width: 15%;" class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="listTaspatKisRap">
+                    <tr><td colspan="5" class="text-center">Memuat...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- KOLOM 3: LINTAS KIS-TNB -->
+            <div class="taspat-col-card">
+              <div class="taspat-col-header">
+                <div class="taspat-col-title">
+                  <span>LINTAS KIS-TNB</span>
+                  <span class="taspat-col-count" id="countTaspatKisTnb">0</span>
+                </div>
+                <button class="btn-add-sm" onclick="openModalTaspat(null, 'KIS-TNB')">+ Tambah</button>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width: 8%;" class="text-center">No</th>
+                      <th style="width: 30%;">Petak Jalan</th>
+                      <th style="width: 32%;">Letak KM</th>
+                      <th style="width: 15%;" class="text-center">Kec.</th>
+                      <th style="width: 15%;" class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="listTaspatKisTnb">
+                    <tr><td colspan="5" class="text-center">Memuat...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -826,6 +963,31 @@
       document.getElementById(id).classList.remove("open");
     }
 
+    function renderTaspatGroup(tbodyId, countId, rows, emptyLabel) {
+      const tbody = document.getElementById(tbodyId);
+      const countEl = document.getElementById(countId);
+      if (countEl) countEl.textContent = rows.length;
+      if (!tbody) return;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center" style="color:#64748b; padding:14px 8px;">${emptyLabel}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((t, idx) => `
+        <tr>
+          <td class="text-center">${idx + 1}</td>
+          <td>${t.PETAK_JALAN || '-'}</td>
+          <td>${t.LETAK_KM || '-'}</td>
+          <td class="text-center"><strong>${t.KECEPATAN || '-'}</strong></td>
+          <td class="text-center" style="white-space:nowrap;">
+            <button class="btn-edit" onclick="openModalTaspat(${t._rowIndex})">Edit</button>
+            <button class="btn-danger" onclick="hapusData('deleteTaspat', ${t._rowIndex})">Hapus</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
     // ===========================================================================
     // LOAD SELURUH DATA KE SEMUA SECTION
     // ===========================================================================
@@ -876,26 +1038,18 @@
           }).join("");
         }
 
-        // 2. RENDER SELURUH TASPAT
+        // 2. RENDER TASPAT TERPISAH PER LINTAS (KIS-MDN, KIS-RAP, KIS-TNB)
         const listTas = json.taspat || [];
         document.getElementById("countTaspat").textContent = `${listTas.length} Data`;
-        if (listTas.length === 0) {
-          document.getElementById("listTaspat").innerHTML = `<tr><td colspan="6" class="text-center">Belum ada data taspat.</td></tr>`;
-        } else {
-          document.getElementById("listTaspat").innerHTML = listTas.map((t, idx) => `
-            <tr>
-              <td class="text-center">${idx + 1}</td>
-              <td class="text-center"><span class="badge-lintas">${t.LINTAS}</span></td>
-              <td>${t.PETAK_JALAN || '-'}</td>
-              <td>${t.LETAK_KM || '-'}</td>
-              <td class="text-center"><strong>${t.KECEPATAN || '-'}</strong></td>
-              <td class="text-center" style="white-space:nowrap;">
-                <button class="btn-edit" onclick="openModalTaspat(${idx})">Edit</button>
-                <button class="btn-danger" onclick="hapusData('deleteTaspat', ${t._rowIndex})">Hapus</button>
-              </td>
-            </tr>
-          `).join("");
-        }
+
+        const normLintas = (val) => String(val || "").trim().toUpperCase();
+        const tasKisMdn = listTas.filter(t => normLintas(t.LINTAS) === "KIS-MDN");
+        const tasKisRap = listTas.filter(t => normLintas(t.LINTAS) === "KIS-RAP");
+        const tasKisTnb = listTas.filter(t => normLintas(t.LINTAS) === "KIS-TNB");
+
+        renderTaspatGroup("listTaspatKisMdn", "countTaspatKisMdn", tasKisMdn, "Belum ada taspat KIS-MDN.");
+        renderTaspatGroup("listTaspatKisRap", "countTaspatKisRap", tasKisRap, "Belum ada taspat KIS-RAP.");
+        renderTaspatGroup("listTaspatKisTnb", "countTaspatKisTnb", tasKisTnb, "Belum ada taspat KIS-TNB.");
 
         // 3. RENDER SELURUH SLOT LINK GDRIVE (6 SLOT TETAP)
         const docMap = {};
@@ -956,55 +1110,55 @@
     }
 
     function renderPantauanSkeleton() {
-  // 1. Tabel Kejadian (6 kolom di pantauan.html, 8 kolom di edit-pantauan.html)
-  const tbodyKej = document.getElementById("tbodyKejadian") || document.getElementById("listKejadian");
-  const isEdit = !!document.getElementById("listKejadian");
-  if (tbodyKej) {
-    let rows = "";
-    for (let i = 0; i < 4; i++) {
-      rows += `
-        <tr>
-          ${isEdit ? `<td><span class="skeleton-box" style="width:20px;"></span></td>` : ""}
-          <td><span class="skeleton-box" style="width:45px;"></span></td>
-          <td><span class="skeleton-box" style="width:80px;"></span></td>
-          <td>
-            <div style="display:flex; flex-direction:column; gap:5px;">
-              <span class="skeleton-box sm" style="width:90%;"></span>
-              <span class="skeleton-box sm" style="width:80%;"></span>
-            </div>
-          </td>
-          <td><span class="skeleton-box" style="width:95%;"></span></td>
-          <td><span class="skeleton-box" style="width:85%;"></span></td>
-          <td><span class="skeleton-box pill"></span></td>
-          ${isEdit ? `<td><span class="skeleton-box lg"></span></td>` : ""}
-        </tr>`;
-    }
-    tbodyKej.innerHTML = rows;
-  }
+      // 1. Tabel Kejadian (6 kolom di pantauan.html, 8 kolom di edit-pantauan.html)
+      const tbodyKej = document.getElementById("tbodyKejadian") || document.getElementById("listKejadian");
+      const isEdit = !!document.getElementById("listKejadian");
+      if (tbodyKej) {
+        let rows = "";
+        for (let i = 0; i < 4; i++) {
+          rows += `
+            <tr>
+              ${isEdit ? `<td><span class="skeleton-box" style="width:20px;"></span></td>` : ""}
+              <td><span class="skeleton-box" style="width:45px;"></span></td>
+              <td><span class="skeleton-box" style="width:80px;"></span></td>
+              <td>
+                <div style="display:flex; flex-direction:column; gap:5px;">
+                  <span class="skeleton-box sm" style="width:90%;"></span>
+                  <span class="skeleton-box sm" style="width:80%;"></span>
+                </div>
+              </td>
+              <td><span class="skeleton-box" style="width:95%;"></span></td>
+              <td><span class="skeleton-box" style="width:85%;"></span></td>
+              <td><span class="skeleton-box pill"></span></td>
+              ${isEdit ? `<td><span class="skeleton-box lg"></span></td>` : ""}
+            </tr>`;
+        }
+        tbodyKej.innerHTML = rows;
+      }
 
-  // 2. Tabel Taspat
-  ["tbodyKisMdn", "tbodyKisRap", "tbodyKisTnb", "listTaspat"].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const colCount = id === "listTaspat" ? 6 : 4;
-    let tRows = "";
-    for (let i = 0; i < 2; i++) {
-      tRows += `<tr>${Array(colCount).fill(`<td><span class="skeleton-box sm"></span></td>`).join("")}</tr>`;
-    }
-    el.innerHTML = tRows;
-  });
+      // 2. Tabel Taspat
+      ["tbodyKisMdn", "tbodyKisRap", "tbodyKisTnb", "listTaspatKisMdn", "listTaspatKisRap", "listTaspatKisTnb"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const colCount = id.startsWith("listTaspat") ? 5 : 4;
+        let tRows = "";
+        for (let i = 0; i < 2; i++) {
+          tRows += `<tr>${Array(colCount).fill(`<td><span class="skeleton-box sm"></span></td>`).join("")}</tr>`;
+        }
+        el.innerHTML = tRows;
+      });
 
-  // 3. Slot GDrive (hanya di pantauan.html)
-  ["MALKA", "WAM", "WAD", "PPK", "JADWAL_HARI_INI", "JADWAL_ESOK_HARI"].forEach(kat => {
-    const box = document.getElementById(`box${kat}`);
-    if (box) {
-      box.innerHTML = `
-        <span class="skeleton-box sm" style="width:75%; margin-bottom:6px;"></span>
-        <span class="skeleton-box lg" style="width:100%;"></span>
-      `;
+      // 3. Slot GDrive (hanya di pantauan.html)
+      ["MALKA", "WAM", "WAD", "PPK", "JADWAL_HARI_INI", "JADWAL_ESOK_HARI"].forEach(kat => {
+        const box = document.getElementById(`box${kat}`);
+        if (box) {
+          box.innerHTML = `
+            <span class="skeleton-box sm" style="width:75%; margin-bottom:6px;"></span>
+            <span class="skeleton-box lg" style="width:100%;"></span>
+          `;
+        }
+      });
     }
-  });
-}
 
     // ===========================================================================
     // HANDLER MODAL & SIMPAN DATA
@@ -1046,19 +1200,22 @@
       }, "modalKejadian");
     }
 
-    function openModalTaspat(idx = null) {
-      if (idx !== null && cacheData.taspat[idx]) {
-        const t = cacheData.taspat[idx];
+    function openModalTaspat(rowIndex = null, defaultLintas = "KIS-MDN") {
+      const existing = rowIndex !== null
+        ? (cacheData.taspat || []).find(item => Number(item._rowIndex) === Number(rowIndex))
+        : null;
+
+      if (existing) {
         document.getElementById("titleModalTaspat").textContent = "Edit Data Taspat";
-        document.getElementById("tasRowIndex").value = t._rowIndex;
-        document.getElementById("tasLintas").value = t.LINTAS;
-        document.getElementById("tasPetak").value = t.PETAK_JALAN;
-        document.getElementById("tasKm").value = t.LETAK_KM;
-        document.getElementById("tasKecepatan").value = t.KECEPATAN;
+        document.getElementById("tasRowIndex").value = existing._rowIndex;
+        document.getElementById("tasLintas").value = existing.LINTAS;
+        document.getElementById("tasPetak").value = existing.PETAK_JALAN;
+        document.getElementById("tasKm").value = existing.LETAK_KM;
+        document.getElementById("tasKecepatan").value = existing.KECEPATAN;
       } else {
-        document.getElementById("titleModalTaspat").textContent = "Tambah Data Taspat";
+        document.getElementById("titleModalTaspat").textContent = `Tambah Data Taspat (${defaultLintas})`;
         ["tasRowIndex", "tasPetak", "tasKm", "tasKecepatan"].forEach(id => document.getElementById(id).value = "");
-        document.getElementById("tasLintas").value = "KIS-MDN";
+        document.getElementById("tasLintas").value = defaultLintas;
       }
       document.getElementById("modalTaspat").classList.add("open");
     }
