@@ -908,26 +908,49 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
     }
 
     function getRowPayload(idx) {
-      const namaVal = tomSelectInstances[idx] ? tomSelectInstances[idx].getValue() : "";
-      const statusVal = document.getElementById(`ed_status_${idx}`).value;
-      const catatanVal = document.getElementById(`ed_catatan_${idx}`) ? document.getElementById(`ed_catatan_${idx}`).value.trim() : "";
+      const namaEl = document.getElementById(`ed_nama_${idx}`);
+      const rawNamaVal = tomSelectInstances[idx]
+        ? tomSelectInstances[idx].getValue()
+        : (namaEl ? namaEl.value : "");
+      const namaVal = String(rawNamaVal || "").trim().toUpperCase();
+      const nippVal = String(document.getElementById(`ed_nipp_${idx}`)?.value || "").replace(/\D/g, "").trim();
+      const noKaVal = String(document.getElementById(`ed_noka_${idx}`)?.value || "").trim().toUpperCase();
+      const relasiVal = String(document.getElementById(`ed_relasi_${idx}`)?.value || "").trim().toUpperCase();
+      const premiVal = cleanRupiahToNumber(document.getElementById(`ed_p1_${idx}`)?.value);
+      const statusVal = String(document.getElementById(`ed_status_${idx}`)?.value || "Sudah Diinput").trim();
+      const catatanVal = document.getElementById(`ed_catatan_${idx}`)
+        ? document.getElementById(`ed_catatan_${idx}`).value.trim()
+        : "";
+
       const rowItem = loadedCurrentData[idx] || {};
-      const noDinasVal = document.getElementById(`ed_nodinas_${idx}`).value.trim().toUpperCase();
-      const isRowR = String(rowItem.posisi || "").trim().toUpperCase() === "R" || noDinasVal === "R";
+      const noDinasVal = String(document.getElementById(`ed_nodinas_${idx}`)?.value || "").trim().toUpperCase();
+      const origNoDinas = String(rowItem.no_dinasan || "").trim().toUpperCase();
+      const origPosisi = String(rowItem.posisi || "").trim().toUpperCase();
+      const origJabatan = String(rowItem.jabatan || "").trim().toUpperCase();
+      const origNama = String(rowItem.nama || "").trim().toUpperCase();
+      const origNipp = String(rowItem.nipp || "").replace(/\D/g, "").trim();
+
+      const isRowR = origPosisi === "R" || (!origJabatan && noDinasVal === "R");
 
       const dataCrew = {
-        nama: String(namaVal).toUpperCase(),
-        nipp: document.getElementById(`ed_nipp_${idx}`).value,
-        no_ka: document.getElementById(`ed_noka_${idx}`).value,
-        relasi: document.getElementById(`ed_relasi_${idx}`).value,
-        premi_1: cleanRupiahToNumber(document.getElementById(`ed_p1_${idx}`).value),
+        nama: namaVal,
+        nipp: nippVal,
+        no_ka: noKaVal,
+        relasi: relasiVal,
+        premi_1: premiVal,
         premi_2: 0,
-        catatan: catatanVal
+        catatan: catatanVal,
+        _orig_no_dinasan: origNoDinas,
+        _orig_posisi: origPosisi,
+        _orig_jabatan: origJabatan,
+        _orig_nama: origNama,
+        _orig_nipp: origNipp
       };
 
       if (isRowR) {
         return {
           no_dinasan: noDinasVal || "R",
+          _orig_no_dinasan: origNoDinas || "R",
           keterangan: statusVal,
           mas: null,
           asmas: null,
@@ -939,11 +962,12 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
         };
       }
 
-      const jabatanVal = String(rowItem.jabatan || "MAS").trim().toUpperCase();
-      const isMas = jabatanVal === "MAS";
+      const jabatanTetap = origJabatan || (origPosisi === "BAWAH" ? "ASMAS" : "MAS");
+      const isMas = jabatanTetap === "MAS";
 
       return {
         no_dinasan: noDinasVal,
+        _orig_no_dinasan: origNoDinas,
         keterangan: statusVal,
         mas: isMas ? dataCrew : null,
         asmas: !isMas ? dataCrew : null,
@@ -1597,6 +1621,12 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
         .replace(/'/g, "&#039;");
     }
 
+    function formatKaRelasi(item) {
+      const noKa = String(item?.no_ka || "").trim();
+      const relasi = String(item?.relasi || "").trim();
+      return relasi && relasi !== "-" ? `${noKa}(${relasi})` : noKa;
+    }
+
     function renderUnregisteredNotification(list) {
       const box = document.getElementById("unregisteredAlertBox");
       const ul = document.getElementById("unregisteredAlertList");
@@ -1610,7 +1640,7 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
 
       ul.innerHTML = list.map(item => `
         <li>
-          <strong>[${escapeHtml(item.tanggal)}] KA / Dinasan: ${escapeHtml(item.no_ka)}</strong>
+          <strong>[${escapeHtml(item.tanggal)}] KA / Dinasan: ${escapeHtml(formatKaRelasi(item))}</strong>
            &mdash; Masinis: ${escapeHtml(item.masinis)}, Asmas: ${escapeHtml(item.asisten_masinis)}
           <span style="color:#b45309; font-weight:600;">(${escapeHtml(item.alasan || "Belum masuk ke Laporan Premi")})</span>
         </li>
