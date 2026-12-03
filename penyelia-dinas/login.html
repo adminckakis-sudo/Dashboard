@@ -90,13 +90,20 @@
 </div>
 
 <script>
-
   const API_URL = "https://script.google.com/macros/s/AKfycbz5n0dQOljQC5akl_34b71_kIzSPeCwJ2e_rZ4BfG-EOjy9_V7Cjg1pPHf8EepoLdmZvw/exec";
+
+  const HARDCODED_USERS = {
+    "74258": {
+      nipp: "74258",
+      nama: "WIRAHADI SYAHPUTRA",
+      jabatan: "Administrator UPT Crew KA Kisaran"
+    }
+  };
 
   document.getElementById("loginForm").addEventListener("submit", async function(e) {
     e.preventDefault();
     const btn = document.getElementById("btnLogin");
-    const nipp = document.getElementById("nippInput").value.trim();
+    const nipp = document.getElementById("nippInput").value.replace(/\D/g, "").trim() || document.getElementById("nippInput").value.trim();
 
     if (!nipp) {
       Swal.fire({
@@ -104,6 +111,24 @@
         text: 'Masukkan NIPP Anda terlebih dahulu!',
         icon: 'warning',
         confirmButtonColor: '#1C2A5F'
+      });
+      return;
+    }
+
+    const localUser = HARDCODED_USERS[nipp];
+    if (localUser) {
+      localStorage.setItem("loggedInUserNipp", localUser.nipp);
+      localStorage.setItem("loggedInUserNama", localUser.nama);
+      localStorage.setItem("loggedInUserJabatan", localUser.jabatan);
+
+      Swal.fire({
+        title: 'Login Berhasil!',
+        text: `Selamat datang, ${localUser.nama} (${localUser.jabatan})`,
+        icon: 'success',
+        timer: 1800,
+        showConfirmButton: false
+      }).then(() => {
+        window.location.href = "./assesment.html";
       });
       return;
     }
@@ -116,12 +141,10 @@
       const data = await res.json();
 
       if (data.status === "success") {
-        // Simpan data penyelia ke LocalStorage
         localStorage.setItem("loggedInUserNipp", data.user.nipp);
         localStorage.setItem("loggedInUserNama", data.user.nama);
         localStorage.setItem("loggedInUserJabatan", data.user.jabatan);
 
-        // SWEETALERT2 POP-UP SELAMAT DATANG BERHASIL
         Swal.fire({
           title: 'Login Berhasil!',
           text: `Selamat datang, ${data.user.nama} (${data.user.jabatan})`,
@@ -129,10 +152,9 @@
           timer: 1800,
           showConfirmButton: false
         }).then(() => {
-          window.location.href = "./assesment.html"; // Redirect ke halaman form
+          window.location.href = "./assesment.html";
         });
       } else {
-        // SWEETALERT2 POP-UP NIPP TIDAK DITEMUKAN / ERROR
         Swal.fire({
           title: 'Akses Ditolak',
           text: data.message || 'NIPP tidak terdaftar sebagai Penyelia!',
@@ -142,7 +164,6 @@
       }
     } catch (err) {
       console.error(err);
-      // SWEETALERT2 POP-UP ERROR KONEKSI
       Swal.fire({
         title: 'Kesalahan Jaringan',
         text: 'Gagal melakukan verifikasi ke server. Periksa koneksi internet Anda.',
