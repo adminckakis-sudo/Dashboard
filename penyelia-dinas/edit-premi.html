@@ -1559,26 +1559,29 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
     }
 
     function bindEnterToSaveRow(idx) {
-      const tbody = document.getElementById("editTableBody");
-      const rowEl = tbody ? tbody.children[idx] : null;
-      if (!rowEl) return;
+  const tbody = document.getElementById("editTableBody");
+  const rowEl = tbody ? tbody.children[idx] : null;
+  if (!rowEl) return;
 
-      rowEl.addEventListener("keydown", function(e) {
-        if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+  rowEl.addEventListener("keydown", function(e) {
+    if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
 
-        const tsInst = tomSelectInstances[idx];
-        if (tsInst && tsInst.isOpen) return;
+    const tsInst = tomSelectInstances[idx];
+    if (tsInst && tsInst.isOpen) return;
 
-        const target = e.target;
-        if (target && (target.tagName === "INPUT" || target.tagName === "SELECT")) {
-          e.preventDefault();
-          if (typeof target.blur === "function") {
-            target.blur();
-          }
-          saveSingleRow(idx);
-        }
-      });
+    const target = e.target;
+    const isSingleLineTextarea = target && target.tagName === "TEXTAREA" &&
+      (target.id.startsWith("ed_noka_") || target.id.startsWith("ed_relasi_"));
+
+    if (target && (target.tagName === "INPUT" || target.tagName === "SELECT" || isSingleLineTextarea)) {
+      e.preventDefault();
+      if (typeof target.blur === "function") {
+        target.blur();
+      }
+      saveSingleRow(idx);
     }
+  });
+}
     function autoResizeCatatan(el) {
       if (!el) return;
       el.style.height = "auto";
