@@ -95,6 +95,29 @@
       display: block;
       margin: 0 auto;
     }
+    .input-cell-multiline {
+      width: 94%;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      text-align: center;
+      text-transform: uppercase;
+      resize: none;
+      overflow: hidden;
+      min-height: 30px;
+      line-height: 1.35;
+      box-sizing: border-box;
+      display: block;
+      margin: 0 auto;
+      word-break: break-word;
+    }
+    .input-cell-multiline:focus {
+      border-color: #F06400;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(240, 100, 0, 0.15);
+    }
     .input-catatan:focus { border-color: #F06400; outline: none; box-shadow: 0 0 0 2px rgba(240, 100, 0, 0.15); }    .input-uppercase { text-transform: uppercase; }
     .input-rupiah { text-align: right; font-weight: 700; transition: all 0.3s ease; }
 
@@ -797,9 +820,22 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
             <td style="font-weight:700;" id="ed_jabatan_${idx}">${jabatanDisplay}</td>
             <td><select id="ed_nama_${idx}"></select></td>
             <td><input type="text" class="input-cell" id="ed_nipp_${idx}" value="${item.nipp || ''}"></td>
-            <td><input type="text" class="input-cell input-uppercase" id="ed_noka_${idx}" value="${item.no_ka || ''}"></td>
-            <td><input type="text" class="input-cell input-uppercase" id="ed_relasi_${idx}" value="${item.relasi || ''}"></td>
-            
+            <td>
+              <textarea
+                rows="1"
+                class="input-cell-multiline"
+                id="ed_noka_${idx}"
+                oninput="autoResizeCatatan(this)"
+              >${escapeHtml(item.no_ka || '')}</textarea>
+            </td>
+            <td>
+              <textarea
+                rows="1"
+                class="input-cell-multiline"
+                id="ed_relasi_${idx}"
+                oninput="autoResizeCatatan(this)"
+              >${escapeHtml(item.relasi || '')}</textarea>
+            </td>            
             <td><input type="text" class="input-cell input-rupiah ${colorClass}" id="ed_p1_${idx}" value="${p1Formatted}" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)"></td>
             
             <td>
@@ -834,6 +870,8 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
       dataList.forEach((item, idx) => {
         initTomSelectRow(idx, item.nama || "");
         bindEnterToSaveRow(idx);
+        autoResizeCatatan(document.getElementById(`ed_noka_${idx}`));
+        autoResizeCatatan(document.getElementById(`ed_relasi_${idx}`));
         autoResizeCatatan(document.getElementById(`ed_catatan_${idx}`));
       });
     }
