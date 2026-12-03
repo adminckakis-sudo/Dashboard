@@ -519,6 +519,96 @@
       return 0;
     }
 
+    function applyRawMasterDinasanToMap(rawData) {
+      DYNAMIC_DINASAN_MAP = {};
+      if (!rawData) return;
+
+      const rows = Array.isArray(rawData)
+        ? rawData
+        : Object.keys(rawData).map(k => ({ no_dinasan: k, ...rawData[k] }));
+
+      const standaloneMap = {};
+
+      rows.forEach((row, i) => {
+        const kode = String(row.no_dinasan ?? row.kode_dinasan ?? "").trim();
+        if (!kode) return;
+
+        const urutanData = String(row.urutan_data ?? "").trim().toLowerCase();
+        const sortOrder = (row.sortOrder !== undefined && !isNaN(Number(row.sortOrder)))
+          ? Number(row.sortOrder)
+          : ((row.urutan !== undefined && row.urutan !== "" && !isNaN(Number(row.urutan))) ? Number(row.urutan) : (99999 + i));
+
+        const kaMas = String(row.no_ka_mas ?? row.atas?.no_ka_mas ?? row.atas?.ka ?? row.ka ?? "").trim();
+        const kaAsmas = String(row.no_ka_asmas ?? row.bawah?.no_ka_asmas ?? row.bawah?.ka ?? "").trim();
+        const relMas = String(row.relasi_mas ?? row.atas?.relasi_mas ?? row.atas?.relasi ?? row.relasi ?? "").trim();
+        const relAsmas = String(row.relasi_asmas ?? row.bawah?.relasi_asmas ?? row.bawah?.relasi ?? "").trim();
+
+        const rateMas1 = extractRateMas(row);
+        const rateMas2 = extractSecondRateMas(row);
+        const rateAsmas1 = extractRateAsmas(row);
+        const rateAsmas2 = extractSecondRateAsmas(row);
+
+        if (!standaloneMap[kode]) {
+          standaloneMap[kode] = {
+            no_dinasan: kode,
+            sortOrder: sortOrder,
+            ka_mas: kaMas,
+            ka_asmas: kaAsmas || kaMas,
+            relasi_mas: relMas,
+            relasi_asmas: relAsmas || relMas,
+            mas_p1: rateMas1,
+            mas_p2: rateMas2,
+            asmas_p1: rateAsmas1,
+            asmas_p2: rateAsmas2
+          };
+        } else {
+          if (sortOrder < standaloneMap[kode].sortOrder) {
+            standaloneMap[kode].sortOrder = sortOrder;
+          }
+          if (urutanData.endsWith("a")) {
+            if (kaMas) standaloneMap[kode].ka_mas = kaMas;
+            if (relMas) standaloneMap[kode].relasi_mas = relMas;
+            if (rateMas1 > 0) standaloneMap[kode].mas_p1 = rateMas1;
+            if (rateMas2 > 0) standaloneMap[kode].mas_p2 = rateMas2;
+          } else if (urutanData.endsWith("b")) {
+            if (kaAsmas || kaMas) standaloneMap[kode].ka_asmas = kaAsmas || kaMas;
+            if (relAsmas || relMas) standaloneMap[kode].relasi_asmas = relAsmas || relMas;
+            if (rateAsmas1 > 0) standaloneMap[kode].asmas_p1 = rateAsmas1;
+            if (rateAsmas2 > 0) standaloneMap[kode].asmas_p2 = rateAsmas2;
+          } else {
+            if (kaMas && !standaloneMap[kode].ka_mas) standaloneMap[kode].ka_mas = kaMas;
+            if (kaAsmas && !standaloneMap[kode].ka_asmas) standaloneMap[kode].ka_asmas = kaAsmas;
+            if (relMas && !standaloneMap[kode].relasi_mas) standaloneMap[kode].relasi_mas = relMas;
+            if (relAsmas && !standaloneMap[kode].relasi_asmas) standaloneMap[kode].relasi_asmas = relAsmas;
+            if (rateMas1 > 0 && !standaloneMap[kode].mas_p1) standaloneMap[kode].mas_p1 = rateMas1;
+            if (rateAsmas1 > 0 && !standaloneMap[kode].asmas_p1) standaloneMap[kode].asmas_p1 = rateAsmas1;
+          }
+        }
+      });
+
+      const sortedKodes = Object.keys(standaloneMap).sort((a, b) => standaloneMap[a].sortOrder - standaloneMap[b].sortOrder);
+      sortedKodes.forEach(kode => {
+        const g = standaloneMap[kode];
+        const kaDisplay = (g.ka_mas && g.ka_asmas && g.ka_mas !== g.ka_asmas)
+          ? `${g.ka_mas} / ${g.ka_asmas}`
+          : (g.ka_mas || g.ka_asmas || "");
+        const relDisplay = (g.relasi_mas && g.relasi_asmas && g.relasi_mas !== g.relasi_asmas)
+          ? `${g.relasi_mas} / ${g.relasi_asmas}`
+          : (g.relasi_mas || g.relasi_asmas || "");
+
+        DYNAMIC_DINASAN_MAP[kode] = {
+          no_dinasan: kode,
+          sortOrder: g.sortOrder,
+          nama_display: kaDisplay ? `${kode} (${kaDisplay})` : kode,
+          ka_1: g.ka_mas || g.ka_asmas || "",
+          ka_2: g.ka_asmas || g.ka_mas || "",
+          relasi: relDisplay,
+          mas_p1: g.mas_p1 || g.mas_p2 || 0,
+          asmas_p1: g.asmas_p1 || g.asmas_p2 || 0
+        };
+      });
+    }
+
     async function fetchMasterDinasan(tanggal = "") {
       try {
         const tglParam = tanggal || document.getElementById("inputTanggalEdit")?.value || "";
@@ -529,93 +619,7 @@
         const result = await res.json();
 
         if (result.status === "success" && result.data) {
-          DYNAMIC_DINASAN_MAP = {};
-          const rawData = result.data;
-
-          const rows = Array.isArray(rawData)
-            ? rawData
-            : Object.keys(rawData).map(k => ({ no_dinasan: k, ...rawData[k] }));
-
-          const standaloneMap = {};
-
-          rows.forEach((row, i) => {
-            const kode = String(row.no_dinasan ?? row.kode_dinasan ?? "").trim();
-            if (!kode) return;
-
-            const urutanData = String(row.urutan_data ?? "").trim().toLowerCase();
-            const sortOrder = (row.sortOrder !== undefined && !isNaN(Number(row.sortOrder)))
-              ? Number(row.sortOrder)
-              : ((row.urutan !== undefined && row.urutan !== "" && !isNaN(Number(row.urutan))) ? Number(row.urutan) : (99999 + i));
-
-            const kaMas = String(row.no_ka_mas ?? row.atas?.no_ka_mas ?? row.atas?.ka ?? row.ka ?? "").trim();
-            const kaAsmas = String(row.no_ka_asmas ?? row.bawah?.no_ka_asmas ?? row.bawah?.ka ?? "").trim();
-            const relMas = String(row.relasi_mas ?? row.atas?.relasi_mas ?? row.atas?.relasi ?? row.relasi ?? "").trim();
-            const relAsmas = String(row.relasi_asmas ?? row.bawah?.relasi_asmas ?? row.bawah?.relasi ?? "").trim();
-
-            const rateMas1 = extractRateMas(row);
-            const rateMas2 = extractSecondRateMas(row);
-            const rateAsmas1 = extractRateAsmas(row);
-            const rateAsmas2 = extractSecondRateAsmas(row);
-
-            if (!standaloneMap[kode]) {
-              standaloneMap[kode] = {
-                no_dinasan: kode,
-                sortOrder: sortOrder,
-                ka_mas: kaMas,
-                ka_asmas: kaAsmas || kaMas,
-                relasi_mas: relMas,
-                relasi_asmas: relAsmas || relMas,
-                mas_p1: rateMas1,
-                mas_p2: rateMas2,
-                asmas_p1: rateAsmas1,
-                asmas_p2: rateAsmas2
-              };
-            } else {
-              if (sortOrder < standaloneMap[kode].sortOrder) {
-                standaloneMap[kode].sortOrder = sortOrder;
-              }
-              if (urutanData.endsWith("a")) {
-                if (kaMas) standaloneMap[kode].ka_mas = kaMas;
-                if (relMas) standaloneMap[kode].relasi_mas = relMas;
-                if (rateMas1 > 0) standaloneMap[kode].mas_p1 = rateMas1;
-                if (rateMas2 > 0) standaloneMap[kode].mas_p2 = rateMas2;
-              } else if (urutanData.endsWith("b")) {
-                if (kaAsmas || kaMas) standaloneMap[kode].ka_asmas = kaAsmas || kaMas;
-                if (relAsmas || relMas) standaloneMap[kode].relasi_asmas = relAsmas || relMas;
-                if (rateAsmas1 > 0) standaloneMap[kode].asmas_p1 = rateAsmas1;
-                if (rateAsmas2 > 0) standaloneMap[kode].asmas_p2 = rateAsmas2;
-              } else {
-                if (kaMas && !standaloneMap[kode].ka_mas) standaloneMap[kode].ka_mas = kaMas;
-                if (kaAsmas && !standaloneMap[kode].ka_asmas) standaloneMap[kode].ka_asmas = kaAsmas;
-                if (relMas && !standaloneMap[kode].relasi_mas) standaloneMap[kode].relasi_mas = relMas;
-                if (relAsmas && !standaloneMap[kode].relasi_asmas) standaloneMap[kode].relasi_asmas = relAsmas;
-                if (rateMas1 > 0 && !standaloneMap[kode].mas_p1) standaloneMap[kode].mas_p1 = rateMas1;
-                if (rateAsmas1 > 0 && !standaloneMap[kode].asmas_p1) standaloneMap[kode].asmas_p1 = rateAsmas1;
-              }
-            }
-          });
-
-          const sortedKodes = Object.keys(standaloneMap).sort((a, b) => standaloneMap[a].sortOrder - standaloneMap[b].sortOrder);
-          sortedKodes.forEach(kode => {
-            const g = standaloneMap[kode];
-            const kaDisplay = (g.ka_mas && g.ka_asmas && g.ka_mas !== g.ka_asmas)
-              ? `${g.ka_mas} / ${g.ka_asmas}`
-              : (g.ka_mas || g.ka_asmas || "");
-            const relDisplay = (g.relasi_mas && g.relasi_asmas && g.relasi_mas !== g.relasi_asmas)
-              ? `${g.relasi_mas} / ${g.relasi_asmas}`
-              : (g.relasi_mas || g.relasi_asmas || "");
-
-            DYNAMIC_DINASAN_MAP[kode] = {
-              no_dinasan: kode,
-              sortOrder: g.sortOrder,
-              nama_display: kaDisplay ? `${kode} (${kaDisplay})` : kode,
-              ka_1: g.ka_mas || g.ka_asmas || "",
-              ka_2: g.ka_asmas || g.ka_mas || "",
-              relasi: relDisplay,
-              mas_p1: g.mas_p1 || g.mas_p2 || 0,
-              asmas_p1: g.asmas_p1 || g.asmas_p2 || 0
-            };
-          });
+          applyRawMasterDinasanToMap(result.data);
         }
       } catch (err) {
         console.error("Gagal mengambil master dinasan dinamis:", err);
@@ -733,9 +737,8 @@
         Swal.fire("Error", "Gagal menghubungi server.", "error");
       }
     }
-    
 
-function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
+    function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
       if (!tbody) return;
       tbody.innerHTML = `
         <tr>
@@ -749,18 +752,34 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
       `;
     }
 
+    function deduplicateAndRenderRows(rawList) {
+      Object.keys(tomSelectInstances).forEach(k => {
+        if (tomSelectInstances[k]) tomSelectInstances[k].destroy();
+      });
+      tomSelectInstances = {};
+
+      const seenRows = new Set();
+      loadedCurrentData = (rawList || []).filter(item => {
+        const key = [
+          String(item.no_dinasan || "").trim().toUpperCase(),
+          String(item.posisi || item.jabatan || "").trim().toUpperCase(),
+          String(item.nama || "").trim().toUpperCase(),
+          String(item.nipp || "").trim(),
+          String(item.no_ka || "").trim().toUpperCase()
+        ].join("|");
+        if (seenRows.has(key)) return false;
+        seenRows.add(key);
+        return true;
+      });
+      renderEditTable(loadedCurrentData);
+    }
+
     async function loadEditData() {
       const tanggal = document.getElementById("inputTanggalEdit").value;
       if (!tanggal) {
         Swal.fire("Peringatan", "Pilih tanggal terlebih dahulu!", "warning");
         return;
       }
-      
-
-      Object.keys(tomSelectInstances).forEach(k => {
-        if (tomSelectInstances[k]) tomSelectInstances[k].destroy();
-      });
-      tomSelectInstances = {};
 
       const tbody = document.getElementById("editTableBody");
       renderEditSpinner(tbody, "Memuat data dinasan...");
@@ -770,20 +789,7 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
 
         if (result.status === "success" && Array.isArray(result.data)) {
           renderUnregisteredNotification(result.unregistered || []);
-          const seenRows = new Set();
-          loadedCurrentData = result.data.filter(item => {
-            const key = [
-              String(item.no_dinasan || "").trim().toUpperCase(),
-              String(item.posisi || item.jabatan || "").trim().toUpperCase(),
-              String(item.nama || "").trim().toUpperCase(),
-              String(item.nipp || "").trim(),
-              String(item.no_ka || "").trim().toUpperCase()
-            ].join("|");
-            if (seenRows.has(key)) return false;
-            seenRows.add(key);
-            return true;
-          });
-          renderEditTable(loadedCurrentData);
+          deduplicateAndRenderRows(result.data);
         } else {
           tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; color: #ef4444; text-align: center;">Gagal memuat data.</td></tr>`;
         }
@@ -835,7 +841,7 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
                 id="ed_relasi_${idx}"
                 oninput="autoResizeCatatan(this)"
               >${escapeHtml(item.relasi || '')}</textarea>
-            </td>            
+            </td>
             <td><input type="text" class="input-cell input-rupiah ${colorClass}" id="ed_p1_${idx}" value="${p1Formatted}" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)"></td>
             
             <td>
@@ -853,7 +859,7 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
                 placeholder="Catatan..."
                 oninput="autoResizeCatatan(this)"
               >${String(catatanVal).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
-          </td>
+            </td>
 
             <td>
               <div class="action-cell-group">
@@ -1438,6 +1444,33 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
       });
     }
 
+    async function initEditPremiPage() {
+      const tanggal = document.getElementById("inputTanggalEdit").value;
+      const tbody = document.getElementById("editTableBody");
+      renderEditSpinner(tbody, "Memuat data dinasan & master...");
+
+      try {
+        const res = await fetch(`${API_URL}?action=getEditPremiInit&tanggal=${encodeURIComponent(tanggal)}`);
+        const result = await res.json();
+
+        if (result.status === "success") {
+          if (Array.isArray(result.crew)) MASTER_CREW_KISARAN = result.crew;
+          if (Array.isArray(result.penyeliaR)) MASTER_PENYELIA_R = result.penyeliaR;
+          if (result.masterDinasan) applyRawMasterDinasanToMap(result.masterDinasan);
+
+          renderUnregisteredNotification(result.unregistered || []);
+          deduplicateAndRenderRows(result.data || []);
+        } else {
+          await Promise.all([fetchMasterCrew(), fetchMasterDinasan(tanggal), fetchMasterPenyeliaR()]);
+          await loadEditData();
+        }
+      } catch (err) {
+        console.error("Gagal inisialisasi gabungan:", err);
+        await Promise.all([fetchMasterCrew(), fetchMasterDinasan(tanggal), fetchMasterPenyeliaR()]);
+        await loadEditData();
+      }
+    }
+
     let isAutoSyncRunning = false;
 
     async function runAutoSyncAndLoad() {
@@ -1445,22 +1478,27 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
       isAutoSyncRunning = true;
 
       try {
-        // 1. Tampilkan data DB_Dinasan awal secepat mungkin
-        await loadEditData(); // (Gunakan loadViewData() jika di premi.html)
+        // 1. Muat seluruh data awal (crew, penyeliaR, master, tabel, unregistered) dalam 1 request
+        await initEditPremiPage();
 
-        // 2. Jalankan syncO241 di latar belakang
+        // 2. Jeda minimal 2 menit (120.000 ms) antar auto-sync otomatis
+        const lastSync = Number(sessionStorage.getItem("lastO241AutoSync") || 0);
+        if (Date.now() - lastSync < 120000) return;
+        sessionStorage.setItem("lastO241AutoSync", String(Date.now()));
+
+        // 3. Jalankan syncO241 di latar belakang
         const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({ action: "syncO241" })
         });
         const result = await res.json();
 
-        // 3. Reload tabel jika ada dinasan baru ATAU ada kru yang dilengkapi
+        // 4. Reload tabel hanya jika ada dinasan baru ATAU kru dilengkapi
         if (result.status === "success" && result.message) {
-          const hasNoNew = result.message.includes("(0 dinasan baru");
+          const hasNoNew = result.message.includes("(0 baris dinasan baru");
           const hasNoCompleted = result.message.includes("0 data kru dilengkapi)");
           if (!hasNoNew || !hasNoCompleted) {
-            await loadEditData(); // (Gunakan loadViewData() jika di premi.html)
+            await loadEditData();
           }
         }
       } catch (err) {
@@ -1499,12 +1537,9 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
         }
       });
 
-      // Jalankan secara paralel: master data + tampilkan tabel langsung
-      Promise.all([fetchMasterCrew(), fetchMasterDinasan(), fetchMasterPenyeliaR()]);
       runAutoSyncAndLoad();
     });
 
-    
     function toggleSidebar() { document.getElementById('app-sidebar').classList.toggle('collapsed'); }
 
     async function handleSyncO241() {
@@ -1526,6 +1561,7 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
         const result = await res.json();
 
         if (result.status === "success") {
+          sessionStorage.setItem("lastO241AutoSync", String(Date.now()));
           await Swal.fire("Berhasil", result.message, "success");
           loadEditData();
         } else {
@@ -1583,29 +1619,30 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
     }
 
     function bindEnterToSaveRow(idx) {
-  const tbody = document.getElementById("editTableBody");
-  const rowEl = tbody ? tbody.children[idx] : null;
-  if (!rowEl) return;
+      const tbody = document.getElementById("editTableBody");
+      const rowEl = tbody ? tbody.children[idx] : null;
+      if (!rowEl) return;
 
-  rowEl.addEventListener("keydown", function(e) {
-    if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      rowEl.addEventListener("keydown", function(e) {
+        if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
 
-    const tsInst = tomSelectInstances[idx];
-    if (tsInst && tsInst.isOpen) return;
+        const tsInst = tomSelectInstances[idx];
+        if (tsInst && tsInst.isOpen) return;
 
-    const target = e.target;
-    const isSingleLineTextarea = target && target.tagName === "TEXTAREA" &&
-      (target.id.startsWith("ed_noka_") || target.id.startsWith("ed_relasi_"));
+        const target = e.target;
+        const isSingleLineTextarea = target && target.tagName === "TEXTAREA" &&
+          (target.id.startsWith("ed_noka_") || target.id.startsWith("ed_relasi_"));
 
-    if (target && (target.tagName === "INPUT" || target.tagName === "SELECT" || isSingleLineTextarea)) {
-      e.preventDefault();
-      if (typeof target.blur === "function") {
-        target.blur();
-      }
-      saveSingleRow(idx);
+        if (target && (target.tagName === "INPUT" || target.tagName === "SELECT" || isSingleLineTextarea)) {
+          e.preventDefault();
+          if (typeof target.blur === "function") {
+            target.blur();
+          }
+          saveSingleRow(idx);
+        }
+      });
     }
-  });
-}
+
     function autoResizeCatatan(el) {
       if (!el) return;
       el.style.height = "auto";
@@ -1647,7 +1684,6 @@ function renderEditSpinner(tbody, text = "Memuat data dinasan...") {
       `).join("");
       box.style.display = "block";
     }
-    
 </script>
 </body>
 </html>
