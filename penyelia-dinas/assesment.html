@@ -530,8 +530,9 @@
               <div class="form-grid-row">
                 <div class="form-grid-col">
                   <label class="form-label">Dinasan</label>
-                  <select id="dinasanLangsir" class="form-select" required>
+                  <select id="dinasanLangsir" class="form-select" required onchange="toggleCustomDinasanInput()">
                     <option value="">Pilih Dinasan...</option>
+                    <option value="__CUSTOM__">Input Manual...</option>
                     <option value="Serep Pagi">Serep Pagi (KIS)</option>
                     <option value="Serep Siang">Serep Siang (KIS)</option>
                     <option value="Serep Pagi (RAP)">Serep Pagi (RAP)</option>
@@ -539,9 +540,19 @@
                     <option value="Langsir Pagi">Langsir Pagi</option>
                     <option value="Langsir Siang">Langsir Siang</option>
                     <option value="Langsir Malam">Langsir Malam</option>
+                    <option value="Langsir Pagi (RAP)">Langsir Pagi (RAP)</option>
+                    <option value="Langsir Siang(RAP)">Langsir Siang (RAP)</option>
                     <option value="U52">LD - U52 (KIS-RAP)</option>
                     <option value="U53">LD - U53 (RAP-KIS)</option>
                   </select>
+
+                  <input
+                    type="text"
+                    id="dinasanLangsirCustom"
+                    class="form-input"
+                    placeholder="Ketik dinasan KA manual..."
+                    style="display: none; margin-top: 8px;"
+                  />
                 </div>
                 <div class="form-grid-col">
                   <label class="form-label">Keterangan Tambahan</label>
@@ -593,6 +604,34 @@
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
 
   <script>
+    function toggleCustomDinasanInput() {
+    const selectEl = document.getElementById("dinasanLangsir");
+    const customEl = document.getElementById("dinasanLangsirCustom");
+    if (!selectEl || !customEl) return;
+
+    const isCustom = selectEl.value === "__CUSTOM__";
+    customEl.style.display = isCustom ? "block" : "none";
+    customEl.required = isCustom;
+
+    if (isCustom) {
+      customEl.focus();
+    } else {
+      customEl.value = "";
+    }
+  }
+
+  function getSelectedDinasanLangsir() {
+  const selectEl = document.getElementById("dinasanLangsir");
+  const customEl = document.getElementById("dinasanLangsirCustom");
+  if (!selectEl) return "";
+
+  if (selectEl.value === "__CUSTOM__") {
+    const customVal = String(customEl ? customEl.value : "").trim().toUpperCase();
+    return customVal === "__CUSTOM__" ? "" : customVal;
+  }
+
+  return selectEl.value === "__CUSTOM__" ? "" : String(selectEl.value || "").trim();
+}
     const loggedInNama = localStorage.getItem("loggedInUserNama");
     const loggedInNipp = localStorage.getItem("loggedInUserNipp");
     const loggedInJabatan = localStorage.getItem("loggedInUserJabatan");
@@ -830,13 +869,24 @@
     });
 
     // Submit Langsir / Serep (selalu membuat baris/entri baru, tidak menimpa data yang sudah ada)
+    // Submit Langsir / Serep (selalu membuat baris/entri baru, tidak menimpa data yang sudah ada)
     document.getElementById("formLangsirSerep").addEventListener("submit", async function(e) {
       e.preventDefault();
       const btn = document.getElementById("btnSubmitLangsir");
+
+      const dinasanVal = getSelectedDinasanLangsir();
+      if (!dinasanVal) {
+        Swal.fire('Peringatan', 'Pilih dinasan atau isi dinasan manual terlebih dahulu.', 'warning');
+        const customEl = document.getElementById("dinasanLangsirCustom");
+        if (document.getElementById("dinasanLangsir")?.value === "__CUSTOM__" && customEl) {
+          customEl.focus();
+        }
+        return;
+      }
+
       btn.disabled = true;
       btn.innerHTML = `<span class="spinner-arch"></span> Menyimpan Laporan...`;
 
-      const dinasanVal = document.getElementById("dinasanLangsir").value;
       const masinisVal = document.getElementById("masinisLangsir").value || "-";
       const asistenVal = document.getElementById("asistenMasinisLangsir").value || "-";
       const kedudukanMasVal = document.getElementById("kedudukanMasinisLangsir").value || "-";
@@ -864,6 +914,12 @@
         if (result.status === "success" || result.result === "success") {
           Swal.fire('Berhasil', 'Data Tersimpan.', 'success');
           document.getElementById("formLangsirSerep").reset();
+          const customEl = document.getElementById("dinasanLangsirCustom");
+          if (customEl) {
+            customEl.value = "";
+            customEl.style.display = "none";
+            customEl.required = false;
+          }
           document.getElementById("kedudukanMasinisLangsir").value = "";
           document.getElementById("kedudukanAsistenLangsir").value = "";
           tsInstances.masinisLangsir?.clear(true);
