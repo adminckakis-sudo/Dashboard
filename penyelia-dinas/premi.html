@@ -74,6 +74,23 @@
       text-align: center;
     }
 
+    /* Banner Status Sync Non-Blocking */
+    .sync-status-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 11px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.83rem; font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12); transition: all 0.25s ease;
+    }
+    .sync-status-bar.syncing { display: flex; background: #eff6ff; border: 1.5px solid #93c5fd; border-left: 6px solid #2563eb; color: #1e3a8a; }
+    .sync-status-bar.success { display: flex; background: #f0fdf4; border: 1.5px solid #86efac; border-left: 6px solid #16a34a; color: #14532d; }
+    .sync-status-bar.warning { display: flex; background: #fffbeb; border: 1.5px solid #fcd34d; border-left: 6px solid #d97706; color: #78350f; }
+    .sync-status-bar.error { display: flex; background: #fef2f2; border: 1.5px solid #fca5a5; border-left: 6px solid #dc2626; color: #7f1d1d; }
+    .sync-status-left { display: flex; align-items: center; gap: 10px; }
+    .sync-spinner-dot {
+      width: 14px; height: 14px; border: 2.5px solid #2563eb; border-top-color: transparent;
+      border-radius: 50%; display: inline-block; animation: spinSync 0.8s linear infinite; flex-shrink: 0;
+    }
+    @keyframes spinSync { to { transform: rotate(360deg); } }
+
     .filter-card {
       background: rgba(255, 255, 255, 0.98);
       border-radius: 12px;
@@ -244,7 +261,7 @@
 
     @media print {
       body { background: #ffffff !important; color: #000000 !important; }
-      .top-header, .app-sidebar, .filter-card, .page-title-outer, .no-print { display: none !important; }
+      .top-header, .app-sidebar, .filter-card, .sync-status-bar, .page-title-outer, .no-print { display: none !important; }
       .form-page-container { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
       .table-card { box-shadow: none !important; padding: 0 !important; border: none !important; }
       .table-responsive { border: none !important; }
@@ -428,6 +445,15 @@
 
         <h1 class="page-title-outer no-print">Cetak Report G43A</h1>
 
+        <!-- Banner Status Sync Non-Blocking -->
+        <div id="syncStatusBanner" class="sync-status-bar no-print" role="status" aria-live="polite">
+          <div class="sync-status-left">
+            <span id="syncStatusIcon"></span>
+            <span id="syncStatusText">Siap menyinkronkan data O.241.</span>
+          </div>
+          <div id="syncStatusActions" style="display:flex; align-items:center; gap:8px;"></div>
+        </div>
+
         <div class="filter-card no-print">
           <div class="filter-group">
             <label class="filter-label">Tanggal Dinas:</label>
@@ -564,6 +590,94 @@
     }
 
     const API_URL = "https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec";
+
+    // =========================================================================
+    // KONTROL BANNER STATUS SYNC NON-BLOCKING
+    // =========================================================================
+    let syncTimerInterval = null;
+    let syncStartTimestamp = 0;
+
+    function setSyncStatusBanner(state, message, options = {}) {
+      const banner = document.getElementById("syncStatusBanner");
+      const iconEl = document.getElementById("syncStatusIcon");
+      const textEl = document.getElementById("syncStatusText");
+      const actionsEl = document.getElementById("syncStatusActions");
+      const btnSync = document.getElementById("btnSyncO241");
+      if (!banner || !iconEl || !textEl || !actionsEl) return;
+
+      if (syncTimerInterval) {
+        clearInterval(syncTimerInterval);
+        syncTimerInterval = null;
+      }
+
+      banner.className = "sync-status-bar no-print";
+      actionsEl.innerHTML = "";
+
+      if (state === "hidden") {
+        banner.style.display = "none";
+        if (btnSync) {
+          btnSync.disabled = false;
+          btnSync.style.opacity = "1";
+          btnSync.style.cursor = "pointer";
+          btnSync.innerHTML = "&#8635; Sync O.241";
+        }
+        return;
+      }
+
+      banner.style.display = "flex";
+      banner.classList.add(state);
+
+      if (state === "syncing") {
+        syncStartTimestamp = Date.now();
+        iconEl.innerHTML = `<span class="sync-spinner-dot"></span>`;
+        const renderElapsed = () => {
+          const sec = Math.floor((Date.now() - syncStartTimestamp) / 1000);
+          textEl.textContent = `${message}`;
+        };
+        renderElapsed();
+        syncTimerInterval = setInterval(renderElapsed, 1000);
+
+        if (btnSync) {
+          btnSync.disabled = true;
+          btnSync.style.opacity = "0.65";
+          btnSync.style.cursor = "not-allowed";
+          btnSync.innerHTML = "&#8635; Menyinkronkan...";
+        }
+        return;
+      }
+
+      if (btnSync) {
+        btnSync.disabled = false;
+        btnSync.style.opacity = "1";
+        btnSync.style.cursor = "pointer";
+        btnSync.innerHTML = "&#8635; Sync O.241";
+      }
+
+      const iconMap = {
+        success: "&#10003;",
+        warning: "&#9888;",
+        error: "&#10007;"
+      };
+      iconEl.innerHTML = `<strong style="font-size:1rem;">${iconMap[state] || "&#8505;"}</strong>`;
+      textEl.textContent = message;
+
+      if (options.showRetry) {
+        const retryBtn = document.createElement("button");
+        retryBtn.type = "button";
+        retryBtn.textContent = "Coba Lagi";
+        retryBtn.style.cssText = "background:#dc2626; color:#fff; border:none; border-radius:5px; padding:5px 10px; font-size:0.76rem; font-weight:700; cursor:pointer;";
+        retryBtn.onclick = () => handleSyncO241();
+        actionsEl.appendChild(retryBtn);
+      }
+
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.innerHTML = "&times;";
+      closeBtn.title = "Tutup pemberitahuan";
+      closeBtn.style.cssText = "background:transparent; border:none; font-size:1.15rem; font-weight:800; color:inherit; cursor:pointer; line-height:1; padding:0 4px;";
+      closeBtn.onclick = () => setSyncStatusBanner("hidden");
+      actionsEl.appendChild(closeBtn);
+    }
 
     function formatRupiah(val) {
       const num = Number(val);
@@ -708,7 +822,6 @@
         const key = item.no_dinasan || item.no_urut;
         const isMasRow = String(item.posisi).toUpperCase() === "ATAS" || String(item.jabatan).toUpperCase() === "MAS";
 
-        // Buat entri baru jika belum ada, ATAU jika slot posisi tersebut sudah terisi (misal multi-SEREP)
         if (!pairMap[key] || (isMasRow && pairMap[key].mas) || (!isMasRow && pairMap[key].asmas)) {
           pairMap[key] = { type: "pair", mas: null, asmas: null, key: key, no_urut: item.no_urut };
           entries.push(pairMap[key]);
@@ -769,7 +882,6 @@
         const masPremi = Number(mas.premi_1) || Number(mas.premi_2) || 0;
         const asmasPremi = Number(asmas.premi_1) || Number(asmas.premi_2) || 0;
 
-        // Baris 1: MAS (ATAS) — 9 Kolom
         trHtml += `
           <tr>
             <td rowspan="2" style="text-align: center; vertical-align: middle; font-weight: 800;">${rowCounter}</td>
@@ -790,7 +902,6 @@
           </tr>
         `;
 
-        // Baris 2: ASMAS (BAWAH)
         trHtml += `
           <tr>
             <td style="text-align: left; font-weight: 700;">${escapeHtml(asmas.nama || '-')}</td>
@@ -807,86 +918,70 @@
 
       tbody.innerHTML = trHtml;
     }
-    
-    async function handleSyncO241() {
-  const btnSync = document.getElementById("btnSyncO241");
-  if (btnSync) {
-    btnSync.disabled = true;
-    btnSync.style.opacity = "0.7";
-    btnSync.style.cursor = "not-allowed";
-  }
 
-  Swal.fire({
-    title: 'Menyinkronkan Seluruh Tanggal...',
-    html: `<div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-top:8px;">
-            <span class="spinner-arch orange" style="width:22px; height:22px; border-width:3px;"></span>
-            <span>Memperbarui data O.241...</span>
-          </div>`,
-    allowOutsideClick: false,
-    showConfirmButton: false
-  });
-
-  try {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      body: JSON.stringify({ action: "syncO241" })
-    });
-    const result = await res.json();
-
-    if (result.status === "success" || result.status === "warning") {
-      await loadViewData();
-      Swal.fire({
-        icon: result.status === "success" ? "success" : "info",
-        title: result.status === "success" ? "Sinkronisasi Selesai" : "Info Sinkronisasi",
-        text: result.message || "Data O.241 berhasil diperbarui.",
-        confirmButtonColor: "#1C2A5F"
-      });
-    } else {
-      Swal.fire("Error", result.message || "Gagal sinkronisasi.", "error");
-    }
-  } catch (err) {
-    console.error("Sync error:", err);
-    Swal.fire("Error", "Gagal melakukan sinkronisasi server.", "error");
-  } finally {
-    if (btnSync) {
-      btnSync.disabled = false;
-      btnSync.style.opacity = "1";
-      btnSync.style.cursor = "pointer";
-    }
-  }
-}
-
-    let fpTanggal;
     let isAutoSyncRunning = false;
 
-    async function runAutoSyncAndLoad() {
+    async function executeSyncO241Request(isManual = false) {
       if (isAutoSyncRunning) return;
       isAutoSyncRunning = true;
 
-      try {
-        // 1. Tampilkan data DB_Dinasan awal secepat mungkin
-        await loadViewData();
+      setSyncStatusBanner(
+        "syncing",
+        isManual
+          ? "Menyinkronkan data O.241 ke seluruh tanggal..."
+          : "Sinkronisasi sedang berjalan..."
+      );
 
-        // 2. Jalankan syncO241 di latar belakang
+      try {
         const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({ action: "syncO241" })
         });
         const result = await res.json();
 
-        // 3. Reload tabel jika ada dinasan baru ATAU ada kru yang dilengkapi
-        if (result.status === "success" && result.message) {
-          const hasNoNew = result.message.includes("(0 dinasan baru");
-          const hasNoCompleted = result.message.includes("0 data kru dilengkapi)");
+        if (result.status === "success") {
+          sessionStorage.setItem("lastO241AutoSync", String(Date.now()));
+          const msg = result.message || "Sinkronisasi selesai.";
+          setSyncStatusBanner("success", msg);
+
+          if (Array.isArray(result.unregistered)) {
+            renderUnregisteredNotification(result.unregistered);
+          }
+
+          const hasNoNew = msg.includes("(0 baris dinasan baru") || msg.includes("(0 dinasan baru");
+          const hasNoCompleted = msg.includes("0 data kru dilengkapi)");
           if (!hasNoNew || !hasNoCompleted) {
             await loadViewData();
           }
+        } else {
+          setSyncStatusBanner("warning", result.message || "Sinkronisasi selesai dengan catatan.", { showRetry: true });
         }
       } catch (err) {
-        console.warn("Auto-sync background melewati error:", err);
+        console.error("Sync error:", err);
+        setSyncStatusBanner("error", "Sinkronisasi gagal atau koneksi terputus.", { showRetry: true });
       } finally {
         isAutoSyncRunning = false;
       }
+    }
+
+    async function handleSyncO241() {
+      if (isAutoSyncRunning) return;
+      await executeSyncO241Request(true);
+    }
+
+    let fpTanggal;
+
+    async function runAutoSyncAndLoad() {
+      await loadViewData();
+
+      const lastSync = Number(sessionStorage.getItem("lastO241AutoSync") || 0);
+      if (Date.now() - lastSync < 120000) {
+        const menitLalu = Math.max(1, Math.round((Date.now() - lastSync) / 60000));
+        setSyncStatusBanner("success", `Data terbaru sudah tersinkronisasi (${menitLalu} menit lalu).`);
+        return;
+      }
+
+      await executeSyncO241Request(false);
     }
 
     document.addEventListener("DOMContentLoaded", function() {
