@@ -49,37 +49,81 @@
     .page-title-outer { font-size: 1.5rem; font-weight: 800; color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.3); margin-bottom: 16px; text-align: center; }
 
     .filter-card {
-      background: rgba(255, 255, 255, 0.98); border-radius: 12px; padding: 18px 24px; margin-bottom: 20px;
+      background: rgba(255, 255, 255, 0.98); border-radius: 12px; padding: 18px 24px; margin-bottom: 16px;
       display: flex; justify-content: space-between; align-items: center; gap: 16px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); flex-wrap: wrap;
     }
 
-    .filter-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .filter-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .filter-label { font-size: 0.85rem; font-weight: 700; color: #334155; }
-    .filter-input { padding: 9px 14px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; font-family: inherit; outline: none; background-color: #fff; cursor: pointer; }
+    .filter-input { padding: 9px 14px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; font-family: inherit; outline: none; background-color: #fff; cursor: pointer; max-width: 150px; }
 
-    .action-buttons { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .btn-load { background-color: #1C2A5F; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+    .action-buttons { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn-load { background-color: #1C2A5F; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 700; font-size: 0.84rem; cursor: pointer; }
     .btn-load:hover { background-color: #121d42; }
-    .btn-terkirim-semua { background-color: #15803d; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.2s; }
+    .btn-terkirim-semua { background-color: #15803d; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.2s; }
     .btn-terkirim-semua:hover { background-color: #166534; }
-    .btn-add-dinasan { background-color: #059669; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-add-dinasan { background-color: #059669; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .btn-add-dinasan:hover { background-color: #047857; }
-    .btn-add-r { background-color: #1C2A5F; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-add-r { background-color: #1C2A5F; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .btn-add-r:hover { background-color: #121d42; }
     
-    .btn-save-all { background-color: #d97706; color: white; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-save-all { background-color: #d97706; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; }
     .btn-save-all:hover { background-color: #b45309; }
+    .btn-save-all.has-dirty { box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.35); background-color: #b45309; }
 
-    .table-card { background-color: #ffffff; border-radius: 12px; padding: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.25); }
-    .table-responsive { width: 100%; overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; }
+    /* Dropdown Gabungan Tambah Data */
+    .add-dropdown-wrap { position: relative; display: inline-block; }
+    .add-dropdown-menu {
+      display: none; position: absolute; right: 0; top: calc(100% + 6px);
+      background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18); min-width: 215px; z-index: 1000; overflow: hidden;
+    }
+    .add-dropdown-menu.show { display: block; }
+    .add-dropdown-item {
+      width: 100%; text-align: left; background: #ffffff; border: none; border-bottom: 1px solid #f1f5f9;
+      padding: 11px 14px; font-family: inherit; font-size: 0.83rem; font-weight: 700; color: #1e293b;
+      cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+    }
+    .add-dropdown-item:last-child { border-bottom: none; }
+    .add-dropdown-item:hover { background: #f8fafc; color: #059669; }
+    .add-dropdown-sub { font-size: 0.72rem; font-weight: 500; color: #64748b; }
 
-    .edit-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; background-color: #ffffff; }
-    .edit-table th { background-color: #1C2A5F; color: #ffffff; padding: 10px; text-align: center; font-weight: 700; border: 1px solid #2d3e75; font-size: 0.75rem; text-transform: uppercase; }
-    .edit-table td { border: 1px solid #cbd5e1; padding: 8px; text-align: center; vertical-align: middle; }
+    /* Banner Status Sync Non-Blocking */
+    .sync-status-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 11px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.83rem; font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12); transition: all 0.25s ease;
+    }
+    .sync-status-bar.syncing { display: flex; background: #eff6ff; border: 1.5px solid #93c5fd; border-left: 6px solid #2563eb; color: #1e3a8a; }
+    .sync-status-bar.success { display: flex; background: #f0fdf4; border: 1.5px solid #86efac; border-left: 6px solid #16a34a; color: #14532d; }
+    .sync-status-bar.warning { display: flex; background: #fffbeb; border: 1.5px solid #fcd34d; border-left: 6px solid #d97706; color: #78350f; }
+    .sync-status-bar.error { display: flex; background: #fef2f2; border: 1.5px solid #fca5a5; border-left: 6px solid #dc2626; color: #7f1d1d; }
+    .sync-status-left { display: flex; align-items: center; gap: 10px; }
+    .sync-spinner-dot {
+      width: 14px; height: 14px; border: 2.5px solid #2563eb; border-top-color: transparent;
+      border-radius: 50%; display: inline-block; animation: spinSync 0.8s linear infinite; flex-shrink: 0;
+    }
+    @keyframes spinSync { to { transform: rotate(360deg); } }
+
+    .btn-quick-unreg {
+      background: #d97706; color: #ffffff; border: none; border-radius: 5px;
+      padding: 3px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+      margin-left: 6px; vertical-align: middle;
+    }
+    .btn-quick-unreg:hover { background: #b45309; }
+
+    .table-card { background-color: #ffffff; border-radius: 12px; padding: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.25); }
+    .table-responsive { width: 100%; overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; -webkit-overflow-scrolling: touch; }
+
+    .edit-table { width: 100%; min-width: 1020px; border-collapse: collapse; font-size: 0.82rem; background-color: #ffffff; }
+    .edit-table th { background-color: #1C2A5F; color: #ffffff; padding: 10px 8px; text-align: center; font-weight: 700; border: 1px solid #2d3e75; font-size: 0.75rem; text-transform: uppercase; white-space: nowrap; }
+    .edit-table td { border: 1px solid #cbd5e1; padding: 7px 6px; text-align: center; vertical-align: middle; }
+    .edit-table tr.row-dirty { background-color: #fffbeb; }
+    .edit-table tr.row-dirty td:first-child { box-shadow: inset 4px 0 0 #d97706; }
 
     .input-cell { width: 92%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px; font-family: inherit; font-size: 0.8rem; text-align: center; }
     .input-cell:focus { border-color: #F06400; outline: none; box-shadow: 0 0 0 2px rgba(240, 100, 0, 0.15); }
-.input-catatan {
+    .input-catatan {
       width: 94%;
       padding: 6px 8px;
       border: 1px solid #cbd5e1;
@@ -118,7 +162,8 @@
       outline: none;
       box-shadow: 0 0 0 2px rgba(240, 100, 0, 0.15);
     }
-    .input-catatan:focus { border-color: #F06400; outline: none; box-shadow: 0 0 0 2px rgba(240, 100, 0, 0.15); }    .input-uppercase { text-transform: uppercase; }
+    .input-catatan:focus { border-color: #F06400; outline: none; box-shadow: 0 0 0 2px rgba(240, 100, 0, 0.15); }
+    .input-uppercase { text-transform: uppercase; }
     .input-rupiah { text-align: right; font-weight: 700; transition: all 0.3s ease; }
 
     .status-sudah { background-color: #fef9c3 !important; color: #ca8a04 !important; border-color: #fde047 !important; }
@@ -126,7 +171,7 @@
 
     .select-status { padding: 6px; border-radius: 4px; font-weight: 700; font-size: 0.78rem; outline: none; cursor: pointer; }
 
-    .btn-save-row { background-color: #1C2A5F; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: 700; font-size: 0.75rem; cursor: pointer; }
+    .btn-save-row { background-color: #1C2A5F; color: white; border: none; padding: 6px 10px; border-radius: 4px; font-weight: 700; font-size: 0.75rem; cursor: pointer; }
     .btn-save-row:hover { background-color: #F06400; }
 
     .ts-control { border-radius: 4px !important; padding: 4px 6px !important; font-size: 0.8rem !important; border-color: #cbd5e1 !important; text-transform: uppercase; min-height: 32px !important; }
@@ -182,19 +227,6 @@
       padding-bottom: 4px;
     }
 
-    .btn-sync {
-      background-color: #059669;
-      color: white;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 6px;
-      font-weight: 700;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    .btn-sync:hover { background-color: #047857; }
-
     .action-cell-group {
       display: flex;
       gap: 4px;
@@ -214,6 +246,12 @@
     }
     .btn-delete-row:hover {
       background-color: #dc2626;
+    }
+
+    @media (max-width: 768px) {
+      .filter-card { padding: 14px; }
+      .table-card { padding: 12px; }
+      .add-dropdown-menu { left: 0; right: auto; }
     }
   </style>
 </head>
@@ -322,13 +360,22 @@
 
         <h1 class="page-title-outer">Report G43</h1>
 
+        <!-- Banner Status Sync Non-Blocking -->
+        <div id="syncStatusBanner" class="sync-status-bar" role="status" aria-live="polite">
+          <div class="sync-status-left">
+            <span id="syncStatusIcon"></span>
+            <span id="syncStatusText">Siap menyinkronkan data O.241.</span>
+          </div>
+          <div id="syncStatusActions" style="display:flex; align-items:center; gap:8px;"></div>
+        </div>
+
         <div id="unregisteredAlertBox" style="display:none; background:#fffbeb; border:1.5px solid #f59e0b; border-left:6px solid #d97706; border-radius:10px; padding:14px 18px; margin-bottom:18px; box-shadow:0 6px 16px rgba(0,0,0,0.12);">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
             <strong style="color:#92400e; font-size:0.9rem;">
               &#9888; Peringatan: Ditemukan Dinasan UPT Crew KA Kisaran Belum Dinput Ke Laporan Premi
             </strong>
           </div>
-          <ul id="unregisteredAlertList" style="margin:0; padding-left:20px; color:#78350f; font-size:0.8rem; line-height:1.5;"></ul>
+          <ul id="unregisteredAlertList" style="margin:0; padding-left:20px; color:#78350f; font-size:0.8rem; line-height:1.7;"></ul>
         </div>
 
         <div class="filter-card">
@@ -339,13 +386,27 @@
           </div>
           <div class="action-buttons">
             <button type="button" id="btnSyncO241" onclick="handleSyncO241()"
-              style="background:#0f766e; color:#ffffff; border:none; border-radius:8px; padding:10px 16px; font-weight:700; font-size:0.85rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(0,0,0,0.15);">
+              style="background:#0f766e; color:#ffffff; border:none; border-radius:6px; padding:10px 16px; font-weight:700; font-size:0.84rem; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 2px 6px rgba(0,0,0,0.15);">
               &#8635; Sync O.241
             </button>
             <button type="button" class="btn-terkirim-semua" onclick="markAllDisplayedAsTerkirim()">✓ Terkirim Semua</button>
-            <button type="button" class="btn-save-all" onclick="saveAllRows()">Simpan Semua Perubahan</button>
-            <button type="button" class="btn-add-dinasan" onclick="openModalTambahDinasan()">Tambah Dinasan Baru</button>
-            <button type="button" class="btn-add-r" onclick="openModalTambahPendinasanR()">Tambah Running</button>
+            <button type="button" id="btnSaveAllRows" class="btn-save-all" onclick="saveAllRows()">Simpan Semua Perubahan</button>
+
+            <div class="add-dropdown-wrap">
+              <button type="button" id="btnTambahDropdown" class="btn-add-dinasan" onclick="toggleTambahMenu(event)">
+                + Tambah Data &#9662;
+              </button>
+              <div id="tambahDropdownMenu" class="add-dropdown-menu">
+                <button type="button" class="add-dropdown-item" onclick="closeTambahMenu(); openModalTambahDinasan();">
+                  <span>+ Tambah Dinasan Baru</span>
+                  <span class="add-dropdown-sub">Masinis / Asmas (Reguler, KLB, LD)</span>
+                </button>
+                <button type="button" class="add-dropdown-item" onclick="closeTambahMenu(); openModalTambahPendinasanR();">
+                  <span>+ Tambah Running (R)</span>
+                  <span class="add-dropdown-sub">Penyelia Dinas / Instruktur</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -354,17 +415,17 @@
             <table class="edit-table">
               <thead>
                 <tr>
-                  <th style="width: 3%;">NO</th>
-                  <th style="width: 8%;">KODE DINASAN</th>
-                  <th style="width: 6%;">JABATAN</th>
-                  <th style="width: 19%;">NAMA ASP</th>
-                  <th style="width: 8%;">NIPP</th>
-                  <th style="width: 8%;">NO KA</th>
-                  <th style="width: 8%;">RELASI</th>
-                  <th style="width: 11%;">PREMI</th>
-                  <th style="width: 12%;">STATUS PREMI</th>
-                  <th style="width: 14%;">CATATAN</th>
-                  <th style="width: 6%;">AKSI</th>
+                  <th style="width: 3%; min-width: 38px;">NO</th>
+                  <th style="width: 8%; min-width: 85px;">KODE DINASAN</th>
+                  <th style="width: 6%; min-width: 72px;">JABATAN</th>
+                  <th style="width: 19%; min-width: 210px;">NAMA ASP</th>
+                  <th style="width: 8%; min-width: 82px;">NIPP</th>
+                  <th style="width: 8%; min-width: 105px;">NO KA</th>
+                  <th style="width: 8%; min-width: 105px;">RELASI</th>
+                  <th style="width: 11%; min-width: 115px;">PREMI</th>
+                  <th style="width: 12%; min-width: 145px;">STATUS PREMI</th>
+                  <th style="width: 14%; min-width: 140px;">CATATAN</th>
+                  <th style="width: 6%; min-width: 84px;">AKSI</th>
                 </tr>
               </thead>
               <tbody id="editTableBody">
@@ -422,6 +483,138 @@
     let DYNAMIC_DINASAN_MAP = {};
     let tomSelectInstances = {};
     let loadedCurrentData = [];
+    let lastUnregisteredList = [];
+    let dirtyRowIndices = new Set();
+
+    // =========================================================================
+    // KONTROL BANNER STATUS SYNC & PENANDA BARIS BELUM DISIMPAN
+    // =========================================================================
+    let syncTimerInterval = null;
+    let syncStartTimestamp = 0;
+
+    function setSyncStatusBanner(state, message, options = {}) {
+      const banner = document.getElementById("syncStatusBanner");
+      const iconEl = document.getElementById("syncStatusIcon");
+      const textEl = document.getElementById("syncStatusText");
+      const actionsEl = document.getElementById("syncStatusActions");
+      const btnSync = document.getElementById("btnSyncO241");
+      if (!banner || !iconEl || !textEl || !actionsEl) return;
+
+      if (syncTimerInterval) {
+        clearInterval(syncTimerInterval);
+        syncTimerInterval = null;
+      }
+
+      banner.className = "sync-status-bar";
+      actionsEl.innerHTML = "";
+
+      if (state === "hidden") {
+        banner.style.display = "none";
+        if (btnSync) {
+          btnSync.disabled = false;
+          btnSync.style.opacity = "1";
+          btnSync.innerHTML = "&#8635; Sync O.241";
+        }
+        return;
+      }
+
+      banner.style.display = "flex";
+      banner.classList.add(state);
+
+      if (state === "syncing") {
+        syncStartTimestamp = Date.now();
+        iconEl.innerHTML = `<span class="sync-spinner-dot"></span>`;
+        const renderElapsed = () => {
+          const sec = Math.floor((Date.now() - syncStartTimestamp) / 1000);
+          textEl.textContent = `${message}`;
+        };
+        renderElapsed();
+        syncTimerInterval = setInterval(renderElapsed, 1000);
+
+        if (btnSync) {
+          btnSync.disabled = true;
+          btnSync.style.opacity = "0.65";
+          btnSync.innerHTML = "&#8635; Menyinkronkan...";
+        }
+        return;
+      }
+
+      if (btnSync) {
+        btnSync.disabled = false;
+        btnSync.style.opacity = "1";
+        btnSync.innerHTML = "&#8635; Sync O.241";
+      }
+
+      const iconMap = {
+        success: "&#10003;",
+        warning: "&#9888;",
+        error: "&#10007;"
+      };
+      iconEl.innerHTML = `<strong style="font-size:1rem;">${iconMap[state] || "&#8505;"}</strong>`;
+      textEl.textContent = message;
+
+      if (options.showRetry) {
+        const retryBtn = document.createElement("button");
+        retryBtn.type = "button";
+        retryBtn.textContent = "Coba Lagi";
+        retryBtn.style.cssText = "background:#dc2626; color:#fff; border:none; border-radius:5px; padding:5px 10px; font-size:0.76rem; font-weight:700; cursor:pointer;";
+        retryBtn.onclick = () => handleSyncO241(true);
+        actionsEl.appendChild(retryBtn);
+      }
+
+      const closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.innerHTML = "&times;";
+      closeBtn.title = "Tutup pemberitahuan";
+      closeBtn.style.cssText = "background:transparent; border:none; font-size:1.15rem; font-weight:800; color:inherit; cursor:pointer; line-height:1; padding:0 4px;";
+      closeBtn.onclick = () => setSyncStatusBanner("hidden");
+      actionsEl.appendChild(closeBtn);
+    }
+
+    function markRowDirty(idx) {
+      dirtyRowIndices.add(idx);
+      const tbody = document.getElementById("editTableBody");
+      const rowEl = tbody ? tbody.children[idx] : null;
+      if (rowEl) rowEl.classList.add("row-dirty");
+      updateSaveAllButtonBadge();
+    }
+
+    function clearAllDirtyRows() {
+      dirtyRowIndices.clear();
+      document.querySelectorAll("#editTableBody tr.row-dirty").forEach(tr => tr.classList.remove("row-dirty"));
+      updateSaveAllButtonBadge();
+    }
+
+    function updateSaveAllButtonBadge() {
+      const btn = document.getElementById("btnSaveAllRows");
+      if (!btn) return;
+      const count = dirtyRowIndices.size;
+      if (count > 0) {
+        btn.classList.add("has-dirty");
+        btn.textContent = `Simpan Semua Perubahan (${count})`;
+      } else {
+        btn.classList.remove("has-dirty");
+        btn.textContent = "Simpan Semua Perubahan";
+      }
+    }
+
+    function toggleTambahMenu(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById("tambahDropdownMenu");
+      if (menu) menu.classList.toggle("show");
+    }
+
+    function closeTambahMenu() {
+      const menu = document.getElementById("tambahDropdownMenu");
+      if (menu) menu.classList.remove("show");
+    }
+
+    document.addEventListener("click", function(e) {
+      const wrap = document.querySelector(".add-dropdown-wrap");
+      if (wrap && !wrap.contains(e.target)) {
+        closeTambahMenu();
+      }
+    });
 
     async function fetchMasterCrew() {
       try {
@@ -525,7 +718,7 @@
 
       const rows = Array.isArray(rawData)
         ? rawData
-        : Object.keys(rawData).map(k => ({ no_dinasan: k, ...rawData[k] }));
+        : Object.keys(rawData).map(k => ({ map_key: k, ...rawData[k] }));
 
       const standaloneMap = {};
 
@@ -548,8 +741,13 @@
         const rateAsmas1 = extractRateAsmas(row);
         const rateAsmas2 = extractSecondRateAsmas(row);
 
-        if (!standaloneMap[kode]) {
-          standaloneMap[kode] = {
+        const baseUrutanGroup = urutanData.replace(/[ab]$/i, "");
+        const uniqueMapKey = row.map_key
+          ? String(row.map_key)
+          : (baseUrutanGroup ? `${kode}__GRP_${baseUrutanGroup}` : `${kode}__${kaMas || kaAsmas || i}`);
+
+        if (!standaloneMap[uniqueMapKey]) {
+          standaloneMap[uniqueMapKey] = {
             no_dinasan: kode,
             sortOrder: sortOrder,
             ka_mas: kaMas,
@@ -562,33 +760,33 @@
             asmas_p2: rateAsmas2
           };
         } else {
-          if (sortOrder < standaloneMap[kode].sortOrder) {
-            standaloneMap[kode].sortOrder = sortOrder;
+          if (sortOrder < standaloneMap[uniqueMapKey].sortOrder) {
+            standaloneMap[uniqueMapKey].sortOrder = sortOrder;
           }
           if (urutanData.endsWith("a")) {
-            if (kaMas) standaloneMap[kode].ka_mas = kaMas;
-            if (relMas) standaloneMap[kode].relasi_mas = relMas;
-            if (rateMas1 > 0) standaloneMap[kode].mas_p1 = rateMas1;
-            if (rateMas2 > 0) standaloneMap[kode].mas_p2 = rateMas2;
+            if (kaMas) standaloneMap[uniqueMapKey].ka_mas = kaMas;
+            if (relMas) standaloneMap[uniqueMapKey].relasi_mas = relMas;
+            if (rateMas1 > 0) standaloneMap[uniqueMapKey].mas_p1 = rateMas1;
+            if (rateMas2 > 0) standaloneMap[uniqueMapKey].mas_p2 = rateMas2;
           } else if (urutanData.endsWith("b")) {
-            if (kaAsmas || kaMas) standaloneMap[kode].ka_asmas = kaAsmas || kaMas;
-            if (relAsmas || relMas) standaloneMap[kode].relasi_asmas = relAsmas || relMas;
-            if (rateAsmas1 > 0) standaloneMap[kode].asmas_p1 = rateAsmas1;
-            if (rateAsmas2 > 0) standaloneMap[kode].asmas_p2 = rateAsmas2;
+            if (kaAsmas || kaMas) standaloneMap[uniqueMapKey].ka_asmas = kaAsmas || kaMas;
+            if (relAsmas || relMas) standaloneMap[uniqueMapKey].relasi_asmas = relAsmas || relMas;
+            if (rateAsmas1 > 0) standaloneMap[uniqueMapKey].asmas_p1 = rateAsmas1;
+            if (rateAsmas2 > 0) standaloneMap[uniqueMapKey].asmas_p2 = rateAsmas2;
           } else {
-            if (kaMas && !standaloneMap[kode].ka_mas) standaloneMap[kode].ka_mas = kaMas;
-            if (kaAsmas && !standaloneMap[kode].ka_asmas) standaloneMap[kode].ka_asmas = kaAsmas;
-            if (relMas && !standaloneMap[kode].relasi_mas) standaloneMap[kode].relasi_mas = relMas;
-            if (relAsmas && !standaloneMap[kode].relasi_asmas) standaloneMap[kode].relasi_asmas = relAsmas;
-            if (rateMas1 > 0 && !standaloneMap[kode].mas_p1) standaloneMap[kode].mas_p1 = rateMas1;
-            if (rateAsmas1 > 0 && !standaloneMap[kode].asmas_p1) standaloneMap[kode].asmas_p1 = rateAsmas1;
+            if (kaMas && !standaloneMap[uniqueMapKey].ka_mas) standaloneMap[uniqueMapKey].ka_mas = kaMas;
+            if (kaAsmas && !standaloneMap[uniqueMapKey].ka_asmas) standaloneMap[uniqueMapKey].ka_asmas = kaAsmas;
+            if (relMas && !standaloneMap[uniqueMapKey].relasi_mas) standaloneMap[uniqueMapKey].relasi_mas = relMas;
+            if (relAsmas && !standaloneMap[uniqueMapKey].relasi_asmas) standaloneMap[uniqueMapKey].relasi_asmas = relAsmas;
+            if (rateMas1 > 0 && !standaloneMap[uniqueMapKey].mas_p1) standaloneMap[uniqueMapKey].mas_p1 = rateMas1;
+            if (rateAsmas1 > 0 && !standaloneMap[uniqueMapKey].asmas_p1) standaloneMap[uniqueMapKey].asmas_p1 = rateAsmas1;
           }
         }
       });
 
-      const sortedKodes = Object.keys(standaloneMap).sort((a, b) => standaloneMap[a].sortOrder - standaloneMap[b].sortOrder);
-      sortedKodes.forEach(kode => {
-        const g = standaloneMap[kode];
+      const sortedKeys = Object.keys(standaloneMap).sort((a, b) => standaloneMap[a].sortOrder - standaloneMap[b].sortOrder);
+      sortedKeys.forEach(mapKey => {
+        const g = standaloneMap[mapKey];
         const kaDisplay = (g.ka_mas && g.ka_asmas && g.ka_mas !== g.ka_asmas)
           ? `${g.ka_mas} / ${g.ka_asmas}`
           : (g.ka_mas || g.ka_asmas || "");
@@ -596,10 +794,10 @@
           ? `${g.relasi_mas} / ${g.relasi_asmas}`
           : (g.relasi_mas || g.relasi_asmas || "");
 
-        DYNAMIC_DINASAN_MAP[kode] = {
-          no_dinasan: kode,
+        DYNAMIC_DINASAN_MAP[mapKey] = {
+          no_dinasan: g.no_dinasan,
           sortOrder: g.sortOrder,
-          nama_display: kaDisplay ? `${kode} (${kaDisplay})` : kode,
+          nama_display: kaDisplay ? `${g.no_dinasan} (${kaDisplay})` : g.no_dinasan,
           ka_1: g.ka_mas || g.ka_asmas || "",
           ka_2: g.ka_asmas || g.ka_mas || "",
           relasi: relDisplay,
@@ -727,6 +925,7 @@
         const result = await res.json();
 
         if (result.status === "success") {
+          clearAllDirtyRows();
           await Swal.fire("Berhasil", result.message || `Seluruh data tanggal ${tanggal} berstatus Terkirim.`, "success");
           loadEditData();
         } else {
@@ -757,6 +956,7 @@
         if (tomSelectInstances[k]) tomSelectInstances[k].destroy();
       });
       tomSelectInstances = {};
+      clearAllDirtyRows();
 
       const seenRows = new Set();
       loadedCurrentData = (rawList || []).filter(item => {
@@ -802,7 +1002,7 @@
     function renderEditTable(dataList) {
       const tbody = document.getElementById("editTableBody");
       if (dataList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; text-align: center;">Tidak ada data dinasan. Silakan klik "Tambah Dinasan Baru" atau "Tambah Running".</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; text-align: center;">Tidak ada data dinasan. Klik <strong>+ Tambah Data</strong> atau <strong>Sync O.241</strong> di atas.</td></tr>`;
         return;
       }
 
@@ -822,16 +1022,16 @@
         html += `
           <tr>
             <td style="font-weight:700;">${idx + 1}</td>
-            <td><input type="text" class="input-cell input-uppercase" id="ed_nodinas_${idx}" value="${item.no_dinasan || ''}"></td>
+            <td><input type="text" class="input-cell input-uppercase" id="ed_nodinas_${idx}" value="${item.no_dinasan || ''}" oninput="markRowDirty(${idx})"></td>
             <td style="font-weight:700;" id="ed_jabatan_${idx}">${jabatanDisplay}</td>
             <td><select id="ed_nama_${idx}"></select></td>
-            <td><input type="text" class="input-cell" id="ed_nipp_${idx}" value="${item.nipp || ''}"></td>
+            <td><input type="text" class="input-cell" id="ed_nipp_${idx}" value="${item.nipp || ''}" oninput="markRowDirty(${idx})"></td>
             <td>
               <textarea
                 rows="1"
                 class="input-cell-multiline"
                 id="ed_noka_${idx}"
-                oninput="autoResizeCatatan(this)"
+                oninput="autoResizeCatatan(this); markRowDirty(${idx})"
               >${escapeHtml(item.no_ka || '')}</textarea>
             </td>
             <td>
@@ -839,13 +1039,13 @@
                 rows="1"
                 class="input-cell-multiline"
                 id="ed_relasi_${idx}"
-                oninput="autoResizeCatatan(this)"
+                oninput="autoResizeCatatan(this); markRowDirty(${idx})"
               >${escapeHtml(item.relasi || '')}</textarea>
             </td>
-            <td><input type="text" class="input-cell input-rupiah ${colorClass}" id="ed_p1_${idx}" value="${p1Formatted}" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)"></td>
+            <td><input type="text" class="input-cell input-rupiah ${colorClass}" id="ed_p1_${idx}" value="${p1Formatted}" oninput="markRowDirty(${idx})" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)"></td>
             
             <td>
-              <select id="ed_status_${idx}" class="select-status ${colorClass}" onchange="updateRowStatusColor(${idx}, this.value)">
+              <select id="ed_status_${idx}" class="select-status ${colorClass}" onchange="updateRowStatusColor(${idx}, this.value); markRowDirty(${idx})">
                 <option value="Sudah Diinput" ${currentStatus === "Sudah Diinput" ? "selected" : ""}>Sudah Diinput</option>
                 <option value="Terkirim Ke Payroll" ${currentStatus === "Terkirim Ke Payroll" ? "selected" : ""}>Terkirim Ke Payroll</option>
               </select>
@@ -857,7 +1057,7 @@
                 class="input-catatan"
                 id="ed_catatan_${idx}"
                 placeholder="Catatan..."
-                oninput="autoResizeCatatan(this)"
+                oninput="autoResizeCatatan(this); markRowDirty(${idx})"
               >${String(catatanVal).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
             </td>
 
@@ -909,6 +1109,7 @@
           if (found && nippInput) {
             nippInput.value = found.nipp;
           }
+          markRowDirty(idx);
         }
       });
     }
@@ -1039,6 +1240,7 @@
         const result = await res.json();
 
         if (result.status === "success") {
+          clearAllDirtyRows();
           Swal.fire("Berhasil", `Seluruh data dinasan (${allPayloads.length} baris) berhasil disimpan!`, "success");
           loadEditData();
         } else {
@@ -1050,7 +1252,7 @@
       }
     }
 
-    function createCrewTomSelect(selectElId, nippInputId, customList = null, allowCreate = true) {
+    function createCrewTomSelect(selectElId, nippInputId, customList = null, allowCreate = true, initialValue = "") {
       const selectEl = document.getElementById(selectElId);
       if (!selectEl) return null;
 
@@ -1061,10 +1263,15 @@
         nipp: c.nipp
       }));
 
+      if (initialValue && !crewOptions.some(o => o.value.toUpperCase() === initialValue.toUpperCase())) {
+        crewOptions.unshift({ value: initialValue, text: initialValue, nipp: "" });
+      }
+
       return new TomSelect(selectEl, {
         options: crewOptions,
         create: allowCreate,
         maxItems: 1,
+        items: initialValue ? [initialValue] : [],
         dropdownParent: 'body',
         placeholder: allowCreate ? "Ketik / Pilih Nama Pegawai..." : "Pilih Penyelia Dinas / Instruktur...",
         onChange: function(val) {
@@ -1077,7 +1284,39 @@
       });
     }
 
-    async function openModalTambahDinasan() {
+    function parseNamaNippClient(rawStr) {
+      const str = String(rawStr || "").trim();
+      if (!str || str === "-") return { nama: "", nipp: "" };
+      const parenMatch = str.match(/^(.+?)\s*\((\d+)\)$/);
+      if (parenMatch) return { nama: parenMatch[1].trim().toUpperCase(), nipp: parenMatch[2].trim() };
+      const dashParts = str.split("-");
+      if (dashParts.length >= 2) {
+        const last = dashParts.pop().trim();
+        if (/^\d+$/.test(last)) {
+          return { nama: dashParts.join("-").trim().toUpperCase(), nipp: last };
+        }
+      }
+      const found = MASTER_CREW_KISARAN.find(c => c.nama.toUpperCase() === str.toUpperCase());
+      return { nama: str.toUpperCase(), nipp: found ? found.nipp : "" };
+    }
+
+    function findPresetKeyByNoKa(noKaStr) {
+      const target = String(noKaStr || "").trim().toUpperCase();
+      if (!target) return "";
+      for (const k of Object.keys(DYNAMIC_DINASAN_MAP)) {
+        const p = DYNAMIC_DINASAN_MAP[k];
+        if (
+          String(p.ka_1 || "").toUpperCase() === target ||
+          String(p.ka_2 || "").toUpperCase() === target ||
+          String(p.no_dinasan || "").toUpperCase() === target
+        ) {
+          return k;
+        }
+      }
+      return "";
+    }
+
+    async function openModalTambahDinasan(prefill = null) {
       const tanggal = document.getElementById("inputTanggalEdit").value;
       if (!tanggal) {
         Swal.fire("Peringatan", "Pilih tanggal dinas terlebih dahulu!", "warning");
@@ -1096,6 +1335,10 @@
       let tsPreset = null;
       let tsMasNama = null;
       let tsAsmasNama = null;
+
+      const masPrefill = prefill ? parseNamaNippClient(prefill.masinis) : { nama: "", nipp: "" };
+      const asmasPrefill = prefill ? parseNamaNippClient(prefill.asisten_masinis) : { nama: "", nipp: "" };
+      const matchedPresetKey = prefill ? findPresetKeyByNoKa(prefill.no_ka) : "";
 
       Swal.fire({
         title: 'Tambah Dinasan Baru',
@@ -1202,6 +1445,7 @@
           tsPreset = new TomSelect(presetSelectEl, {
             options: presetOptions,
             maxItems: 1,
+            items: matchedPresetKey ? [matchedPresetKey] : [],
             dropdownParent: 'body',
             placeholder: "Cari Kode Dinasan / No KA...",
             searchField: ['text', 'no_dinasan', 'ka_1', 'ka_2'],
@@ -1210,8 +1454,17 @@
             }
           });
 
-          tsMasNama = createCrewTomSelect("mdMasNamaSelect", "mdMasNipp");
-          tsAsmasNama = createCrewTomSelect("mdAsmasNamaSelect", "mdAsmasNipp");
+          if (matchedPresetKey) {
+            handleModalPresetChange(matchedPresetKey);
+          } else if (prefill) {
+            setInputValue("mdNoKa1", prefill.no_ka || "");
+            setInputValue("mdRelasi", prefill.relasi || "");
+          }
+
+          tsMasNama = createCrewTomSelect("mdMasNamaSelect", "mdMasNipp", null, true, masPrefill.nama);
+          tsAsmasNama = createCrewTomSelect("mdAsmasNamaSelect", "mdAsmasNipp", null, true, asmasPrefill.nama);
+          if (masPrefill.nipp) setInputValue("mdMasNipp", masPrefill.nipp);
+          if (asmasPrefill.nipp) setInputValue("mdAsmasNipp", asmasPrefill.nipp);
         },
         showCancelButton: true,
         confirmButtonText: 'Simpan Dinasan Baru',
@@ -1473,39 +1726,63 @@
 
     let isAutoSyncRunning = false;
 
-    async function runAutoSyncAndLoad() {
+    async function executeSyncO241Request(isManual = false) {
       if (isAutoSyncRunning) return;
       isAutoSyncRunning = true;
 
+      setSyncStatusBanner(
+        "syncing",
+        isManual
+          ? "Menyinkronkan data O.241 ke seluruh tanggal..."
+          : "Sinkronisasi sedang berjalan..."
+      );
+
       try {
-        // 1. Muat seluruh data awal (crew, penyeliaR, master, tabel, unregistered) dalam 1 request
-        await initEditPremiPage();
-
-        // 2. Jeda minimal 2 menit (120.000 ms) antar auto-sync otomatis
-        const lastSync = Number(sessionStorage.getItem("lastO241AutoSync") || 0);
-        if (Date.now() - lastSync < 120000) return;
-        sessionStorage.setItem("lastO241AutoSync", String(Date.now()));
-
-        // 3. Jalankan syncO241 di latar belakang
         const res = await fetch(API_URL, {
           method: "POST",
           body: JSON.stringify({ action: "syncO241" })
         });
         const result = await res.json();
 
-        // 4. Reload tabel hanya jika ada dinasan baru ATAU kru dilengkapi
-        if (result.status === "success" && result.message) {
-          const hasNoNew = result.message.includes("(0 baris dinasan baru");
-          const hasNoCompleted = result.message.includes("0 data kru dilengkapi)");
+        if (result.status === "success") {
+          sessionStorage.setItem("lastO241AutoSync", String(Date.now()));
+          const msg = result.message || "Sinkronisasi selesai.";
+          setSyncStatusBanner("success", msg);
+
+          if (Array.isArray(result.unregistered)) {
+            renderUnregisteredNotification(result.unregistered);
+          }
+
+          const hasNoNew = msg.includes("(0 baris dinasan baru");
+          const hasNoCompleted = msg.includes("0 data kru dilengkapi)");
           if (!hasNoNew || !hasNoCompleted) {
             await loadEditData();
           }
+        } else {
+          setSyncStatusBanner("warning", result.message || "Sinkronisasi selesai dengan catatan.", { showRetry: true });
         }
       } catch (err) {
-        console.warn("Auto-sync background melewati error:", err);
+        console.error("Sync error:", err);
+        setSyncStatusBanner("error", "Sinkronisasi gagal atau koneksi terputus.", { showRetry: true });
       } finally {
         isAutoSyncRunning = false;
       }
+    }
+
+    async function runAutoSyncAndLoad() {
+      // 1. Muat seluruh data awal (crew, penyeliaR, master, tabel, unregistered) dalam 1 request cepat
+      await initEditPremiPage();
+
+      // 2. Jeda minimal 2 menit (120.000 ms) antar auto-sync otomatis
+      const lastSync = Number(sessionStorage.getItem("lastO241AutoSync") || 0);
+      if (Date.now() - lastSync < 120000) {
+        const menitLalu = Math.max(1, Math.round((Date.now() - lastSync) / 60000));
+        setSyncStatusBanner("success", `Data terbaru sudah tersinkronisasi (${menitLalu} menit lalu).`);
+        return;
+      }
+
+      // 3. Jalankan syncO241 di latar belakang dengan pemberitahuan status yang jelas
+      await executeSyncO241Request(false);
     }
 
     document.addEventListener("DOMContentLoaded", function() {
@@ -1542,35 +1819,24 @@
 
     function toggleSidebar() { document.getElementById('app-sidebar').classList.toggle('collapsed'); }
 
-    async function handleSyncO241() {
-      Swal.fire({
-        title: 'Menyinkronkan Seluruh Tanggal...',
-        html: `<div style="display:flex; align-items:center; justify-content:center; gap:10px; margin-top:8px;">
-                <span class="spinner-arch orange" style="width:22px; height:22px; border-width:3px;"></span>
-                <span>Memperbarui data O.241...</span>
-              </div>`,
-        allowOutsideClick: false,
-        showConfirmButton: false
-      });
+    async function handleSyncO241(skipDirtyConfirm = false) {
+      if (isAutoSyncRunning) return;
 
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "syncO241" })
+      if (!skipDirtyConfirm && dirtyRowIndices.size > 0) {
+        const confirmRes = await Swal.fire({
+          title: 'Ada Perubahan Belum Disimpan',
+          html: `Terdapat <b>${dirtyRowIndices.size} baris</b> yang sudah diubah tetapi belum disimpan. Lanjutkan Sync O.241?`,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#0f766e',
+          cancelButtonColor: '#64748b',
+          confirmButtonText: 'Ya, Lanjutkan Sync',
+          cancelButtonText: 'Batal'
         });
-        const result = await res.json();
-
-        if (result.status === "success") {
-          sessionStorage.setItem("lastO241AutoSync", String(Date.now()));
-          await Swal.fire("Berhasil", result.message, "success");
-          loadEditData();
-        } else {
-          Swal.fire("Peringatan", result.message, "warning");
-        }
-      } catch (err) {
-        console.error("Sync error:", err);
-        Swal.fire("Error", "Gagal melakukan sinkronisasi server.", "error");
+        if (!confirmRes.isConfirmed) return;
       }
+
+      await executeSyncO241Request(true);
     }
 
     async function deleteSingleRow(idx) {
@@ -1664,23 +1930,37 @@
       return relasi && relasi !== "-" ? `${noKa}(${relasi})` : noKa;
     }
 
+    function openUnregisteredPrefill(idx) {
+      const item = lastUnregisteredList[idx];
+      if (!item) return;
+
+      const tglInput = document.getElementById("inputTanggalEdit");
+      if (item.tanggal && tglInput && tglInput.value !== item.tanggal && tglInput._flatpickr) {
+        tglInput._flatpickr.setDate(item.tanggal, false);
+        loadEditData();
+      }
+      openModalTambahDinasan(item);
+    }
+
     function renderUnregisteredNotification(list) {
       const box = document.getElementById("unregisteredAlertBox");
       const ul = document.getElementById("unregisteredAlertList");
       if (!box || !ul) return;
 
-      if (!Array.isArray(list) || list.length === 0) {
+      lastUnregisteredList = Array.isArray(list) ? list : [];
+
+      if (lastUnregisteredList.length === 0) {
         box.style.display = "none";
         ul.innerHTML = "";
         return;
       }
 
-      ul.innerHTML = list.map(item => `
+      ul.innerHTML = lastUnregisteredList.map((item, idx) => `
         <li>
           <strong>[${escapeHtml(item.tanggal)}] KA / Dinasan: ${escapeHtml(formatKaRelasi(item))}</strong>
            &mdash; Masinis: ${escapeHtml(item.masinis)}, Asmas: ${escapeHtml(item.asisten_masinis)}
           <span style="color:#b45309; font-weight:600;">(${escapeHtml(item.alasan || "Belum masuk ke Laporan Premi")})</span>
-        </li>
+          </li>
       `).join("");
       box.style.display = "block";
     }
