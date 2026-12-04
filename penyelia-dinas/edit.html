@@ -816,7 +816,7 @@
 
     async function saveAllRows() {
       const tbody = document.getElementById("tableBodyRow");
-      const trList = tbody.querySelectorAll("tr[data-rowindex]");
+      const trList = Array.from(tbody.querySelectorAll("tr[data-rowindex]"));
 
       if (trList.length === 0) {
         Swal.fire("Peringatan", "Tidak ada data yang dapat disimpan.", "warning");
@@ -824,24 +824,27 @@
       }
 
       const btnSaveAll = document.getElementById("btnSaveAll");
-      const originalText = btnSaveAll.textContent;
+      const originalHtml = btnSaveAll.innerHTML;
       btnSaveAll.disabled = true;
-      btnSaveAll.textContent = "⏳ Menyimpan Semua...";
+      btnSaveAll.style.display = "inline-flex";
+      btnSaveAll.style.alignItems = "center";
+      btnSaveAll.style.justifyContent = "center";
+      btnSaveAll.style.gap = "8px";
+      btnSaveAll.innerHTML = `<span class="spinner-arch"></span> Menyimpan Semua (${trList.length} baris)...`;
 
       let successCount = 0;
       let failCount = 0;
+      const concurrency = 4;
 
-      for (const tr of trList) {
+      const saveSingleTr = async (tr) => {
         const rowIndex = tr.getAttribute("data-rowindex");
-        let rowData = {};
+        const rowData = {};
 
-        const inputs = tr.querySelectorAll(".edit-input");
-        inputs.forEach(input => {
+        tr.querySelectorAll(".edit-input").forEach(input => {
           rowData[input.getAttribute("data-key")] = input.value;
         });
 
-        const tsElements = tr.querySelectorAll(".ts-crew-edit");
-        tsElements.forEach(selectEl => {
+        tr.querySelectorAll(".ts-crew-edit").forEach(selectEl => {
           const key = selectEl.getAttribute("data-key");
           rowData[key] = selectEl.value || "-";
         });
@@ -872,10 +875,15 @@
         } catch (err) {
           failCount++;
         }
+      };
+
+      for (let i = 0; i < trList.length; i += concurrency) {
+        const batch = trList.slice(i, i + concurrency);
+        await Promise.all(batch.map(saveSingleTr));
       }
 
       btnSaveAll.disabled = false;
-      btnSaveAll.textContent = originalText;
+      btnSaveAll.innerHTML = originalHtml;
 
       if (failCount === 0) {
         Swal.fire("Berhasil", `Seluruh perubahan (${successCount} baris) berhasil disimpan!`, "success");
