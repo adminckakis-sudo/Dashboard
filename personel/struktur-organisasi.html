@@ -630,6 +630,41 @@ body.is-dragging *,
     color: #0f172a;
     font-weight: 500;
 }
+.so-loading-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 500;
+    background: rgba(248, 250, 252, 0.92);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #121d42;
+    font-size: 0.85rem;
+    font-weight: 700;
+    transition: opacity 0.2s ease;
+}
+
+.so-loading-overlay.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    display: none;
+}
+
+.so-spinner-ring {
+    width: 34px;
+    height: 34px;
+    border: 3.5px solid rgba(28, 42, 95, 0.18);
+    border-top-color: #f06400;
+    border-radius: 50%;
+    animation: soSpinRing 0.75s linear infinite;
+}
+
+@keyframes soSpinRing {
+    to { transform: rotate(360deg); }
+}
     </style>
 </head>
 <body>
@@ -704,7 +739,12 @@ body.is-dragging *,
         </aside>
 
         <main class="app-main-content" id="pan-viewport">
+            <div class="so-loading-overlay" id="so-loading-overlay" aria-live="polite">
+                <span class="so-spinner-ring"></span>
+                <span>Memuat struktur organisasi...</span>
+            </div>
             <div class="dashboard-content" id="main-content">
+                <div class="dashboard-content" id="main-content">
                 <div class="so-physical-wrapper" id="so-physical-wrapper">
                     <div class="so-board-header">
                         <div class="so-board-title" style="width:100%;">
@@ -790,6 +830,18 @@ body.is-dragging *,
 
     <!-- LOGIKA STRUKTUR ORGANISASI -->
     <script>
+    const loadingOverlay = document.getElementById("so-loading-overlay");
+
+        function setLoadingState(isLoading) {
+            if (!loadingOverlay) return;
+            if (isLoading) {
+                loadingOverlay.classList.remove("is-hidden");
+                loadingOverlay.style.display = "flex";
+            } else {
+                loadingOverlay.classList.add("is-hidden");
+                loadingOverlay.style.display = "none";
+            }
+        }
     (function() {
         const URL_DATABASE = 'https://docs.google.com/spreadsheets/d/1g4GYx89S9pRe4214Z7DKAPoFP84fP4JyUjCzp-THIBM/export?format=csv&gid=1567798541';
         const URL_SERTIFIKASI = 'https://docs.google.com/spreadsheets/d/1g4GYx89S9pRe4214Z7DKAPoFP84fP4JyUjCzp-THIBM/export?format=csv&gid=392940711';
@@ -1117,12 +1169,30 @@ function escapeHtml(str) {
         function setInitialCenterPosition() {
             if (!wrapper || !viewport) return;
 
-            currentScale = 1.0;
-            const viewportWidth = viewport.clientWidth || window.innerWidth;
-            const scaledWidth = wrapper.offsetWidth * currentScale;
+            // Reset transform sementara agar ukuran asli (unscaled) bagan terbaca akurat
+            const prevTransform = wrapper.style.transform;
+            wrapper.style.transform = 'translate(0px, 0px) scale(1)';
 
-            panX = (viewportWidth - scaledWidth) / 2;
-            panY = 20;
+            const viewportWidth = viewport.clientWidth || window.innerWidth;
+            const viewportHeight = viewport.clientHeight || window.innerHeight;
+            const contentWidth = wrapper.scrollWidth || wrapper.offsetWidth || 1;
+            const contentHeight = wrapper.scrollHeight || wrapper.offsetHeight || 1;
+
+            wrapper.style.transform = prevTransform;
+
+            const padX = 32;
+            const padY = 28;
+            const availW = Math.max(200, viewportWidth - padX);
+            const availH = Math.max(200, viewportHeight - padY);
+
+            const fitScale = Math.min(availW / contentWidth, availH / contentHeight, 1.0);
+            currentScale = Math.min(Math.max(fitScale, minScale), maxScale);
+
+            const scaledWidth = contentWidth * currentScale;
+            const scaledHeight = contentHeight * currentScale;
+
+            panX = Math.max(12, (viewportWidth - scaledWidth) / 2);
+            panY = Math.max(12, (viewportHeight - scaledHeight) / 2);
 
             updateTransform();
         }
@@ -1222,6 +1292,46 @@ function escapeHtml(str) {
                 }
             });
         }
+        function applyZoomAtPoint(newScale, clientX, clientY) {
+            if (!viewport) return;
+            const prevScale = currentScale;
+            const clampedScale = Math.min(Math.max(newScale, minScale), maxScale);
+            if (clampedScale === prevScale) return;
+
+            const rect = viewport.getBoundingClientRect();
+            const originX = typeof clientX === "number" ? clientX - rect.left : rect.width / 2;
+            const originY = typeof clientY === "number" ? clientY - rect.top : rect.height / 2;
+
+            // Pertahankan titik di bawah kursor tetap berada di posisi layar yang sama
+            const worldX = (originX - panX) / prevScale;
+            const worldY = (originY - panY) / prevScale;
+
+            currentScale = clampedScale;
+            panX = originX - worldX * currentScale;
+            panY = originY - worldY * currentScale;
+
+            updateTransform();
+        }
+
+        function applyZoom(newScale) {
+            applyZoomAtPoint(newScale);
+        }
+
+        if (btnIn) btnIn.addEventListener("click", function() { applyZoom(currentScale + step); });
+        if (btnOut) btnOut.addEventListener("click", function() { applyZoom(currentScale - step); });
+        if (btnReset) btnReset.addEventListener("click", setInitialCenterPosition);
+
+        if (viewport) {
+            viewport.addEventListener("wheel", function(e) {
+                if (e.target.closest(".zoom-controls-widget, .so-lightbox-overlay")) return;
+                e.preventDefault();
+
+                // Normalisasi deltaY agar responsif di mouse wheel maupun trackpad
+                const rawDelta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+                const zoomFactor = Math.exp(-rawDelta * 0.0015);
+                applyZoomAtPoint(currentScale * zoomFactor, e.clientX, e.clientY);
+            }, { passive: false });
+        }
 
         document.addEventListener('click', function(e) {
             if (isDragged) return;
@@ -1247,11 +1357,14 @@ function escapeHtml(str) {
         });
 
         document.addEventListener("DOMContentLoaded", function() {
-            muatStrukturOrganisasi().then(function() {
-                setTimeout(setInitialCenterPosition, 150);
+            setLoadingState(true);
+            muatStrukturOrganisasi().finally(function() {
+                setTimeout(function() {
+                    setInitialCenterPosition();
+                    setLoadingState(false);
+                }, 150);
             });
         });
-
         window.addEventListener('resize', setInitialCenterPosition);
     })();
 
