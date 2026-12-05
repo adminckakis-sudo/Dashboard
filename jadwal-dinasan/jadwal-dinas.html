@@ -1,0 +1,856 @@
+
+
+
+Ikon HTML
+jadwal-dinas
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jadwal Dinasan Awak KA - UPT Crew KA Kisaran</title>
+  <style>
+    :root {
+      --navy: #1c2a5f;
+      --subhead-bg: #d9e1f2;
+      --section-bg: #cfd8ec;
+      --grid-border: #111827;
+      --libur-bg: #e85d2a;
+      --libur-text: #ffffff;
+      --surface: #ffffff;
+      --page-bg: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 11px;
+      color: #0f172a;
+      background: var(--page-bg);
+    }
+
+    .board-wrapper {
+      max-width: 1620px;
+      margin: 0 auto;
+      background: var(--surface);
+      padding: 12px;
+      border: 1px solid #94a3b8;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    .board-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      flex-wrap: wrap;
+    }
+
+    .board-toolbar-title {
+      font-weight: 700;
+      font-size: 11px;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sync-badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border: 1px solid #94a3b8;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .sync-badge.ok {
+      background: #dcfce7;
+      border-color: #15803d;
+      color: #166534;
+    }
+
+    .sync-badge.err {
+      background: #fee2e2;
+      border-color: #b91c1c;
+      color: #991b1b;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-mode {
+      border: 1px solid var(--navy);
+      background: #ffffff;
+      color: var(--navy);
+      padding: 5px 11px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .btn-mode:hover { background: #eff6ff; }
+    .btn-mode:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-mode.active { background: var(--navy); color: #ffffff; }
+
+    .date-picker-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      padding: 3px 7px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .date-picker-group input[type="date"] {
+      border: 1px solid #94a3b8;
+      padding: 2px 5px;
+      font-size: 10px;
+      font-family: inherit;
+      color: #0f172a;
+      background: #ffffff;
+    }
+
+    .dual-day-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(680px, 1fr));
+      gap: 18px;
+      overflow-x: auto;
+    }
+
+    .day-panel {
+      background: var(--surface);
+      border: 1.5px solid var(--grid-border);
+    }
+
+    .panel-header {
+      display: grid;
+      grid-template-columns: 118px 1fr 92px;
+      align-items: center;
+      padding: 6px 10px;
+      border-bottom: 1.5px solid var(--grid-border);
+      background: #ffffff;
+      gap: 8px;
+    }
+
+    .logo-slot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      height: 36px;
+    }
+
+    .logo-slot.right { justify-content: flex-end; }
+
+    .logo-slot img {
+      max-height: 34px;
+      max-width: 100%;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .panel-title-block {
+      text-align: center;
+      line-height: 1.28;
+    }
+
+    .panel-title-block .org {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .panel-title-block .doc-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .panel-title-block .date-line {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    table.o241-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.o241-table th,
+    table.o241-table td {
+      border: 1px solid var(--grid-border);
+      padding: 2px 4px;
+      font-size: 9.5px;
+      line-height: 1.25;
+      vertical-align: middle;
+      word-wrap: break-word;
+    }
+
+    table.o241-table thead th {
+      background: var(--subhead-bg);
+      font-weight: 800;
+      text-align: center;
+      text-transform: uppercase;
+      padding: 4px 3px;
+    }
+
+    .section-bar td {
+      background: var(--section-bg);
+      font-weight: 800;
+      text-align: left;
+      text-transform: uppercase;
+      padding: 3px 6px;
+      font-size: 9.5px;
+    }
+
+    .col-no { width: 34px; text-align: center; }
+    .col-kode { width: 52px; text-align: center; font-weight: 700; }
+    .col-ka { width: 82px; text-align: center; }
+    .col-lintas { width: 78px; text-align: center; }
+    .col-jam { width: 48px; text-align: center; }
+    .col-crew { width: auto; text-align: center; }
+
+    .row-libur td {
+      background-color: var(--libur-bg) !important;
+      color: var(--libur-text) !important;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.4px;
+    }
+
+    .sub-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .sub-lines span { display: block; }
+
+    .sig-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--grid-border);
+      min-height: 76px;
+    }
+
+    .sig-cell {
+      border-right: 1px solid var(--grid-border);
+      padding: 4px 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .sig-cell:last-child { border-right: none; }
+
+    .sig-line {
+      border-top: 1px solid #334155;
+      padding-top: 2px;
+      font-size: 8.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="board-wrapper" id="boardWrapper">
+    <div class="board-toolbar">
+      <div class="board-toolbar-title">
+        <span>O.241 DASHBOARD &bull; HARI INI &amp; ESOK HARI</span>
+        <span class="sync-badge" id="syncStatus">Menunggu sinkronisasi...</span>
+      </div>
+      <div class="toolbar-actions">
+        <div class="date-picker-group">
+          <label for="pickerTanggal">Tanggal:</label>
+          <input type="date" id="pickerTanggal" onchange="onSelectedDateChange(this.value)" />
+          <button type="button" class="btn-mode" onclick="resetToDefaultDates()">Hari Ini &amp; Esok</button>
+        </div>
+        <a href="pola-dinasan.html" class="btn-mode">Atur Pola Dinasan</a>
+        <button type="button" class="btn-mode" id="btnSyncNow" onclick="triggerSyncAndLoad()">Sinkron Sumber</button>
+        <button type="button" class="btn-mode active" onclick="loadJadwalFromApi()">Muat Ulang</button>
+      </div>
+    </div>
+
+    <div class="dual-day-grid" id="dualDayContainer"></div>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4GQW0v95OHPM5UZ7vL-zT6F6UnZzw3kSTQ7lmYrbDbo7_C3a-JwAMa3qQBHTu0DcV/exec";
+
+    const HARI_ID = ["MINGGU", "SENIN", "SELASA", "RABU", "KAMIS", "JUM'AT", "SABTU"];
+    const BULAN_ID = [
+      "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
+      "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
+    ];
+
+    function createEmptyDay(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = dateObj.getMonth();
+      const d = dateObj.getDate();
+      const iso = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const header = `HARI : ${HARI_ID[dateObj.getDay()]}, TANGGAL: ${String(d).padStart(2, "0")} ${BULAN_ID[m]} ${y}`;
+
+      return {
+        tanggalIso: iso,
+        hariTanggal: header,
+        reguler: [],
+        klb: Array.from({ length: 3 }, (_, i) => ({
+          no: i + 1, kode: "", ka: "", lintas: "", mulai: "", habis: "", masinis: "", asmas: ""
+        })),
+        diklatCuti: [
+          { no: 1, diklat: "", cuti: "", csk: "", pembinaan: "", sertifikasi: "" }
+        ],
+        penyelia: {
+          pagi: "Penyelia Dinas Pagi",
+          siang: "Penyelia Dinas Siang",
+          malam: "Penyelia Dinas Malam",
+          kupt: "KUPT CREW KA KIS"
+        }
+      };
+    }
+
+    function getDefaultEmptyDays() {
+      const today = new Date();
+      const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+      return [createEmptyDay(today), createEmptyDay(tomorrow)];
+    }
+
+    let activeDays = getDefaultEmptyDays();
+    let masterKodeOrder = new Map();
+    let cachedRecords = [];
+    let selectedStartDate = "";
+
+    function setStatus(text, type = "") {
+      const el = document.getElementById("syncStatus");
+      el.textContent = text;
+      el.className = "sync-badge" + (type ? " " + type : "");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatTanggalHeader(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || "";
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `HARI : ${HARI_ID[dt.getDay()]}, TANGGAL: ${String(d).padStart(2, "0")} ${BULAN_ID[m - 1]} ${y}`;
+    }
+
+    function formatJamDisplay(val) {
+      const s = String(val ?? "").trim();
+      if (!s) return "";
+      const m = s.match(/^(\d{1,2})[.:](\d{1,2})$/);
+      if (m) {
+        return `${m[1].padStart(2, "0")}.${m[2].padEnd(2, "0").slice(0, 2)}`;
+      }
+      const digits = s.replace(/[^0-9]/g, "");
+      if (/^\d{3,4}$/.test(digits)) {
+        const pad = digits.padStart(4, "0");
+        return `${pad.slice(0, 2)}.${pad.slice(2, 4)}`;
+      }
+      return s;
+    }
+
+    function formatCrew(nama, nipp) {
+      const n = (nama || "").trim();
+      const p = (nipp || "").trim();
+      if (!n && !p) return "";
+      if (n && p) return `${n}/${p}`;
+      return n || p;
+    }
+
+    function stackLines(arr) {
+      const list = Array.isArray(arr) && arr.length > 0 ? arr : [""];
+      return `<div class="sub-lines">${list.map(v => `<span>${v ? escapeHtml(v) : "&nbsp;"}</span>`).join("")}</div>`;
+    }
+
+    function dedupeRecords(records) {
+      const seen = new Set();
+      return records.filter(r => {
+        const key = [
+          String(r.tanggal || "").trim(),
+          String(r.kategori || "").trim().toUpperCase(),
+          String(r.no_urut || "").trim(),
+          String(r.kode_dinasan || "").trim().toUpperCase(),
+          String(r.nomor_ka || "").trim().toUpperCase(),
+          String(r.lintas || "").trim().toUpperCase(),
+          String(formatJamDisplay(r.mulai_dinas)).trim(),
+          String(formatJamDisplay(r.habis_dinas)).trim(),
+          String(r.masinis_nama || "").trim().toUpperCase(),
+          String(r.masinis_nipp || "").trim(),
+          String(r.asisten_nama || "").trim().toUpperCase(),
+          String(r.asisten_nipp || "").trim()
+        ].join("|");
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    /**
+     * Hitung skor urutan baris sesuai pola dinasan (MASTER_DINASAN) agar:
+     * - Dinasan reguler mengikuti urutan kode pada pola dinasan.
+     * - Baris LIBUR berada tepat pada posisi setelah dinasan pada pola dinasan (seperti gambar 2),
+     *   dan tetap dipasangkan Masinis + Asisten dalam satu baris (seperti gambar 1).
+     */
+    function resolveMasterSortOrder(kode, isLibur, liburOrdinal, fallbackOrder) {
+      if (masterKodeOrder.size > 0) {
+        if (!isLibur) {
+          const k = String(kode || "").trim().toUpperCase();
+          if (masterKodeOrder.has(k)) {
+            return masterKodeOrder.get(k);
+          }
+        } else {
+          // Cari slot LIBUR ke-N di MASTER_DINASAN (LIBUR, LIBUR 1, LIBUR_1, dst.)
+          const liburKeys = Array.from(masterKodeOrder.keys()).filter(k => k === "LIBUR" || k.startsWith("LIBUR"));
+          if (liburKeys.length > 0) {
+            const targetKey = liburKeys[Math.min(liburOrdinal, liburKeys.length - 1)];
+            return masterKodeOrder.get(targetKey);
+          }
+        }
+      }
+      return 1000 + fallbackOrder;
+    }
+
+    function normalizeIsoDate(val) {
+      if (!val) return "";
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return `${val.getFullYear()}-${String(val.getMonth() + 1).padStart(2, "0")}-${String(val.getDate()).padStart(2, "0")}`;
+      }
+      const s = String(val).trim();
+      const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) {
+        return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
+      }
+      const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (dmyMatch) {
+        return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[1].padStart(2, "0")}`;
+      }
+      return s;
+    }
+
+    function buildDaysFromRecords(rawRecords) {
+      if (!Array.isArray(rawRecords) || rawRecords.length === 0) return getDefaultEmptyDays();
+      const normalized = rawRecords.map(r => ({ ...r, tanggal: normalizeIsoDate(r.tanggal) }));
+      const records = dedupeRecords(normalized);
+
+      const allDates = [...new Set(records.map(r => r.tanggal).filter(Boolean))].sort();
+      if (allDates.length === 0) return getDefaultEmptyDays();
+
+      let targetDates;
+      if (selectedStartDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedStartDate)) {
+        const [sy, sm, sd] = selectedStartDate.split("-").map(Number);
+        const dt1 = new Date(sy, sm - 1, sd);
+        const dt2 = new Date(sy, sm - 1, sd + 1);
+        const d1 = `${dt1.getFullYear()}-${String(dt1.getMonth() + 1).padStart(2, "0")}-${String(dt1.getDate()).padStart(2, "0")}`;
+        const d2 = `${dt2.getFullYear()}-${String(dt2.getMonth() + 1).padStart(2, "0")}-${String(dt2.getDate()).padStart(2, "0")}`;
+        targetDates = [d1, d2];
+      } else {
+        const now = new Date();
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        const upcoming = allDates.filter(d => d >= todayIso);
+        targetDates = upcoming.length >= 2 ? upcoming.slice(0, 2) : allDates.slice(-2);
+      }
+
+      return targetDates.map(tgl => {
+        const dayRows = records.filter(r => String(r.tanggal || "").trim() === tgl);
+        const [y, m, d] = tgl.split("-").map(Number);
+        const baseDay = createEmptyDay(new Date(y, (m || 1) - 1, d || 1));
+
+        const groupMap = new Map();
+        const liburMasinisList = [];
+        const liburAsmasList = [];
+        let liburFallbackMin = Infinity;
+        const klbList = [];
+
+        dayRows.forEach((r, idx) => {
+          const kat = String(r.kategori || "").toUpperCase();
+          if (kat === "KA REGULER") {
+            const isLibur =
+              String(r.nomor_ka || "").trim().toUpperCase() === "LIBUR" ||
+              String(r.kode_dinasan || "").trim().toUpperCase().startsWith("LIBUR");
+
+            const mStr = formatCrew(r.masinis_nama, r.masinis_nipp);
+            const aStr = formatCrew(r.asisten_nama, r.asisten_nipp);
+
+            if (isLibur) {
+              const ord = Number(r.no_urut) || (idx + 1);
+              if (ord < liburFallbackMin) liburFallbackMin = ord;
+              if (mStr && !liburMasinisList.includes(mStr)) liburMasinisList.push(mStr);
+              if (aStr && !liburAsmasList.includes(aStr)) liburAsmasList.push(aStr);
+              return;
+            }
+
+            const crewToken = `${String(r.masinis_nipp || r.masinis_nama || "").trim().toUpperCase()}_${String(r.asisten_nipp || r.asisten_nama || "").trim().toUpperCase()}`;
+            const kodeUpper = String(r.kode_dinasan || "").trim().toUpperCase();
+            const key = `REG_${String(r.no_urut || idx).trim()}_${crewToken}_${kodeUpper}`;
+
+            if (!groupMap.has(key)) {
+              const fbOrder = Number(r.no_urut) || (idx + 1);
+              groupMap.set(key, {
+                no: "",
+                kode: r.kode_dinasan || "",
+                ka: [],
+                lintas: [],
+                mulai: [],
+                habis: [],
+                masinis: [],
+                asmas: [],
+                libur: false,
+                sortOrder: resolveMasterSortOrder(kodeUpper, false, 0, fbOrder),
+                tieBreaker: fbOrder
+              });
+            }
+
+            const grp = groupMap.get(key);
+            grp.ka.push(r.nomor_ka || "");
+            grp.lintas.push(r.lintas || "");
+            grp.mulai.push(formatJamDisplay(r.mulai_dinas));
+            grp.habis.push(formatJamDisplay(r.habis_dinas));
+
+            if (mStr && !grp.masinis.includes(mStr)) grp.masinis.push(mStr);
+            if (aStr && !grp.asmas.includes(aStr)) grp.asmas.push(aStr);
+          } else if (kat === "KLB") {
+            klbList.push({
+              no: r.no_urut || klbList.length + 1,
+              kode: r.kode_dinasan || "",
+              ka: r.nomor_ka || "",
+              lintas: r.lintas || "",
+              mulai: formatJamDisplay(r.mulai_dinas),
+              habis: formatJamDisplay(r.habis_dinas),
+              masinis: formatCrew(r.masinis_nama, r.masinis_nipp),
+              asmas: formatCrew(r.asisten_nama, r.asisten_nipp)
+            });
+          }
+        });
+
+        // Gabungkan Masinis & Asisten yang LIBUR menjadi satu baris per pasangan (seperti gambar 1),
+        // dan tempatkan posisinya mengikuti slot LIBUR pada pola dinasan (seperti gambar 2)
+        const pairedLiburRows = [];
+        const liburPairCount = Math.max(liburMasinisList.length, liburAsmasList.length);
+        const fbLibur = Number.isFinite(liburFallbackMin) ? liburFallbackMin : 0;
+
+        for (let i = 0; i < liburPairCount; i++) {
+          pairedLiburRows.push({
+            no: "",
+            kode: "LIBUR",
+            ka: ["LIBUR"],
+            lintas: [""],
+            mulai: [""],
+            habis: [""],
+            masinis: liburMasinisList[i] ? [liburMasinisList[i]] : [],
+            asmas: liburAsmasList[i] ? [liburAsmasList[i]] : [],
+            libur: true,
+            sortOrder: resolveMasterSortOrder("LIBUR", true, i, fbLibur + i * 0.01),
+            tieBreaker: fbLibur + i * 0.01
+          });
+        }
+
+        let seqNo = 1;
+        const reguler = [...Array.from(groupMap.values()), ...pairedLiburRows]
+          .sort((a, b) => (a.sortOrder - b.sortOrder) || (a.tieBreaker - b.tieBreaker))
+          .map(g => {
+            g.no = g.libur ? "" : (seqNo++);
+            return g;
+          });
+
+        while (klbList.length < 3) {
+          const idx = klbList.length + 1;
+          klbList.push({ no: idx, kode: "", ka: "", lintas: "", mulai: "", habis: "", masinis: "", asmas: "" });
+        }
+
+        return {
+          tanggalIso: tgl,
+          hariTanggal: formatTanggalHeader(tgl),
+          reguler,
+          klb: klbList,
+          diklatCuti: baseDay.diklatCuti,
+          penyelia: baseDay.penyelia
+        };
+      });
+    }
+
+    function renderDayPanel(day, dayIdx) {
+      const regulerRows = day.reguler.map(r => {
+        if (r.libur) {
+          return `
+            <tr class="row-libur">
+              <td class="col-no"></td>
+              <td colspan="5">LIBUR</td>
+              <td class="col-crew">${stackLines(r.masinis)}</td>
+              <td class="col-crew">${stackLines(r.asmas)}</td>
+            </tr>
+          `;
+        }
+        return `
+          <tr>
+            <td class="col-no">${escapeHtml(r.no)}</td>
+            <td class="col-kode">${escapeHtml(r.kode)}</td>
+            <td class="col-ka">${stackLines(r.ka)}</td>
+            <td class="col-lintas">${stackLines(r.lintas)}</td>
+            <td class="col-jam">${stackLines(r.mulai)}</td>
+            <td class="col-jam">${stackLines(r.habis)}</td>
+            <td class="col-crew">${stackLines(r.masinis)}</td>
+            <td class="col-crew">${stackLines(r.asmas)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const klbRows = day.klb.map(k => `
+        <tr>
+          <td class="col-no">${escapeHtml(k.no)}</td>
+          <td class="col-kode">${escapeHtml(k.kode)}</td>
+          <td class="col-ka">${escapeHtml(k.ka)}</td>
+          <td class="col-lintas">${escapeHtml(k.lintas)}</td>
+          <td class="col-jam">${escapeHtml(k.mulai)}</td>
+          <td class="col-jam">${escapeHtml(k.habis)}</td>
+          <td class="col-crew">${escapeHtml(k.masinis)}</td>
+          <td class="col-crew">${escapeHtml(k.asmas)}</td>
+        </tr>
+      `).join("");
+
+      const diklatRows = day.diklatCuti.map(d => `
+        <tr>
+          <td class="col-no">${escapeHtml(d.no)}</td>
+          <td colspan="2" style="text-align:center;">${escapeHtml(d.diklat)}</td>
+          <td style="text-align:center;">${escapeHtml(d.cuti)}</td>
+          <td style="text-align:center;">${escapeHtml(d.csk)}</td>
+          <td style="text-align:center;">${escapeHtml(d.pembinaan)}</td>
+          <td colspan="2" style="text-align:center;">${escapeHtml(d.sertifikasi)}</td>
+        </tr>
+      `).join("");
+
+      return `
+        <section class="day-panel" data-day-idx="${dayIdx}">
+          <div class="panel-header">
+            <div class="logo-slot">
+              <img
+                src="../assets/images/logo/Danatara.png"
+                alt="Logo Danantara Indonesia"
+                onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'DANANTARA', style:'font-weight:800;font-size:10px;color:#1c2a5f'}))"
+              />
+            </div>
+            <div class="panel-title-block">
+              <div class="org">PT KERETA API INDONESIA ( PERSERO )</div>
+              <div class="org">DIVRE I SUMATERA UTARA</div>
+              <div class="org">UPT CREW KA KELAS C KISARAN</div>
+              <div class="doc-title">JADWAL DINASAN AWAK KA</div>
+              <div class="date-line">${escapeHtml(day.hariTanggal)}</div>
+            </div>
+            <div class="logo-slot right">
+              <img
+                src="../assets/images/logo/KAI.png"
+                alt="Logo KAI"
+                onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'KAI', style:'font-weight:900;font-size:14px;color:#1c2a5f'}))"
+              />
+            </div>
+          </div>
+
+          <table class="o241-table">
+            <thead>
+              <tr>
+                <th class="col-no">NO</th>
+                <th class="col-kode">KODE DINASAN</th>
+                <th class="col-ka">NOMOR KA</th>
+                <th class="col-lintas">LINTAS</th>
+                <th class="col-jam">MULAI DINAS</th>
+                <th class="col-jam">HABIS DINAS</th>
+                <th class="col-crew">MASINIS</th>
+                <th class="col-crew">ASISTEN MASINIS</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="section-bar"><td colspan="8">A. KA REGULER</td></tr>
+              ${regulerRows}
+              <tr class="section-bar"><td colspan="8">B. KERETA LUAR BIASA (KLB)</td></tr>
+              ${klbRows}
+              <tr class="section-bar"><td colspan="8">C. DIKLAP/DIKLAT/CUTI</td></tr>
+              <tr>
+                <th>NO</th>
+                <th colspan="2">DIKLAP/DIKLAT</th>
+                <th>CUTI</th>
+                <th>CSK</th>
+                <th>PEMBINAAN</th>
+                <th colspan="2">SERTIFIKASI</th>
+              </tr>
+              ${diklatRows}
+              <tr class="section-bar"><td colspan="8">D. CATATAN PENTING LAINNYA</td></tr>
+              <tr><td colspan="8" style="height:26px;"></td></tr>
+            </tbody>
+          </table>
+
+          <div class="sig-grid">
+            <div class="sig-cell">
+              <span>${escapeHtml(day.penyelia.pagi)}</span>
+              <span class="sig-line">Paraf / TTD</span>
+            </div>
+            <div class="sig-cell">
+              <span>${escapeHtml(day.penyelia.siang)}</span>
+              <span class="sig-line">Paraf / TTD</span>
+            </div>
+            <div class="sig-cell">
+              <span>${escapeHtml(day.penyelia.malam)}</span>
+              <span class="sig-line">Paraf / TTD</span>
+            </div>
+            <div class="sig-cell">
+              <span>${escapeHtml(day.penyelia.kupt)}</span>
+              <span class="sig-line">Paraf / TTD</span>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderBoard() {
+      document.getElementById("dualDayContainer").innerHTML = activeDays.map(renderDayPanel).join("");
+    }
+
+    async function loadMasterOrder() {
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=get_master`);
+        const json = await res.json();
+        if (json.status === "ok" && Array.isArray(json.data)) {
+          const orderMap = new Map();
+          json.data.forEach(item => {
+            const k = String(item.kode_dinasan || "").trim().toUpperCase();
+            if (k && !orderMap.has(k)) {
+              orderMap.set(k, orderMap.size);
+            }
+          });
+          masterKodeOrder = orderMap;
+        }
+      } catch (_) {
+        // Gunakan urutan fallback bila get_master belum tersedia
+      }
+    }
+
+    function syncDatePickerInput() {
+      const input = document.getElementById("pickerTanggal");
+      if (!input) return;
+      if (selectedStartDate) {
+        input.value = selectedStartDate;
+      } else {
+        const now = new Date();
+        input.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      }
+    }
+
+    async function onSelectedDateChange(val) {
+      selectedStartDate = normalizeIsoDate(val);
+      if (selectedStartDate) {
+        const [y, m, d] = selectedStartDate.split("-").map(Number);
+        const dt1 = new Date(y, m - 1, d);
+        const dt2 = new Date(y, m - 1, d + 1);
+        const d1 = normalizeIsoDate(dt1);
+        const d2 = normalizeIsoDate(dt2);
+
+        const hasLocal = cachedRecords.some(r => {
+          const t = normalizeIsoDate(r.tanggal);
+          return t === d1 || t === d2;
+        });
+
+        if (hasLocal) {
+          activeDays = buildDaysFromRecords(cachedRecords);
+          renderBoard();
+          setStatus(`Menampilkan ${d1} & ${d2}`, "ok");
+          return;
+        }
+      }
+      await loadJadwalFromApi();
+    }
+
+    async function resetToDefaultDates() {
+      selectedStartDate = "";
+      syncDatePickerInput();
+      await onSelectedDateChange("");
+    }
+
+    async function loadJadwalFromApi() {
+      syncDatePickerInput();
+      if (selectedStartDate) {
+        const [y, m, d] = selectedStartDate.split("-").map(Number);
+        activeDays = [createEmptyDay(new Date(y, m - 1, d)), createEmptyDay(new Date(y, m - 1, d + 1))];
+      }
+      renderBoard();
+      setStatus("Memuat data jadwal...");
+      try {
+        await loadMasterOrder();
+        const url = selectedStartDate
+          ? `${APPS_SCRIPT_URL}?tanggal=${encodeURIComponent(selectedStartDate)}`
+          : APPS_SCRIPT_URL;
+        const res = await fetch(url);
+        const json = await res.json();
+        if (json.status === "ok" && Array.isArray(json.data) && json.data.length > 0) {
+          cachedRecords = json.data;
+          activeDays = buildDaysFromRecords(cachedRecords);
+          renderBoard();
+          const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+          const hasMatch = !selectedStartDate || activeDays.some(day => day.reguler.length > 0);
+          setStatus(
+            hasMatch ? `Tersinkron (${jam})` : `Tidak ada jadwal untuk ${selectedStartDate}`,
+            hasMatch ? "ok" : ""
+          );
+        } else {
+          cachedRecords = [];
+          renderBoard();
+          setStatus(selectedStartDate ? `Tidak ada data pada ${selectedStartDate}` : "Belum ada data jadwal", "ok");
+        }
+      } catch (err) {
+        setStatus("Mode offline (" + err.message + ")", "err");
+      }
+    }
+
+    async function triggerSyncAndLoad() {
+      const btn = document.getElementById("btnSyncNow");
+      btn.disabled = true;
+      setStatus("Menyinkronkan pola dinasan...");
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=sync`);
+        const json = await res.json();
+        if (json.status === "ok") {
+          await loadJadwalFromApi();
+          setStatus(json.message || "Tersinkron", "ok");
+        } else {
+          throw new Error(json.message || "Gagal sinkronisasi");
+        }
+      } catch (err) {
+        setStatus("Error sinkron: " + err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", loadJadwalFromApi);
+  </script>
+</body>
+</html>
+Menganalisis
