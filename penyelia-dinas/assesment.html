@@ -244,21 +244,20 @@
       background: rgba(240, 100, 0, 0.25);
       border: 1px solid rgba(240, 100, 0, 0.45);
     }
-    /* Wrapper untuk menaruh Bouncing Dot di dalam input TomSelect saat loading */
+
     .select-loading-wrap {
       position: relative;
       width: 100%;
     }
     .select-loading-wrap .bouncing-dots {
       position: absolute;
-      right: 34px; /* tepat di sebelah kiri panah dropdown */
+      right: 34px;
       top: 50%;
       transform: translateY(-50%);
       color: #F06400;
       z-index: 5;
       pointer-events: none;
     }
-    /* Styling TomSelect saat disabled/loading agar tetap rapi seperti input sebelahnya */
     .ts-wrapper.disabled .ts-control {
       background-color: #f8fafc !important;
       color: #64748b !important;
@@ -279,7 +278,6 @@
       </div>
 
       <div class="topbar-right" style="display: flex; align-items: center; gap: 12px;">
-        <!-- KONTAINER PROFIL PENYELIA -->
         <div class="topbar-profile-container">
           <div class="topbar-profile-info">
             <span id="penyeliaNama" class="topbar-penyelia-nama">--</span>
@@ -289,7 +287,6 @@
           <img id="penyeliaFoto" src="https://via.placeholder.com/150" alt="Foto" class="topbar-penyelia-avatar">
         </div>
 
-        <!-- TOMBOL EDIT DATA (POSISI SESUAI TANDA) -->
         <a href="./edit.html" style="background: rgba(240, 100, 0, 0.25); color: #ff9d5c; border: 1px solid rgba(240, 100, 0, 0.5); padding: 7px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; text-decoration: none; display: flex; align-items: center; gap: 5px; transition: all 0.2s;" onmouseover="this.style.background='rgba(240,100,0,0.8)'; this.style.color='#fff';" onmouseout="this.style.background='rgba(240,100,0,0.25)'; this.style.color='#ff9d5c';" title="Buka Halaman Edit Data">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
@@ -298,14 +295,13 @@
           Edit Data
         </a>
 
-        <!-- TOMBOL KELUAR -->
         <button type="button" class="btn-topbar-logout" onclick="handleLogout()">Keluar</button>
       </div>
     </div>
   </header>
 
   <div class="app-layout-wrapper">
-  <aside class="app-sidebar collapsed no-print" id="app-sidebar" aria-label="Sidebar Navigasi">
+    <aside class="app-sidebar collapsed no-print" id="app-sidebar" aria-label="Sidebar Navigasi">
       <div>
         <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange, #F06400); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
         
@@ -325,7 +321,8 @@
             </svg>
             <span class="sidebar-text">Laporan Dinas</span>
           </a>
-        <a href="./cetak.html" class="sidebar-item" title="Cetak Laporan Dinas">
+
+          <a href="./cetak.html" class="sidebar-item" title="Cetak Laporan Dinas">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -334,15 +331,16 @@
             <span class="sidebar-text">Cetak Laporan Dinas</span>
           </a>
 
-          <a href="./edit-premi.html" class="sidebar-item " title="Report G43A">
+          <a href="./edit-premi.html" class="sidebar-item" title="Report G43A">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
-            <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
-            <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
+              <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+              <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+              <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
             </svg>
             <span class="sidebar-text">Report G43A</span>
           </a>
-        <a href="./premi.html" class="sidebar-item" title="Cetak Report G43A">
+
+          <a href="./premi.html" class="sidebar-item" title="Cetak Report G43A">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -350,22 +348,23 @@
             </svg>
             <span class="sidebar-text">Cetak Report G43A</span>
           </a>
+
           <a href="./pantauan.html" class="sidebar-item" title="Papan Pantauan">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <!-- Contoh path untuk ikon tautan/eksternal -->
               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
               <polyline points="15 3 21 3 21 9"></polyline>
               <line x1="10" y1="14" x2="21" y2="3"></line>
             </svg>
             <span class="sidebar-text">Papan Pantauan</span>
           </a>
-            <a href="./rekap-pegawai.html" class="sidebar-item" title="Rekapitulasi Pegawai">
+
+          <a href="./rekap-pegawai.html" class="sidebar-item" title="Rekapitulasi Pegawai">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-            <line x1="3" y1="9" x2="21" y2="9"></line>
-            <line x1="9" y1="21" x2="9" y2="9"></line>
-            <path d="M13 13h4"></path>
-            <path d="M13 17h4"></path>
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+              <path d="M13 13h4"></path>
+              <path d="M13 17h4"></path>
             </svg>
             <span class="sidebar-text">Rekapitulasi Pegawai</span>
           </a>
@@ -376,6 +375,7 @@
     <main class="app-main-content">
       <div class="dashboard-content form-page-container">
         <!-- TAB SWITCHER -->
+         
         <div class="form-tab-container">
           <button type="button" class="form-tab-btn" id="btnTabAwal" onclick="switchForm('awal')">Form Awal Dinas</button>
           <button type="button" class="form-tab-btn active" id="btnTabAkhir" onclick="switchForm('akhir')">Form Akhir Dinas</button>
@@ -387,6 +387,26 @@
           <div class="form-card">
             <form id="formAwalDinas">
               <h3 style="margin-top:0; margin-bottom:16px; font-size:1.1rem; color:var(--kai-blue);">Input Data Awal Dinas</h3>
+
+              <div class="form-grid-row">
+                <div class="form-grid-col">
+                  <label class="form-label">Tanggal Dinas</label>
+                  <input type="date" id="tanggalAwal" class="form-input" required>
+                </div>
+                <div class="form-grid-col">
+                  <label class="form-label">Jam Input (Opsional, WIB)</label>
+                <input
+                  type="text"
+                  id="jamAwal"
+                  class="form-input time-24h-input"
+                  inputmode="numeric"
+                  maxlength="5"
+                  placeholder="(00:00-23:59)"
+                  autocomplete="off"
+                >                
+              </div>
+              </div>
+
               <div class="form-grid-row">
                 <div class="form-grid-col">
                   <label class="form-label">No. KA</label>
@@ -451,6 +471,26 @@
           <div class="form-card">
             <form id="formAkhirDinas">
               <h3 style="margin-top:0; margin-bottom:16px; font-size:1.1rem; color:var(--kai-blue);">Input Data Akhir Dinas</h3>
+
+              <div class="form-grid-row">
+                <div class="form-grid-col">
+                  <label class="form-label">Tanggal Dinas</label>
+                  <input type="date" id="tanggalAkhir" class="form-input" required>
+                </div>
+                <div class="form-grid-col">
+                  <label class="form-label">Jam Input (Opsional, WIB)</label>
+                  <input
+                    type="text"
+                    id="jamAkhir"
+                    class="form-input time-24h-input"
+                    inputmode="numeric"
+                    maxlength="5"
+                    placeholder="(00:00-23:59)"
+                    autocomplete="off"
+                  >                
+                </div>
+              </div>
+
               <div class="form-grid-row">
                 <div class="form-grid-col">
                   <label class="form-label">No. KA</label>
@@ -465,11 +505,11 @@
               <div class="form-grid-row">
                 <div class="form-grid-col">
                   <label class="form-label">Jam Datang (WIB)</label>
-                  <input type="text" id="jamDatang" class="form-input" placeholder="2237" >
+                  <input type="text" id="jamDatang" class="form-input" placeholder="2237">
                 </div>
                 <div class="form-grid-col">
                   <label class="form-label">Lambat (Menit)</label>
-                  <input type="text" id="lambat" class="form-input" value="0" >
+                  <input type="text" id="lambat" class="form-input" value="0">
                 </div>
               </div>
 
@@ -508,7 +548,7 @@
               <div class="form-grid-row">
                 <div class="form-grid-col">
                   <label class="form-label">Kejadian Selama Perjalanan</label>
-                  <input type="text" id="kejadian" class="form-input" rows="2" placeholder="-">
+                  <input type="text" id="kejadian" class="form-input" placeholder="-">
                 </div>
                 <div class="form-grid-col">
                   <label class="form-label">Keterangan Tambahan</label>
@@ -526,6 +566,25 @@
           <div class="form-card">
             <form id="formLangsirSerep">
               <h3 style="margin-top:0; margin-bottom:16px; font-size:1.1rem; color:var(--kai-blue);">Input Data Langsir / Serep</h3>
+
+              <div class="form-grid-row">
+                <div class="form-grid-col">
+                  <label class="form-label">Tanggal Dinas</label>
+                  <input type="date" id="tanggalLangsir" class="form-input" required>
+                </div>
+                <div class="form-grid-col">
+                  <label class="form-label">Jam Input (Opsional, WIB)</label>
+                    <input
+                      type="text"
+                      id="jamLangsir"
+                      class="form-input time-24h-input"
+                      inputmode="numeric"
+                      maxlength="5"
+                      placeholder="(00:00-23:59)"
+                      autocomplete="off"
+                    >
+                </div>
+              </div>
 
               <div class="form-grid-row">
                 <div class="form-grid-col">
@@ -604,34 +663,56 @@
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
 
   <script>
-    function toggleCustomDinasanInput() {
-    const selectEl = document.getElementById("dinasanLangsir");
-    const customEl = document.getElementById("dinasanLangsirCustom");
-    if (!selectEl || !customEl) return;
+    function getTodayWibDateValue() {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Jakarta",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(new Date());
 
-    const isCustom = selectEl.value === "__CUSTOM__";
-    customEl.style.display = isCustom ? "block" : "none";
-    customEl.required = isCustom;
-
-    if (isCustom) {
-      customEl.focus();
-    } else {
-      customEl.value = "";
+      const y = parts.find(p => p.type === "year")?.value || "";
+      const m = parts.find(p => p.type === "month")?.value || "";
+      const d = parts.find(p => p.type === "day")?.value || "";
+      return y && m && d ? `${y}-${m}-${d}` : "";
     }
-  }
 
-  function getSelectedDinasanLangsir() {
-  const selectEl = document.getElementById("dinasanLangsir");
-  const customEl = document.getElementById("dinasanLangsirCustom");
-  if (!selectEl) return "";
+    function resetManualDateFields(dateId, timeId) {
+      const dateEl = document.getElementById(dateId);
+      const timeEl = document.getElementById(timeId);
+      if (dateEl) dateEl.value = getTodayWibDateValue();
+      if (timeEl) timeEl.value = "";
+    }
 
-  if (selectEl.value === "__CUSTOM__") {
-    const customVal = String(customEl ? customEl.value : "").trim().toUpperCase();
-    return customVal === "__CUSTOM__" ? "" : customVal;
-  }
+    function toggleCustomDinasanInput() {
+      const selectEl = document.getElementById("dinasanLangsir");
+      const customEl = document.getElementById("dinasanLangsirCustom");
+      if (!selectEl || !customEl) return;
 
-  return selectEl.value === "__CUSTOM__" ? "" : String(selectEl.value || "").trim();
-}
+      const isCustom = selectEl.value === "__CUSTOM__";
+      customEl.style.display = isCustom ? "block" : "none";
+      customEl.required = isCustom;
+
+      if (isCustom) {
+        customEl.focus();
+      } else {
+        customEl.value = "";
+      }
+    }
+
+    function getSelectedDinasanLangsir() {
+      const selectEl = document.getElementById("dinasanLangsir");
+      const customEl = document.getElementById("dinasanLangsirCustom");
+      if (!selectEl) return "";
+
+      if (selectEl.value === "__CUSTOM__") {
+        const customVal = String(customEl ? customEl.value : "").trim().toUpperCase();
+        return customVal === "__CUSTOM__" ? "" : customVal;
+      }
+
+      return selectEl.value === "__CUSTOM__" ? "" : String(selectEl.value || "").trim();
+    }
+
     const loggedInNama = localStorage.getItem("loggedInUserNama");
     const loggedInNipp = localStorage.getItem("loggedInUserNipp");
     const loggedInJabatan = localStorage.getItem("loggedInUserJabatan");
@@ -678,9 +759,15 @@
     }
 
     document.addEventListener("DOMContentLoaded", function() {
+      resetManualDateFields("tanggalAwal", "jamAwal");
+      resetManualDateFields("tanggalAkhir", "jamAkhir");
+      resetManualDateFields("tanggalLangsir", "jamLangsir");
+
       document.getElementById("penyeliaNama").textContent = loggedInNama || "--";
       document.getElementById("penyeliaNipp").textContent = "NIPP. " + (loggedInNipp || "--");
       document.getElementById("penyeliaJabatan").textContent = loggedInJabatan || "PENYELIA";
+
+      showNewFeatureNotice()
 
       const imgEl = document.getElementById("penyeliaFoto");
       if (imgEl && loggedInNipp) {
@@ -710,12 +797,10 @@
       const selectIds = ["masinis", "asistenMasinis", "masinisAwal", "asistenMasinisAwal", "masinisLangsir", "asistenMasinisLangsir"];
       tsInstances = {};
 
-      // 1. Langsung ubah semua <select> menjadi TomSelect (tampilan seragam sejak awal)
       selectIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
 
-        // Bungkus elemen agar Bouncing Dot muncul di dalam kotak input
         const wrapper = document.createElement("div");
         wrapper.className = "select-loading-wrap";
         el.parentNode.insertBefore(wrapper, el);
@@ -733,11 +818,10 @@
           },
           placeholder: "Memuat daftar awak KA..."
         });
-        ts.disable(); // Kunci sementara selama fetch berlangsung
+        ts.disable();
         tsInstances[id] = ts;
       });
 
-      // 2. Satu kali fetch saja (memperbaiki double fetch sebelumnya)
       try {
         const res = await fetch(API_URL + "?action=getFormDinasData");
         const data = await res.json();
@@ -746,7 +830,6 @@
           const crewOptions = (data.crew || []).map(item => ({ value: item, text: item }));
           crewKedudukanMap = data.crewDetails || {};
 
-          // Masukkan opsi ke semua instance TomSelect dan aktifkan kembali
           Object.entries(tsInstances).forEach(([id, ts]) => {
             ts.addOptions(crewOptions);
             ts.settings.placeholder = "Cari atau Ketik NAMA - NIPP...";
@@ -754,7 +837,6 @@
             ts.enable();
           });
 
-          // Pasang listener otomatis isi Kedudukan
           tsInstances.masinis?.on("change", v => {
             if (crewKedudukanMap[v]) document.getElementById("kedudukanMasinis").value = crewKedudukanMap[v];
           });
@@ -776,14 +858,12 @@
         }
       } catch (err) {
         console.error("Gagal memuat data awak KA:", err);
-        // Jika gagal fetch, tetap buka kunci agar user bisa ketik manual
         Object.values(tsInstances).forEach(ts => {
           ts.settings.placeholder = "Gagal memuat. Ketik manual NAMA - NIPP...";
           ts.inputState();
           ts.enable();
         });
       } finally {
-        // Hapus indikator Bouncing Dot setelah selesai
         document.querySelectorAll(".crew-loader").forEach(el => el.remove());
       }
     }
@@ -797,6 +877,8 @@
 
       const payload = {
         action: "submitFormAwalDinas",
+        tanggal: document.getElementById("tanggalAwal").value || getTodayWibDateValue(),
+        jamManual: normalize24HourInput(document.getElementById("jamAwal").value),
         noKa: document.getElementById("noKaAwal").value,
         noLokomotif: document.getElementById("noLokomotifAwal").value,
         masinis: document.getElementById("masinisAwal").value || "-",
@@ -814,8 +896,11 @@
         if (result.status === "success") {
           Swal.fire('Berhasil', 'Data Awal Dinas tersimpan.', 'success');
           document.getElementById("formAwalDinas").reset();
+          resetManualDateFields("tanggalAwal", "jamAwal");
           document.getElementById("kedudukanMasinisAwal").value = "";
           document.getElementById("kedudukanAsistenAwal").value = "";
+          tsInstances.masinisAwal?.clear(true);
+          tsInstances.asistenMasinisAwal?.clear(true);
         } else {
           Swal.fire('Gagal', result.message, 'error');
         }
@@ -836,6 +921,8 @@
 
       const payload = {
         action: "submitFormAkhirDinas",
+        tanggal: document.getElementById("tanggalAkhir").value || getTodayWibDateValue(),
+        jamManual: normalize24HourInput(document.getElementById("jamAkhir").value),
         noKa: document.getElementById("noKa").value,
         noLokomotif: document.getElementById("noLokomotif").value,
         jamDatang: document.getElementById("jamDatang").value,
@@ -855,8 +942,11 @@
         if (result.status === "success") {
           Swal.fire('Berhasil', 'Data Akhir Dinas tersimpan.', 'success');
           document.getElementById("formAkhirDinas").reset();
+          resetManualDateFields("tanggalAkhir", "jamAkhir");
           document.getElementById("kedudukanMasinis").value = "";
           document.getElementById("kedudukanAsisten").value = "";
+          tsInstances.masinis?.clear(true);
+          tsInstances.asistenMasinis?.clear(true);
         } else {
           Swal.fire('Gagal', result.message, 'error');
         }
@@ -868,8 +958,7 @@
       }
     });
 
-    // Submit Langsir / Serep (selalu membuat baris/entri baru, tidak menimpa data yang sudah ada)
-    // Submit Langsir / Serep (selalu membuat baris/entri baru, tidak menimpa data yang sudah ada)
+    // Submit Langsir / Serep
     document.getElementById("formLangsirSerep").addEventListener("submit", async function(e) {
       e.preventDefault();
       const btn = document.getElementById("btnSubmitLangsir");
@@ -896,6 +985,8 @@
       const payload = {
         action: "submitFormLangsirSerep",
         appendOnly: true,
+        tanggal: document.getElementById("tanggalLangsir").value || getTodayWibDateValue(),
+        jamManual: normalize24HourInput(document.getElementById("jamLangsir").value),
         noKa: dinasanVal,
         dinasan: dinasanVal,
         masinis: masinisVal,
@@ -914,6 +1005,7 @@
         if (result.status === "success" || result.result === "success") {
           Swal.fire('Berhasil', 'Data Tersimpan.', 'success');
           document.getElementById("formLangsirSerep").reset();
+          resetManualDateFields("tanggalLangsir", "jamLangsir");
           const customEl = document.getElementById("dinasanLangsirCustom");
           if (customEl) {
             customEl.value = "";
@@ -938,6 +1030,53 @@
     function toggleSidebar() { 
       document.getElementById('app-sidebar').classList.toggle('collapsed'); 
     }
+    function normalize24HourInput(rawVal) {
+  const str = String(rawVal || "").trim();
+  if (!str) return "";
+
+  const ampmMatch = str.match(/^(\d{1,2})[:.](\d{2})\s*(AM|PM)$/i);
+  if (ampmMatch) {
+    let hour = parseInt(ampmMatch[1], 10);
+    const minute = parseInt(ampmMatch[2], 10);
+    const period = ampmMatch[3].toUpperCase();
+    if (minute < 0 || minute > 59 || hour < 1 || hour > 12) return "";
+    if (period === "PM" && hour < 12) hour += 12;
+    if (period === "AM" && hour === 12) hour = 0;
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  }
+
+  const m24 = str.match(/^(\d{1,2})[:.](\d{2})$/);
+  if (m24) {
+    const hour = parseInt(m24[1], 10);
+    const minute = parseInt(m24[2], 10);
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return "";
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  }
+
+  return "";
+}
+function showNewFeatureNotice() {
+  const noticeKey = "notice_tanggal_jam_manual_v1";
+  if (localStorage.getItem(noticeKey)) return;
+
+  Swal.fire({
+    title: "Fitur Baru: Tanggal & Jam Manual",
+    html: `
+      <div style="text-align:left; font-size:0.88rem; line-height:1.55; color:#334155;">
+        <p style="margin-top:0;">Kini pada <b>Form Awal Dinas</b>, <b>Form Akhir Dinas</b>, dan <b>Langsir / Serep</b> tersedia:</p>
+        <ul style="padding-left:18px; margin:8px 0;">
+          <li><b>Tanggal Dinas:</b> Default hari ini (WIB) dan bisa diubah ke tanggal lain termasuk <b>bulan lalu</b>.</li>
+          <li><b>Jam Input (24 Jam, Opsional):</b> Isi format <code>00:00–23:59</code> bila perlu; jika dikosongkan otomatis memakai jam saat ini.</li>
+        </ul>
+      </div>
+    `,
+    icon: "info",
+    confirmButtonText: "Mengerti",
+    confirmButtonColor: "#1C2A5F"
+  }).then(() => {
+    localStorage.setItem(noticeKey, "1");
+  });
+}
   </script>
 </body>
-</html>
+</html>  
