@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pola Dinasan (MASTER_DINASAN) - UPT Crew KA Kisaran</title>
+  <style>
+    :root {
+      --navy: #1c2a5f;
+      --navy-hover: #152049;
+      --subhead-bg: #d9e1f2;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --page-bg: #e2e8f0;
+      --border: #94a3b8;
+      --grid-border: #1e293b;
+      --text: #0f172a;
+      --muted: #475569;
+      --libur-bg: #ea580c;
+      --libur-row-bg: #fff7ed;
+      --libur-text: #c2410c;
+      --success: #15803d;
+      --success-hover: #166534;
+      --danger: #b91c1c;
+      --warn-bg: #fef3c7;
+      --warn-border: #d97706;
+      --warn-text: #92400e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--page-bg);
+    }
+
+    .page-wrapper {
+      max-width: 1280px;
+      margin: 0 auto;
+      background: var(--surface);
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--subtle);
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--navy);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #e2e8f0;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    .status-badge.ok {
+      background: #dcfce7;
+      border-color: var(--success);
+      color: #166534;
+    }
+
+    .status-badge.dirty {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .status-badge.err {
+      background: #fee2e2;
+      border-color: var(--danger);
+      color: #991b1b;
+    }
+
+    .btn {
+      min-height: 36px;
+      border: 1px solid var(--navy);
+      background: #ffffff;
+      color: var(--navy);
+      padding: 0 13px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) { background: #eff6ff; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--navy-hover); }
+
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #ffffff;
+    }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+
+    .btn-sm {
+      min-height: 28px;
+      padding: 0 9px;
+      font-size: 11px;
+      border-radius: 5px;
+    }
+
+    .btn-libur-sm {
+      min-height: 28px;
+      padding: 0 9px;
+      font-size: 11px;
+      border-radius: 5px;
+      border: 1px solid var(--libur-bg);
+      background: var(--libur-row-bg);
+      color: var(--libur-text);
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-libur-sm:hover:not(:disabled) { background: #ffedd5; }
+    .btn-libur-sm:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-danger-sm {
+      min-height: 28px;
+      padding: 0 9px;
+      font-size: 11px;
+      border: 1px solid var(--danger);
+      background: #ffffff;
+      color: var(--danger);
+      border-radius: 5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-danger-sm:hover:not(:disabled) { background: #fef2f2; }
+    .btn-danger-sm:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .editor-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      border: 1px solid var(--grid-border);
+      border-radius: 6px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .card-header {
+      background: var(--subhead-bg);
+      border-bottom: 1px solid var(--grid-border);
+      padding: 10px 12px;
+      font-weight: 800;
+      font-size: 12px;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-body { padding: 14px; }
+
+    .form-group { margin-bottom: 12px; }
+
+    .form-group label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #1e293b;
+    }
+
+    .form-control {
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 10px;
+      border: 1px solid #64748b;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--text);
+      background: #ffffff;
+    }
+
+    .hint-text {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .leg-box {
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      background: var(--subtle);
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .leg-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .leg-badge {
+      font-weight: 800;
+      font-size: 11.5px;
+      color: var(--navy);
+    }
+
+    .leg-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .leg-fields label {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      margin-bottom: 3px;
+      color: #334155;
+    }
+
+    .leg-fields .form-control {
+      min-height: 32px;
+      font-size: 12px;
+      padding: 4px 8px;
+    }
+
+    .filter-bar { margin-bottom: 10px; }
+
+    .table-responsive {
+      overflow-x: auto;
+      border: 1px solid var(--grid-border);
+      border-radius: 4px;
+    }
+
+    table.master-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.master-table th,
+    table.master-table td {
+      border-bottom: 1px solid #cbd5e1;
+      border-right: 1px solid #cbd5e1;
+      padding: 7px 8px;
+      font-size: 12px;
+      vertical-align: middle;
+    }
+
+    table.master-table th:last-child,
+    table.master-table td:last-child { border-right: none; }
+
+    table.master-table thead th {
+      background: var(--subhead-bg);
+      border-bottom: 1.5px solid var(--grid-border);
+      font-weight: 800;
+      font-size: 11px;
+      text-align: center;
+      text-transform: uppercase;
+      position: sticky;
+      top: 0;
+    }
+
+    table.master-table tbody tr:hover { background: #f8fafc; }
+
+    table.master-table tbody tr.row-libur-slot td {
+      background: var(--libur-row-bg);
+      border-top: 1.5px solid var(--libur-bg);
+      border-bottom: 1.5px solid var(--libur-bg);
+      padding: 5px 8px;
+    }
+
+    .libur-banner {
+      display: inline-flex;
+      align-items: center;
+      background: var(--libur-bg);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 3px 12px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .kode-pill {
+      display: inline-block;
+      background: var(--navy);
+      color: #ffffff;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .action-group {
+      display: flex;
+      gap: 5px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrapper">
+    <div class="top-bar">
+      <div>
+        <div class="brand-title">PENGATURAN POLA DINASAN (MASTER_DINASAN)</div>
+        <div class="brand-sub">UPT Crew KA Kelas C Kisaran &bull; Edit bebas di halaman, lalu klik <strong>Simpan Semua Perubahan</strong> di atas untuk kirim ke spreadsheet</div>
+      </div>
+      <div class="toolbar-actions">
+        <span class="status-badge" id="statusBadge">Memuat pola...</span>
+        <button type="button" class="btn btn-success" id="btnSaveAll" onclick="saveAllChangesToSpreadsheet()">Simpan Semua Perubahan</button>
+        <button type="button" class="btn" id="btnReloadPola" onclick="loadPolaFromApi()">Muat Ulang</button>
+        <a href="./jadwal-dinas.html" class="btn btn-primary">Buka Jadwal Dinasan</a>
+      </div>
+    </div>
+
+    <div class="editor-grid">
+      <div class="card">
+        <div class="card-header">
+          <span id="formTitle">Tambah / Edit Kode Dinasan</span>
+          <button type="button" class="btn btn-sm" onclick="resetForm()">Reset</button>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label for="inputKodeDinasan">Kode Dinasan</label>
+            <input type="text" id="inputKodeDinasan" class="form-control" placeholder="Contoh: 1A, 6, 7, 8A" />
+            <div class="hint-text">Klik <strong>+ Libur</strong> pada baris pola di kanan untuk menyisipkan <strong>LIBUR</strong> di posisi tersebut. Semua perubahan baru masuk ke spreadsheet saat klik <strong>Simpan Semua Perubahan</strong> di atas.</div>
+          </div>
+
+          <div id="legsContainer"></div>
+
+          <button type="button" class="btn" style="width:100%;" onclick="addLegRow()">+ Tambah Leg KA</button>
+          <button type="button" class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="applyFormToDraftList()">Terapkan ke Daftar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span>Daftar Pola Dinasan Tersimpan</span>
+          <span id="totalKodeCount">0 kode</span>
+        </div>
+        <div class="card-body">
+          <div class="filter-bar">
+            <input
+              type="text"
+              id="searchKode"
+              class="form-control"
+              placeholder="Cari kode dinasan, nomor KA, LIBUR, atau lintas..."
+              oninput="renderMasterTable()"
+            />
+          </div>
+
+          <div class="table-responsive">
+            <table class="master-table">
+              <thead>
+                <tr>
+                  <th style="width:74px;">Kode</th>
+                  <th style="width:48px;">Leg</th>
+                  <th>Nomor KA</th>
+                  <th>Lintas</th>
+                  <th style="width:68px;">Mulai</th>
+                  <th style="width:68px;">Habis</th>
+                  <th style="width:186px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="masterTableBody">
+                <tr><td colspan="7" class="empty-state">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4GQW0v95OHPM5UZ7vL-zT6F6UnZzw3kSTQ7lmYrbDbo7_C3a-JwAMa3qQBHTu0DcV/exec";
+
+    let draftRows = [];
+    let hasUnsavedChanges = false;
+    let isSaving = false;
+
+    function setStatus(text, type = "") {
+      const el = document.getElementById("statusBadge");
+      el.textContent = text;
+      el.className = "status-badge" + (type ? " " + type : "");
+    }
+
+    function markDirty(msg = "Ada perubahan belum disimpan ke spreadsheet") {
+      hasUnsavedChanges = true;
+      setStatus(msg, "dirty");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatJamInput(val) {
+      const raw = String(val || "").trim();
+      if (!raw) return "";
+      const digits = raw.replace(/[^0-9]/g, "");
+      if (/^\d{3,4}$/.test(digits)) {
+        const pad = digits.padStart(4, "0");
+        return `${pad.slice(0, 2)}.${pad.slice(2, 4)}`;
+      }
+      return raw.replace(":", ".");
+    }
+
+    function isLiburRecord(item) {
+      return String(item?.nomor_ka || "").trim().toUpperCase() === "LIBUR" ||
+             String(item?.kode_dinasan || "").trim().toUpperCase().startsWith("LIBUR");
+    }
+
+    function createLegElement(leg = {}) {
+      const div = document.createElement("div");
+      div.className = "leg-box";
+      div.innerHTML = `
+        <div class="leg-box-header">
+          <span class="leg-badge">Leg</span>
+          <button type="button" class="btn-danger-sm" onclick="removeLegRow(this)">Hapus</button>
+        </div>
+        <div class="leg-fields">
+          <div>
+            <label>Nomor KA</label>
+            <input type="text" class="form-control leg-ka" value="${escapeHtml(leg.nomor_ka || "")}" placeholder="Contoh: U98/U99" />
+          </div>
+          <div>
+            <label>Lintas</label>
+            <input type="text" class="form-control leg-lintas" value="${escapeHtml(leg.lintas || "")}" placeholder="Contoh: KIS-TNB-KIS" />
+          </div>
+          <div>
+            <label>Mulai Dinas</label>
+            <input type="text" class="form-control leg-mulai" value="${escapeHtml(leg.mulai_dinas || "")}" placeholder="1708 atau 17.08" onblur="this.value = formatJamInput(this.value)" />
+          </div>
+          <div>
+            <label>Habis Dinas</label>
+            <input type="text" class="form-control leg-habis" value="${escapeHtml(leg.habis_dinas || "")}" placeholder="2035 atau 20.35" onblur="this.value = formatJamInput(this.value)" />
+          </div>
+        </div>
+      `;
+      return div;
+    }
+
+    function refreshLegLabels() {
+      const boxes = document.querySelectorAll("#legsContainer .leg-box");
+      boxes.forEach((box, idx) => {
+        const lbl = box.querySelector(".leg-badge");
+        if (lbl) lbl.textContent = `Leg ${idx + 1}`;
+        const delBtn = box.querySelector(".btn-danger-sm");
+        if (delBtn) delBtn.style.display = boxes.length > 1 ? "inline-block" : "none";
+      });
+    }
+
+    function addLegRow(leg = {}) {
+      document.getElementById("legsContainer").appendChild(createLegElement(leg));
+      refreshLegLabels();
+    }
+
+    function removeLegRow(btn) {
+      const boxes = document.querySelectorAll("#legsContainer .leg-box");
+      if (boxes.length <= 1) return;
+      btn.closest(".leg-box").remove();
+      refreshLegLabels();
+    }
+
+    function resetForm(legs = [{}]) {
+      document.getElementById("inputKodeDinasan").value = "";
+      document.getElementById("formTitle").textContent = "Tambah / Edit Kode Dinasan";
+      const container = document.getElementById("legsContainer");
+      container.innerHTML = "";
+      (Array.isArray(legs) && legs.length > 0 ? legs : [{}]).forEach(item => addLegRow(item));
+    }
+
+    function editKode(kode) {
+      const matches = draftRows
+        .filter(item => !isLiburRecord(item) && String(item.kode_dinasan).trim().toUpperCase() === String(kode).trim().toUpperCase())
+        .sort((a, b) => (Number(a.urutan_leg) || 1) - (Number(b.urutan_leg) || 1));
+
+      if (matches.length === 0) return;
+
+      document.getElementById("inputKodeDinasan").value = matches[0].kode_dinasan;
+      document.getElementById("formTitle").textContent = `Edit Pola: ${matches[0].kode_dinasan}`;
+      const container = document.getElementById("legsContainer");
+      container.innerHTML = "";
+      matches.forEach(m => addLegRow(m));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function applyFormToDraftList() {
+      if (isSaving) return;
+      const kodeDinasan = String(document.getElementById("inputKodeDinasan").value || "").trim().toUpperCase();
+      if (!kodeDinasan) {
+        alert("Kode Dinasan wajib diisi.");
+        return;
+      }
+
+      const boxes = Array.from(document.querySelectorAll("#legsContainer .leg-box"));
+      const legs = boxes.map((box, idx) => ({
+        kode_dinasan: kodeDinasan,
+        urutan_leg: idx + 1,
+        nomor_ka: String(box.querySelector(".leg-ka").value || "").trim().toUpperCase(),
+        lintas: String(box.querySelector(".leg-lintas").value || "").trim().toUpperCase(),
+        mulai_dinas: formatJamInput(box.querySelector(".leg-mulai").value),
+        habis_dinas: formatJamInput(box.querySelector(".leg-habis").value)
+      })).filter(l => l.nomor_ka || l.lintas || l.mulai_dinas || l.habis_dinas);
+
+      if (legs.length === 0) {
+        alert("Isi minimal 1 leg perjalanan KA.");
+        return;
+      }
+
+      const firstIdx = draftRows.findIndex(
+        r => !isLiburRecord(r) && String(r.kode_dinasan || "").trim().toUpperCase() === kodeDinasan
+      );
+      draftRows = draftRows.filter(
+        r => isLiburRecord(r) || String(r.kode_dinasan || "").trim().toUpperCase() !== kodeDinasan
+      );
+
+      if (firstIdx >= 0) {
+        draftRows.splice(Math.min(firstIdx, draftRows.length), 0, ...legs);
+      } else {
+        draftRows.push(...legs);
+      }
+
+      resetForm();
+      renderMasterTable();
+      markDirty(`Kode ${kodeDinasan} diperbarui di daftar (klik Simpan Semua Perubahan)`);
+    }
+
+    function insertLiburAtIndex(idx) {
+      if (isSaving) return;
+      const liburKode = `LIBUR_${Date.now().toString(36).toUpperCase()}`;
+      const insertPos = Math.min(Math.max(0, Number(idx) + 1), draftRows.length);
+      draftRows.splice(insertPos, 0, {
+        kode_dinasan: liburKode,
+        urutan_leg: 1,
+        nomor_ka: "LIBUR",
+        lintas: "",
+        mulai_dinas: "",
+        habis_dinas: ""
+      });
+      renderMasterTable();
+      markDirty("LIBUR disisipkan di daftar (klik Simpan Semua Perubahan)");
+    }
+
+    function deleteRowAtIndex(idx) {
+      if (isSaving) return;
+      const target = draftRows[idx];
+      if (!target) return;
+
+      if (isLiburRecord(target)) {
+        draftRows.splice(idx, 1);
+        renderMasterTable();
+        markDirty("LIBUR dihapus dari daftar (klik Simpan Semua Perubahan)");
+        return;
+      }
+
+      const kode = String(target.kode_dinasan || "").trim().toUpperCase();
+      draftRows = draftRows.filter(
+        r => isLiburRecord(r) || String(r.kode_dinasan || "").trim().toUpperCase() !== kode
+      );
+      renderMasterTable();
+      markDirty(`Kode ${kode} dihapus dari daftar (klik Simpan Semua Perubahan)`);
+    }
+
+    function renderMasterTable() {
+      const q = String(document.getElementById("searchKode").value || "").trim().toLowerCase();
+      const tbody = document.getElementById("masterTableBody");
+
+      const indexed = draftRows.map((item, idx) => ({ item, idx }));
+      const filtered = indexed.filter(({ item }) => {
+        if (!q) return true;
+        return (
+          String(item.kode_dinasan || "").toLowerCase().includes(q) ||
+          String(item.nomor_ka || "").toLowerCase().includes(q) ||
+          String(item.lintas || "").toLowerCase().includes(q)
+        );
+      });
+
+      const baseItems = draftRows.filter(i => !isLiburRecord(i));
+      const uniqueKodes = new Set(baseItems.map(i => String(i.kode_dinasan || "").trim().toUpperCase()).filter(Boolean));
+      document.getElementById("totalKodeCount").textContent = `${uniqueKodes.size} kode (${baseItems.length} leg)`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">Belum ada data pola dinasan tersimpan.</td></tr>`;
+        return;
+      }
+
+      const dis = isSaving ? "disabled" : "";
+
+      tbody.innerHTML = filtered.map(({ item, idx }) => {
+        if (isLiburRecord(item)) {
+          return `
+            <tr class="row-libur-slot">
+              <td colspan="6" style="text-align:center;">
+                <span class="libur-banner">LIBUR</span>
+              </td>
+              <td style="text-align:center;">
+                <button type="button" class="btn-danger-sm" ${dis} onclick="deleteRowAtIndex(${idx})">Hapus Libur</button>
+              </td>
+            </tr>
+          `;
+        }
+
+        const kodeEsc = escapeHtml(item.kode_dinasan);
+        const legNum = Number(item.urutan_leg) || 1;
+        return `
+          <tr>
+            <td style="text-align:center;"><span class="kode-pill">${kodeEsc}</span></td>
+            <td style="text-align:center;font-weight:700;">${legNum}</td>
+            <td style="text-align:center;font-weight:700;">${escapeHtml(item.nomor_ka)}</td>
+            <td style="text-align:center;">${escapeHtml(item.lintas)}</td>
+            <td style="text-align:center;">${escapeHtml(item.mulai_dinas)}</td>
+            <td style="text-align:center;">${escapeHtml(item.habis_dinas)}</td>
+            <td style="text-align:center;">
+              <div class="action-group">
+                <button type="button" class="btn-libur-sm" ${dis} onclick="insertLiburAtIndex(${idx})">+ Libur</button>
+                <button type="button" class="btn btn-sm" ${dis} onclick="editKode('${kodeEsc}')">Edit</button>
+                <button type="button" class="btn-danger-sm" ${dis} onclick="deleteRowAtIndex(${idx})">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function loadPolaFromApi() {
+      if (hasUnsavedChanges && !confirm("Ada perubahan yang belum disimpan ke spreadsheet. Muat ulang dan abaikan perubahan lokal?")) {
+        return;
+      }
+
+      setStatus("Memuat MASTER_DINASAN...");
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=get_master`);
+        const json = await res.json();
+        if (json.status === "ok" && Array.isArray(json.data)) {
+          draftRows = json.data;
+          hasUnsavedChanges = false;
+          renderMasterTable();
+          setStatus(`Tersimpan ${draftRows.filter(i => !isLiburRecord(i)).length} baris pola`, "ok");
+        } else {
+          throw new Error(json.message || "Gagal memuat pola");
+        }
+      } catch (err) {
+        setStatus("Gagal memuat: " + err.message, "err");
+      }
+    }
+
+    async function saveAllChangesToSpreadsheet() {
+      if (isSaving) return;
+
+      const pendingKode = String(document.getElementById("inputKodeDinasan").value || "").trim().toUpperCase();
+      if (pendingKode) {
+        const boxes = Array.from(document.querySelectorAll("#legsContainer .leg-box"));
+        const pendingLegs = boxes.map((box, idx) => ({
+          kode_dinasan: pendingKode,
+          urutan_leg: idx + 1,
+          nomor_ka: String(box.querySelector(".leg-ka").value || "").trim().toUpperCase(),
+          lintas: String(box.querySelector(".leg-lintas").value || "").trim().toUpperCase(),
+          mulai_dinas: formatJamInput(box.querySelector(".leg-mulai").value),
+          habis_dinas: formatJamInput(box.querySelector(".leg-habis").value)
+        })).filter(l => l.nomor_ka || l.lintas || l.mulai_dinas || l.habis_dinas);
+
+        if (pendingLegs.length > 0) {
+          const firstIdx = draftRows.findIndex(
+            r => !isLiburRecord(r) && String(r.kode_dinasan || "").trim().toUpperCase() === pendingKode
+          );
+          draftRows = draftRows.filter(
+            r => isLiburRecord(r) || String(r.kode_dinasan || "").trim().toUpperCase() !== pendingKode
+          );
+          if (firstIdx >= 0) {
+            draftRows.splice(Math.min(firstIdx, draftRows.length), 0, ...pendingLegs);
+          } else {
+            draftRows.push(...pendingLegs);
+          }
+        }
+      }
+
+      const btn = document.getElementById("btnSaveAll");
+      isSaving = true;
+      btn.disabled = true;
+      renderMasterTable();
+      setStatus("Menyimpan semua perubahan ke MASTER_DINASAN...");
+
+      try {
+        const groups = [];
+        const seenCodes = new Set();
+
+        for (let i = 0; i < draftRows.length; i++) {
+          const row = draftRows[i];
+          if (isLiburRecord(row)) {
+            groups.push({
+              kode_dinasan: String(row.kode_dinasan || `LIBUR_${i + 1}`).trim().toUpperCase(),
+              legs: [{
+                urutan_leg: 1,
+                nomor_ka: "LIBUR",
+                lintas: "",
+                mulai_dinas: "",
+                habis_dinas: ""
+              }]
+            });
+            continue;
+          }
+
+          const kode = String(row.kode_dinasan || "").trim().toUpperCase();
+          if (!kode || seenCodes.has(kode)) continue;
+          seenCodes.add(kode);
+
+          const legs = draftRows
+            .filter(r => !isLiburRecord(r) && String(r.kode_dinasan || "").trim().toUpperCase() === kode)
+            .map((r, idx) => ({
+              urutan_leg: Number(r.urutan_leg) || (idx + 1),
+              nomor_ka: String(r.nomor_ka || "").trim().toUpperCase(),
+              lintas: String(r.lintas || "").trim().toUpperCase(),
+              mulai_dinas: formatJamInput(r.mulai_dinas),
+              habis_dinas: formatJamInput(r.habis_dinas)
+            }));
+
+          groups.push({ kode_dinasan: kode, legs });
+        }
+
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "save_master_batch",
+            groups
+          })
+        });
+        const json = await res.json();
+        if (json.status !== "ok") {
+          throw new Error(json.message || "Gagal menyimpan perubahan");
+        }
+
+        hasUnsavedChanges = false;
+        resetForm();
+        await loadPolaFromApi();
+        setStatus("Semua perubahan tersimpan ke spreadsheet", "ok");
+      } catch (err) {
+        setStatus("Gagal simpan: " + err.message, "err");
+      } finally {
+        isSaving = false;
+        btn.disabled = false;
+        renderMasterTable();
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      resetForm();
+      loadPolaFromApi();
+    });
+  </script>
+</body>
+</html>
