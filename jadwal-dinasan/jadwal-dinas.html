@@ -1,150 +1,443 @@
-
-
-
-Ikon HTML
-jadwal-dinas
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jadwal Dinasan Awak KA - UPT Crew KA Kisaran</title>
+  <title>O.241 Jadwal Dinasan Awak KA — UPT Crew KA Kelas C Kisaran</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --navy: #1c2a5f;
-      --subhead-bg: #d9e1f2;
-      --section-bg: #cfd8ec;
-      --grid-border: #111827;
-      --libur-bg: #e85d2a;
-      --libur-text: #ffffff;
+      --kai-navy: #1c2a5f;
+      --kai-navy-dark: #131d42;
+      --kai-navy-light: #eef2ff;
+      --kai-orange: #e85d2a;
+      --kai-orange-dark: #c94a1b;
+
+      --bg-canvas: #eef2f6;
       --surface: #ffffff;
-      --page-bg: #e2e8f0;
+      --surface-subtle: #f8fafc;
+      --border-ui: #cbd5e1;
+      --border-ui-strong: #94a3b8;
+
+      --grid-border: #1e293b;
+      --subhead-bg: #dbe4f3;
+      --section-bg: #cdd8ec;
+      --row-zebra: #f8fafc;
+      --row-hover: #f1f5f9;
+
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+
+      --status-ok-bg: #dcfce7;
+      --status-ok-border: #16a34a;
+      --status-ok-text: #14532d;
+
+      --status-err-bg: #fee2e2;
+      --status-err-border: #dc2626;
+      --status-err-text: #7f1d1d;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 14px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --shadow-sheet: 0 10px 28px -6px rgba(15, 23, 42, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
-      padding: 14px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-      font-size: 11px;
-      color: #0f172a;
-      background: var(--page-bg);
+      padding: 16px;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--text-primary);
+      background: var(--bg-canvas);
+      -webkit-font-smoothing: antialiased;
     }
 
-    .board-wrapper {
-      max-width: 1620px;
+    .app-shell {
+      max-width: 1680px;
       margin: 0 auto;
-      background: var(--surface);
-      padding: 12px;
-      border: 1px solid #94a3b8;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
 
-    .board-toolbar {
+    /* ================= TOP COMMAND BAR ================= */
+    .command-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-ui);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      box-shadow: var(--shadow-md);
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
       gap: 10px;
-      margin-bottom: 10px;
-      padding: 8px 10px;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
       flex-wrap: wrap;
     }
 
-    .board-toolbar-title {
-      font-weight: 700;
-      font-size: 11px;
-      color: var(--navy);
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--kai-navy);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--kai-navy);
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-subtitle {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      border: 1px solid var(--border-ui);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .sync-pill.loading .sync-dot {
+      background: #2563eb;
+      animation: pulseDot 1s infinite ease-in-out;
+    }
+
+    .sync-pill.ok {
+      background: var(--status-ok-bg);
+      border-color: var(--status-ok-border);
+      color: var(--status-ok-text);
+    }
+
+    .sync-pill.ok .sync-dot {
+      background: #16a34a;
+    }
+
+    .sync-pill.err {
+      background: var(--status-err-bg);
+      border-color: var(--status-err-border);
+      color: var(--status-err-text);
+    }
+
+    .sync-pill.err .sync-dot {
+      background: #dc2626;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .controls-cluster {
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .sync-badge {
-      font-size: 9.5px;
-      font-weight: 700;
-      padding: 2px 6px;
-      border: 1px solid #94a3b8;
+    .date-nav-group {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-ui);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .btn-icon-nav {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .btn-icon-nav:hover {
       background: #e2e8f0;
-      color: #334155;
+      color: var(--kai-navy);
     }
 
-    .sync-badge.ok {
-      background: #dcfce7;
-      border-color: #15803d;
-      color: #166534;
+    .btn-icon-nav:focus-visible,
+    .btn:focus-visible,
+    .date-input:focus-visible {
+      outline: 2px solid var(--kai-navy);
+      outline-offset: 1px;
     }
 
-    .sync-badge.err {
-      background: #fee2e2;
-      border-color: #b91c1c;
-      color: #991b1b;
-    }
-
-    .toolbar-actions {
-      display: flex;
-      gap: 8px;
+    .date-input-wrap {
+      display: inline-flex;
       align-items: center;
-      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
     }
 
-    .btn-mode {
-      border: 1px solid var(--navy);
+    .date-input {
+      border: 1px solid var(--border-ui);
       background: #ffffff;
-      color: var(--navy);
-      padding: 5px 11px;
-      font-size: 10px;
-      font-weight: 700;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-primary);
+      height: 30px;
+      cursor: pointer;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 22px;
+      background: var(--border-ui);
+      margin: 0 2px;
+    }
+
+    .btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
-    }
-
-    .btn-mode:hover { background: #eff6ff; }
-    .btn-mode:disabled { opacity: 0.6; cursor: not-allowed; }
-    .btn-mode.active { background: var(--navy); color: #ffffff; }
-
-    .date-picker-group {
-      display: inline-flex;
-      align-items: center;
+      justify-content: center;
       gap: 6px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      padding: 3px 7px;
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--navy);
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      user-select: none;
     }
 
-    .date-picker-group input[type="date"] {
-      border: 1px solid #94a3b8;
-      padding: 2px 5px;
-      font-size: 10px;
-      font-family: inherit;
-      color: #0f172a;
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
       background: #ffffff;
+      border-color: var(--border-ui);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: var(--border-ui-strong);
+      color: var(--kai-navy);
+    }
+
+    .btn-outline-navy {
+      background: var(--kai-navy-light);
+      border-color: #c7d2fe;
+      color: var(--kai-navy);
+    }
+
+    .btn-outline-navy:hover:not(:disabled) {
+      background: #e0e7ff;
+      border-color: #a5b4fc;
+    }
+
+    .btn-primary {
+      background: var(--kai-navy);
+      border-color: var(--kai-navy);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--kai-navy-dark);
+      border-color: var(--kai-navy-dark);
+    }
+
+    .spin-icon {
+      animation: spin360 0.85s linear infinite;
+    }
+
+    @keyframes spin360 {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ================= SIDE-BY-SIDE DUAL DAY WORKSPACE ================= */
+    .board-scroll-stage {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 10px;
     }
 
     .dual-day-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(680px, 1fr));
-      gap: 18px;
-      overflow-x: auto;
+      grid-template-columns: repeat(2, minmax(630px, 1fr));
+      gap: 16px;
+      min-width: 1276px;
+      align-items: start;
     }
 
+    .day-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    /* Mini Summary Bar per Hari */
+    .day-meta-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-ui);
+      border-radius: var(--radius-md);
+      padding: 7px 12px;
+      box-shadow: var(--shadow-sm);
+      flex-wrap: wrap;
+    }
+
+    .day-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--kai-navy);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .day-tag-badge {
+      background: var(--kai-navy);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+
+    .day-stats-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-ui);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-chip strong {
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .stat-chip.libur {
+      background: #fff7ed;
+      border-color: #fdba74;
+      color: #9a3412;
+    }
+
+    .stat-chip.libur strong {
+      color: #c2410c;
+    }
+
+    .stat-chip.cuti {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .stat-chip.cuti strong {
+      color: #b91c1c;
+    }
+
+    /* ================= FORM O.241 DOCUMENT SHEET ================= */
     .day-panel {
       background: var(--surface);
       border: 1.5px solid var(--grid-border);
+      border-radius: 4px;
+      box-shadow: var(--shadow-sheet);
+      overflow: hidden;
     }
 
     .panel-header {
       display: grid;
-      grid-template-columns: 118px 1fr 92px;
+      grid-template-columns: 110px 1fr 86px;
       align-items: center;
-      padding: 6px 10px;
+      padding: 8px 12px;
       border-bottom: 1.5px solid var(--grid-border);
       background: #ffffff;
       gap: 8px;
@@ -157,7 +450,9 @@ jadwal-dinas
       height: 36px;
     }
 
-    .logo-slot.right { justify-content: flex-end; }
+    .logo-slot.right {
+      justify-content: flex-end;
+    }
 
     .logo-slot img {
       max-height: 34px;
@@ -169,26 +464,35 @@ jadwal-dinas
 
     .panel-title-block {
       text-align: center;
-      line-height: 1.28;
+      line-height: 1.3;
     }
 
     .panel-title-block .org {
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 700;
+      color: var(--text-primary);
       text-transform: uppercase;
+      letter-spacing: 0.02em;
     }
 
     .panel-title-block .doc-title {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 800;
+      color: var(--kai-navy);
       text-transform: uppercase;
+      margin-top: 1px;
     }
 
     .panel-title-block .date-line {
+      display: inline-block;
       font-size: 10.5px;
       font-weight: 800;
+      color: var(--text-primary);
       text-transform: uppercase;
-      margin-top: 2px;
+      margin-top: 3px;
+      padding: 2px 8px;
+      background: #f1f5f9;
+      border-radius: 3px;
     }
 
     table.o241-table {
@@ -201,109 +505,423 @@ jadwal-dinas
     table.o241-table th,
     table.o241-table td {
       border: 1px solid var(--grid-border);
-      padding: 2px 4px;
-      font-size: 9.5px;
-      line-height: 1.25;
+      padding: 4px 5px;
+      font-size: 10px;
+      line-height: 1.32;
       vertical-align: middle;
       word-wrap: break-word;
     }
 
     table.o241-table thead th {
       background: var(--subhead-bg);
+      color: var(--text-primary);
       font-weight: 800;
       text-align: center;
       text-transform: uppercase;
-      padding: 4px 3px;
+      padding: 5px 4px;
+      font-size: 9.5px;
+      letter-spacing: 0.015em;
+    }
+
+    table.o241-table tbody tr.data-row:nth-child(even) {
+      background-color: var(--row-zebra);
+    }
+
+    table.o241-table tbody tr.data-row:hover {
+      background-color: var(--row-hover);
     }
 
     .section-bar td {
       background: var(--section-bg);
+      color: var(--text-primary);
       font-weight: 800;
       text-align: left;
       text-transform: uppercase;
-      padding: 3px 6px;
-      font-size: 9.5px;
+      padding: 4.5px 7px;
+      font-size: 10px;
+      letter-spacing: 0.02em;
     }
 
-    .col-no { width: 34px; text-align: center; }
-    .col-kode { width: 52px; text-align: center; font-weight: 700; }
-    .col-ka { width: 82px; text-align: center; }
-    .col-lintas { width: 78px; text-align: center; }
-    .col-jam { width: 48px; text-align: center; }
-    .col-crew { width: auto; text-align: center; }
+    .sub-col-header th {
+      background: #e6ecf7;
+      font-weight: 800;
+      text-align: center;
+      text-transform: uppercase;
+      padding: 5px 4px;
+      font-size: 9px;
+      letter-spacing: 0.01em;
+    }
+
+    /* Proporsi kolom tabel utama O.241: scannable & nyaman dibaca */
+    .col-no {
+      width: 32px;
+      text-align: center;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .col-kode {
+      width: 52px;
+      text-align: center;
+      font-weight: 800;
+      color: var(--kai-navy);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+    }
+
+    .col-ka {
+      width: 78px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .col-lintas {
+      width: 74px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .col-jam {
+      width: 48px;
+      text-align: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 9.5px;
+      font-weight: 600;
+    }
+
+    .col-crew {
+      width: 126px;
+      text-align: center;
+    }
+
+    /* Tabel khusus Bagian C: 5 kolom sama lebar (20% per kolom) */
+    table.section-c-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.section-c-table th,
+    table.section-c-table td {
+      width: 20%;
+      border: 1px solid var(--grid-border);
+      padding: 4px 5px;
+      font-size: 9.5px;
+      line-height: 1.3;
+      vertical-align: middle;
+      text-align: center;
+      word-wrap: break-word;
+    }
 
     .row-libur td {
-      background-color: var(--libur-bg) !important;
-      color: var(--libur-text) !important;
+      background-color: var(--kai-orange) !important;
+      color: #ffffff !important;
       font-weight: 800;
       text-align: center;
       letter-spacing: 0.4px;
     }
 
+    .row-libur .col-no {
+      color: #ffffff !important;
+    }
+
+    .row-libur .crew-nipp {
+      color: rgba(255, 255, 255, 0.94);
+    }
+
     .sub-lines {
       display: flex;
       flex-direction: column;
-      gap: 1px;
     }
 
-    .sub-lines span { display: block; }
+    .sub-lines > span {
+      display: block;
+      padding: 1.5px 0;
+    }
 
+    .sub-lines.multi-leg > span + span {
+      border-top: 1px dashed rgba(100, 116, 139, 0.35);
+    }
+
+    .crew-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.24;
+      padding: 1px 0;
+    }
+
+    .crew-name {
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: -0.005em;
+    }
+
+    .crew-nipp {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .cuti-item-box {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 4px;
+      padding: 2.5px 6px;
+      line-height: 1.25;
+      max-width: 100%;
+    }
+
+    .cuti-item-main {
+      font-weight: 700;
+      font-size: 9.5px;
+      color: #991b1b;
+    }
+
+    .cuti-item-code {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 8.8px;
+      font-weight: 700;
+      color: #b91c1c;
+    }
+
+    .empty-row-msg {
+      text-align: center;
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 12px 8px !important;
+      font-size: 10px;
+      background: #fafafa;
+    }
+
+    .catatan-box {
+      height: 28px;
+      background: #ffffff;
+    }
+
+    /* ================= SIGNATURE FOOTER ================= */
     .sig-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      border-top: 1px solid var(--grid-border);
-      min-height: 76px;
+      border-top: 1.5px solid var(--grid-border);
+      min-height: 98px;
+      background: #ffffff;
     }
 
     .sig-cell {
       border-right: 1px solid var(--grid-border);
-      padding: 4px 6px;
+      padding: 6px 6px 5px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      align-items: center;
       text-align: center;
-      font-size: 9px;
-      font-weight: 700;
+      font-size: 9.5px;
     }
 
-    .sig-cell:last-child { border-right: none; }
+    .sig-cell:last-child {
+      border-right: none;
+    }
 
-    .sig-line {
-      border-top: 1px solid #334155;
-      padding-top: 2px;
+    .sig-role {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      letter-spacing: 0.01em;
+    }
+
+    .sig-img-box {
+      height: 42px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px 0;
+    }
+
+    .sig-img-box img {
+      max-height: 40px;
+      max-width: 92px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .sig-name-block {
+      width: 100%;
+      border-top: 1px solid #475569;
+      padding-top: 3px;
+      line-height: 1.24;
+    }
+
+    .sig-person {
+      display: block;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .sig-nipp {
+      display: block;
       font-size: 8.5px;
+      font-weight: 600;
+      font-family: "JetBrains Mono", monospace;
+      color: var(--text-secondary);
+    }
+
+    /* ================= PRINT STYLES ================= */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .command-bar,
+      .day-meta-strip {
+        display: none !important;
+      }
+      .app-shell {
+        max-width: 100%;
+        gap: 0;
+      }
+      .board-scroll-stage {
+        overflow: visible;
+      }
+      .dual-day-grid {
+        grid-template-columns: repeat(2, 1fr);
+        min-width: 0;
+        gap: 10px;
+      }
+      .day-panel {
+        box-shadow: none;
+        border-radius: 0;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="board-wrapper" id="boardWrapper">
-    <div class="board-toolbar">
-      <div class="board-toolbar-title">
-        <span>O.241 DASHBOARD &bull; HARI INI &amp; ESOK HARI</span>
-        <span class="sync-badge" id="syncStatus">Menunggu sinkronisasi...</span>
-      </div>
-      <div class="toolbar-actions">
-        <div class="date-picker-group">
-          <label for="pickerTanggal">Tanggal:</label>
-          <input type="date" id="pickerTanggal" onchange="onSelectedDateChange(this.value)" />
-          <button type="button" class="btn-mode" onclick="resetToDefaultDates()">Hari Ini &amp; Esok</button>
+  <div class="app-shell">
+    <!-- TOP COMMAND BAR -->
+    <header class="command-bar">
+      <div class="brand-cluster">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="16" rx="2" />
+            <path d="M4 11h16" />
+            <path d="M12 3v8" />
+            <path d="m8 19-2 3" />
+            <path d="m18 22-2-3" />
+            <path d="M8 15h.01" />
+            <path d="M16 15h.01" />
+          </svg>
         </div>
-        <a href="pola-dinasan.html" class="btn-mode">Atur Pola Dinasan</a>
-        <button type="button" class="btn-mode" id="btnSyncNow" onclick="triggerSyncAndLoad()">Sinkron Sumber</button>
-        <button type="button" class="btn-mode active" onclick="loadJadwalFromApi()">Muat Ulang</button>
+        <div class="brand-text">
+          <div class="brand-title">
+            <span>O.241 JADWAL DINASAN AWAK KA</span>
+          </div>
+          <div class="brand-subtitle">UPT Crew KA Kelas C Kisaran &bull; Divre I Sumatera Utara</div>
+        </div>
+        <span class="sync-pill" id="syncStatus" role="status" aria-live="polite">
+          <span class="sync-dot"></span>
+          <span id="syncStatusText">Menunggu sinkronisasi...</span>
+        </span>
       </div>
-    </div>
 
-    <div class="dual-day-grid" id="dualDayContainer"></div>
+      <div class="controls-cluster">
+        <div class="date-nav-group" role="group" aria-label="Navigasi Tanggal">
+          <button type="button" class="btn-icon-nav" title="Mundur 1 Hari" aria-label="Mundur 1 Hari" onclick="shiftSelectedDate(-1)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <label class="date-input-wrap" for="pickerTanggal">
+            <span>Mulai:</span>
+            <input type="date" id="pickerTanggal" class="date-input" onchange="onSelectedDateChange(this.value)" />
+          </label>
+          <button type="button" class="btn-icon-nav" title="Maju 1 Hari" aria-label="Maju 1 Hari" onclick="shiftSelectedDate(1)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+
+        <button type="button" class="btn btn-secondary" onclick="resetToDefaultDates()">
+          Hari Ini &amp; Esok
+        </button>
+
+        <div class="divider-v" aria-hidden="true"></div>
+
+        <a href="pola-dinasan.html" class="btn btn-secondary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" />
+            <line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" />
+            <line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" />
+            <line x1="17" y1="16" x2="23" y2="16" />
+          </svg>
+          <span>Atur Pola Dinasan</span>
+        </a>
+
+        <button type="button" class="btn btn-secondary" onclick="window.print()" title="Cetak Formulir O.241">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+          </svg>
+          <span>Cetak</span>
+        </button>
+
+        <button type="button" class="btn btn-outline-navy" id="btnSyncNow" onclick="triggerSyncAndLoad()">
+          <svg id="iconSync" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+          <span>Sinkron Sumber</span>
+        </button>
+
+        <button type="button" class="btn btn-primary" onclick="loadJadwalFromApi()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Muat Ulang</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- SIDE-BY-SIDE DUAL DAY BOARD -->
+    <div class="board-scroll-stage">
+      <main class="dual-day-grid" id="dualDayContainer"></main>
+    </div>
   </div>
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4GQW0v95OHPM5UZ7vL-zT6F6UnZzw3kSTQ7lmYrbDbo7_C3a-JwAMa3qQBHTu0DcV/exec";
 
+    const KUPT_HARDCODE = {
+      role: "KUPT CREW KA KIS",
+      nama: "RIZQI YURICE PRASTIKA",
+      nipp: "55768"
+    };
+
     const HARI_ID = ["MINGGU", "SENIN", "SELASA", "RABU", "KAMIS", "JUM'AT", "SABTU"];
     const BULAN_ID = [
       "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
       "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
+    ];
+    const BULAN_PARAM = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
     ];
 
     function createEmptyDay(dateObj) {
@@ -324,10 +942,10 @@ jadwal-dinas
           { no: 1, diklat: "", cuti: "", csk: "", pembinaan: "", sertifikasi: "" }
         ],
         penyelia: {
-          pagi: "Penyelia Dinas Pagi",
-          siang: "Penyelia Dinas Siang",
-          malam: "Penyelia Dinas Malam",
-          kupt: "KUPT CREW KA KIS"
+          pagi: { role: "Penyelia Dinas Pagi", nama: "", nipp: "" },
+          siang: { role: "Penyelia Dinas Siang", nama: "", nipp: "" },
+          malam: { role: "Penyelia Dinas Malam", nama: "", nipp: "" },
+          kupt: { ...KUPT_HARDCODE }
         }
       };
     }
@@ -340,13 +958,15 @@ jadwal-dinas
 
     let activeDays = getDefaultEmptyDays();
     let masterKodeOrder = new Map();
+    let masterPenyeliaMap = new Map();
     let cachedRecords = [];
     let selectedStartDate = "";
 
     function setStatus(text, type = "") {
-      const el = document.getElementById("syncStatus");
-      el.textContent = text;
-      el.className = "sync-badge" + (type ? " " + type : "");
+      const pill = document.getElementById("syncStatus");
+      const label = document.getElementById("syncStatusText");
+      if (label) label.textContent = text;
+      if (pill) pill.className = "sync-pill" + (type ? " " + type : "");
     }
 
     function escapeHtml(str) {
@@ -388,9 +1008,35 @@ jadwal-dinas
       return n || p;
     }
 
-    function stackLines(arr) {
+    function formatCrewHtml(crewStr) {
+      const val = String(crewStr || "").trim();
+      if (!val) return "&nbsp;";
+      const slashIdx = val.lastIndexOf("/");
+      if (slashIdx > 0 && slashIdx < val.length - 1) {
+        const namaPart = escapeHtml(val.slice(0, slashIdx).trim());
+        const nippPart = escapeHtml(val.slice(slashIdx + 1).trim());
+        return `<span class="crew-stack"><span class="crew-name">${namaPart}</span><span class="crew-nipp">${nippPart}</span></span>`;
+      }
+      return `<span class="crew-stack"><span class="crew-name">${escapeHtml(val)}</span></span>`;
+    }
+
+    function formatCutiHtml(cutiStr) {
+      const raw = String(cutiStr || "").trim();
+      if (!raw) return "";
+      const match = raw.match(/^(.*?)\s*(\([^)]+\))\s*$/);
+      if (match) {
+        return `<span class="cuti-item-box"><span class="cuti-item-main">${escapeHtml(match[1].trim())}</span><span class="cuti-item-code">${escapeHtml(match[2].trim())}</span></span>`;
+      }
+      return `<span class="cuti-item-box"><span class="cuti-item-main">${escapeHtml(raw)}</span></span>`;
+    }
+
+    function stackLines(arr, isCrew = false) {
       const list = Array.isArray(arr) && arr.length > 0 ? arr : [""];
-      return `<div class="sub-lines">${list.map(v => `<span>${v ? escapeHtml(v) : "&nbsp;"}</span>`).join("")}</div>`;
+      const cls = list.length > 1 ? "sub-lines multi-leg" : "sub-lines";
+      return `<div class="${cls}">${list.map(v => {
+        if (!v) return "<span>&nbsp;</span>";
+        return `<span>${isCrew ? formatCrewHtml(v) : escapeHtml(v)}</span>`;
+      }).join("")}</div>`;
     }
 
     function dedupeRecords(records) {
@@ -416,12 +1062,6 @@ jadwal-dinas
       });
     }
 
-    /**
-     * Hitung skor urutan baris sesuai pola dinasan (MASTER_DINASAN) agar:
-     * - Dinasan reguler mengikuti urutan kode pada pola dinasan.
-     * - Baris LIBUR berada tepat pada posisi setelah dinasan pada pola dinasan (seperti gambar 2),
-     *   dan tetap dipasangkan Masinis + Asisten dalam satu baris (seperti gambar 1).
-     */
     function resolveMasterSortOrder(kode, isLibur, liburOrdinal, fallbackOrder) {
       if (masterKodeOrder.size > 0) {
         if (!isLibur) {
@@ -430,7 +1070,6 @@ jadwal-dinas
             return masterKodeOrder.get(k);
           }
         } else {
-          // Cari slot LIBUR ke-N di MASTER_DINASAN (LIBUR, LIBUR 1, LIBUR_1, dst.)
           const liburKeys = Array.from(masterKodeOrder.keys()).filter(k => k === "LIBUR" || k.startsWith("LIBUR"));
           if (liburKeys.length > 0) {
             const targetKey = liburKeys[Math.min(liburOrdinal, liburKeys.length - 1)];
@@ -456,6 +1095,55 @@ jadwal-dinas
         return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[1].padStart(2, "0")}`;
       }
       return s;
+    }
+
+    function resolvePenyeliaSlot(r) {
+      const kat = String(r.kategori || "").trim().toUpperCase();
+      const kode = String(r.kode_dinasan || "").trim().toUpperCase();
+      const ka = String(r.nomor_ka || "").trim().toUpperCase();
+      const masterKa = masterPenyeliaMap.get(kode) || "";
+      const label = `${kat} ${ka} ${masterKa}`.toUpperCase();
+
+      const isPenyeliaCategory =
+        kat.includes("PENYELIA") ||
+        masterPenyeliaMap.has(kode) ||
+        ["DINAS PAGI", "DINAS SIANG", "DINAS MALAM"].some(k => ka.includes(k));
+
+      if (!isPenyeliaCategory) return null;
+
+      if (label.includes("DINAS PAGI") || kode === "4") return "pagi";
+      if (label.includes("DINAS SIANG") || kode === "5") return "siang";
+      if (label.includes("DINAS MALAM") || kode === "6") return "malam";
+      return null;
+    }
+
+    function arrangeRegulerWithLibur(activeRows, pairedLiburRows) {
+      const n = activeRows.length;
+      const m = pairedLiburRows.length;
+      if (m === 0) return activeRows;
+
+      const midAnchor = Math.floor(n / 2);
+      const result = [...activeRows];
+
+      if (m === 1) {
+        result.splice(midAnchor, 0, pairedLiburRows[0]);
+        return result;
+      }
+
+      if (m === 2) {
+        const idx1 = Math.max(0, Math.min(n, Math.floor(n / 3)));
+        const idx2 = Math.max(idx1 + 1, Math.min(n + 1, Math.floor((2 * n) / 3) + 1));
+        result.splice(idx1, 0, pairedLiburRows[0]);
+        result.splice(idx2, 0, pairedLiburRows[1]);
+        return result;
+      }
+
+      const idx1 = Math.max(0, Math.min(n, Math.floor(n / 3)));
+      const idx2 = Math.max(idx1 + 1, Math.min(n + 1, Math.floor((2 * n) / 3) + 1));
+      result.splice(idx1, 0, pairedLiburRows[0]);
+      result.splice(idx2, 0, pairedLiburRows[1]);
+      result.push(...pairedLiburRows.slice(2));
+      return result;
     }
 
     function buildDaysFromRecords(rawRecords) {
@@ -491,9 +1179,31 @@ jadwal-dinas
         const liburAsmasList = [];
         let liburFallbackMin = Infinity;
         const klbList = [];
+        const cutiList = [];
+        const penyelia = {
+          pagi: { ...baseDay.penyelia.pagi },
+          siang: { ...baseDay.penyelia.siang },
+          malam: { ...baseDay.penyelia.malam },
+          kupt: { ...KUPT_HARDCODE }
+        };
 
         dayRows.forEach((r, idx) => {
           const kat = String(r.kategori || "").toUpperCase();
+
+          const pSlot = resolvePenyeliaSlot(r);
+          if (pSlot) {
+            const pNama = String(r.masinis_nama || r.penyelia_nama || r.nama || "").trim();
+            const pNipp = String(r.masinis_nipp || r.penyelia_nipp || r.nipp || "").trim();
+            if (pNama || pNipp) {
+              penyelia[pSlot] = {
+                role: penyelia[pSlot].role,
+                nama: pNama,
+                nipp: pNipp
+              };
+            }
+            if (kat.includes("PENYELIA")) return;
+          }
+
           if (kat === "KA REGULER") {
             const isLibur =
               String(r.nomor_ka || "").trim().toUpperCase() === "LIBUR" ||
@@ -550,11 +1260,18 @@ jadwal-dinas
               masinis: formatCrew(r.masinis_nama, r.masinis_nipp),
               asmas: formatCrew(r.asisten_nama, r.asisten_nipp)
             });
+          } else if (kat === "CUTI") {
+            const cNama = String(r.masinis_nama || r.asisten_nama || "").trim();
+            const cNipp = String(r.masinis_nipp || r.asisten_nipp || "").trim();
+            const jenis = String(r.kode_dinasan || "").trim();
+            const labelCuti = String(r.nomor_ka || "").trim() ||
+              `${formatCrew(cNama, cNipp)}${jenis ? ` (${jenis})` : ""}`;
+            if (labelCuti && !cutiList.includes(labelCuti)) {
+              cutiList.push(labelCuti);
+            }
           }
         });
 
-        // Gabungkan Masinis & Asisten yang LIBUR menjadi satu baris per pasangan (seperti gambar 1),
-        // dan tempatkan posisinya mengikuti slot LIBUR pada pola dinasan (seperti gambar 2)
         const pairedLiburRows = [];
         const liburPairCount = Math.max(liburMasinisList.length, liburAsmasList.length);
         const fbLibur = Number.isFinite(liburFallbackMin) ? liburFallbackMin : 0;
@@ -575,158 +1292,245 @@ jadwal-dinas
           });
         }
 
+        const activeRows = Array.from(groupMap.values())
+          .sort((a, b) => (a.sortOrder - b.sortOrder) || (a.tieBreaker - b.tieBreaker));
+
+        const arranged = arrangeRegulerWithLibur(activeRows, pairedLiburRows);
         let seqNo = 1;
-        const reguler = [...Array.from(groupMap.values()), ...pairedLiburRows]
-          .sort((a, b) => (a.sortOrder - b.sortOrder) || (a.tieBreaker - b.tieBreaker))
-          .map(g => {
-            g.no = g.libur ? "" : (seqNo++);
-            return g;
-          });
+        const reguler = arranged.map(g => {
+          g.no = seqNo++;
+          return g;
+        });
 
         while (klbList.length < 3) {
           const idx = klbList.length + 1;
           klbList.push({ no: idx, kode: "", ka: "", lintas: "", mulai: "", habis: "", masinis: "", asmas: "" });
         }
 
+        const diklatRowCount = Math.max(baseDay.diklatCuti.length, cutiList.length, 1);
+        const diklatCuti = Array.from({ length: diklatRowCount }, (_, i) => ({
+          no: i + 1,
+          diklat: "",
+          cuti: cutiList[i] || "",
+          csk: "",
+          pembinaan: "",
+          sertifikasi: ""
+        }));
+
         return {
           tanggalIso: tgl,
           hariTanggal: formatTanggalHeader(tgl),
           reguler,
           klb: klbList,
-          diklatCuti: baseDay.diklatCuti,
-          penyelia: baseDay.penyelia
+          diklatCuti,
+          penyelia
         };
       });
     }
 
+    function onSigImgError(img) {
+      const nipp = img.dataset.nipp || "";
+      const step = Number(img.dataset.step || 0);
+      const candidates = [
+        `../assets/tanda_tangan/${encodeURIComponent(nipp)}.jpg`,
+        `../assets/tanda_tangan/${encodeURIComponent(nipp)}.jpeg`,
+        `../assets/tanda_tangan/${encodeURIComponent(nipp)}.webp`,
+        `../assets/tanda_tangan/${encodeURIComponent(nipp)}.PNG`,
+        `../assets/tanda_tangan/${encodeURIComponent(nipp)}.JPG`,
+        `../assets/tanda_tangan/${encodeURIComponent(nipp)}.jg`
+      ];
+      if (step < candidates.length) {
+        img.dataset.step = String(step + 1);
+        img.src = candidates[step];
+      } else {
+        img.style.display = "none";
+      }
+    }
+
+    function renderSignatureCell(info) {
+      const role = escapeHtml(info?.role || "");
+      const nama = (info?.nama || "").trim();
+      const nipp = (info?.nipp || "").trim();
+      const cleanNipp = nipp.replace(/[^0-9A-Za-z_-]/g, "");
+
+      const imgHtml = cleanNipp
+        ? `<img
+            src="../assets/tanda_tangan/${encodeURIComponent(cleanNipp)}.png"
+            alt="TTD ${escapeHtml(nama || cleanNipp)}"
+            data-nipp="${escapeHtml(cleanNipp)}"
+            data-step="0"
+            onerror="onSigImgError(this)"
+          />`
+        : "";
+
+      const nameLine = nama
+        ? `<span class="sig-person">${escapeHtml(nama)}</span>`
+        : `<span class="sig-person">&nbsp;</span>`;
+      const nippLine = nipp
+        ? `<span class="sig-nipp">NIPP. ${escapeHtml(nipp)}</span>`
+        : `<span class="sig-nipp">Paraf / TTD</span>`;
+
+      return `
+        <div class="sig-cell">
+          <span class="sig-role">${role}</span>
+          <div class="sig-img-box">${imgHtml}</div>
+          <div class="sig-name-block">
+            ${nameLine}
+            ${nippLine}
+          </div>
+        </div>
+      `;
+    }
+
     function renderDayPanel(day, dayIdx) {
-      const regulerRows = day.reguler.map(r => {
-        if (r.libur) {
-          return `
-            <tr class="row-libur">
-              <td class="col-no"></td>
-              <td colspan="5">LIBUR</td>
-              <td class="col-crew">${stackLines(r.masinis)}</td>
-              <td class="col-crew">${stackLines(r.asmas)}</td>
-            </tr>
-          `;
-        }
-        return `
-          <tr>
-            <td class="col-no">${escapeHtml(r.no)}</td>
-            <td class="col-kode">${escapeHtml(r.kode)}</td>
-            <td class="col-ka">${stackLines(r.ka)}</td>
-            <td class="col-lintas">${stackLines(r.lintas)}</td>
-            <td class="col-jam">${stackLines(r.mulai)}</td>
-            <td class="col-jam">${stackLines(r.habis)}</td>
-            <td class="col-crew">${stackLines(r.masinis)}</td>
-            <td class="col-crew">${stackLines(r.asmas)}</td>
-          </tr>
-        `;
-      }).join("");
+      const activeDinasCount = day.reguler.filter(r => !r.libur).length;
+      const liburCrewCount = day.reguler
+        .filter(r => r.libur)
+        .reduce((acc, r) => acc + r.masinis.length + r.asmas.length, 0);
+      const cutiCount = day.diklatCuti.filter(d => String(d.cuti || "").trim() !== "").length;
+      const panelBadge = dayIdx === 0 ? "HARI INI" : "ESOK HARI";
+
+      const regulerRows = day.reguler.length > 0
+        ? day.reguler.map(r => {
+            if (r.libur) {
+              return `
+                <tr class="row-libur">
+                  <td class="col-no">${escapeHtml(r.no)}</td>
+                  <td colspan="5">LIBUR</td>
+                  <td class="col-crew">${stackLines(r.masinis, true)}</td>
+                  <td class="col-crew">${stackLines(r.asmas, true)}</td>
+                </tr>
+              `;
+            }
+            return `
+              <tr class="data-row">
+                <td class="col-no">${escapeHtml(r.no)}</td>
+                <td class="col-kode">${escapeHtml(r.kode)}</td>
+                <td class="col-ka">${stackLines(r.ka)}</td>
+                <td class="col-lintas">${stackLines(r.lintas)}</td>
+                <td class="col-jam">${stackLines(r.mulai)}</td>
+                <td class="col-jam">${stackLines(r.habis)}</td>
+                <td class="col-crew">${stackLines(r.masinis, true)}</td>
+                <td class="col-crew">${stackLines(r.asmas, true)}</td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="8" class="empty-row-msg">Belum ada jadwal dinasan reguler pada tanggal ini</td></tr>`;
 
       const klbRows = day.klb.map(k => `
-        <tr>
+        <tr class="data-row">
           <td class="col-no">${escapeHtml(k.no)}</td>
           <td class="col-kode">${escapeHtml(k.kode)}</td>
           <td class="col-ka">${escapeHtml(k.ka)}</td>
           <td class="col-lintas">${escapeHtml(k.lintas)}</td>
           <td class="col-jam">${escapeHtml(k.mulai)}</td>
           <td class="col-jam">${escapeHtml(k.habis)}</td>
-          <td class="col-crew">${escapeHtml(k.masinis)}</td>
-          <td class="col-crew">${escapeHtml(k.asmas)}</td>
+          <td class="col-crew">${k.masinis ? formatCrewHtml(k.masinis) : "&nbsp;"}</td>
+          <td class="col-crew">${k.asmas ? formatCrewHtml(k.asmas) : "&nbsp;"}</td>
         </tr>
       `).join("");
 
       const diklatRows = day.diklatCuti.map(d => `
-        <tr>
-          <td class="col-no">${escapeHtml(d.no)}</td>
-          <td colspan="2" style="text-align:center;">${escapeHtml(d.diklat)}</td>
-          <td style="text-align:center;">${escapeHtml(d.cuti)}</td>
-          <td style="text-align:center;">${escapeHtml(d.csk)}</td>
-          <td style="text-align:center;">${escapeHtml(d.pembinaan)}</td>
-          <td colspan="2" style="text-align:center;">${escapeHtml(d.sertifikasi)}</td>
+        <tr class="data-row">
+          <td>${escapeHtml(d.diklat)}</td>
+          <td>${d.cuti ? formatCutiHtml(d.cuti) : ""}</td>
+          <td>${escapeHtml(d.csk)}</td>
+          <td>${escapeHtml(d.pembinaan)}</td>
+          <td>${escapeHtml(d.sertifikasi)}</td>
         </tr>
       `).join("");
 
       return `
-        <section class="day-panel" data-day-idx="${dayIdx}">
-          <div class="panel-header">
-            <div class="logo-slot">
-              <img
-                src="../assets/images/logo/Danatara.png"
-                alt="Logo Danantara Indonesia"
-                onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'DANANTARA', style:'font-weight:800;font-size:10px;color:#1c2a5f'}))"
-              />
+        <div class="day-column">
+          <div class="day-meta-strip">
+            <div class="day-tag">
+              <span class="day-tag-badge">${panelBadge}</span>
+              <span>${escapeHtml(day.tanggalIso)}</span>
             </div>
-            <div class="panel-title-block">
-              <div class="org">PT KERETA API INDONESIA ( PERSERO )</div>
-              <div class="org">DIVRE I SUMATERA UTARA</div>
-              <div class="org">UPT CREW KA KELAS C KISARAN</div>
-              <div class="doc-title">JADWAL DINASAN AWAK KA</div>
-              <div class="date-line">${escapeHtml(day.hariTanggal)}</div>
-            </div>
-            <div class="logo-slot right">
-              <img
-                src="../assets/images/logo/KAI.png"
-                alt="Logo KAI"
-                onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'KAI', style:'font-weight:900;font-size:14px;color:#1c2a5f'}))"
-              />
+            <div class="day-stats-group">
+              <span class="stat-chip">Dinas Reguler: <strong>${activeDinasCount}</strong></span>
+              <span class="stat-chip libur">Awak Libur: <strong>${liburCrewCount}</strong></span>
+              <span class="stat-chip cuti">Cuti / Izin: <strong>${cutiCount}</strong></span>
             </div>
           </div>
 
-          <table class="o241-table">
-            <thead>
-              <tr>
-                <th class="col-no">NO</th>
-                <th class="col-kode">KODE DINASAN</th>
-                <th class="col-ka">NOMOR KA</th>
-                <th class="col-lintas">LINTAS</th>
-                <th class="col-jam">MULAI DINAS</th>
-                <th class="col-jam">HABIS DINAS</th>
-                <th class="col-crew">MASINIS</th>
-                <th class="col-crew">ASISTEN MASINIS</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="section-bar"><td colspan="8">A. KA REGULER</td></tr>
-              ${regulerRows}
-              <tr class="section-bar"><td colspan="8">B. KERETA LUAR BIASA (KLB)</td></tr>
-              ${klbRows}
-              <tr class="section-bar"><td colspan="8">C. DIKLAP/DIKLAT/CUTI</td></tr>
-              <tr>
-                <th>NO</th>
-                <th colspan="2">DIKLAP/DIKLAT</th>
-                <th>CUTI</th>
-                <th>CSK</th>
-                <th>PEMBINAAN</th>
-                <th colspan="2">SERTIFIKASI</th>
-              </tr>
-              ${diklatRows}
-              <tr class="section-bar"><td colspan="8">D. CATATAN PENTING LAINNYA</td></tr>
-              <tr><td colspan="8" style="height:26px;"></td></tr>
-            </tbody>
-          </table>
+          <section class="day-panel" data-day-idx="${dayIdx}">
+            <div class="panel-header">
+              <div class="logo-slot">
+                <img
+                  src="../assets/images/logo/Danantara.png"
+                  alt="Logo Danantara Indonesia"
+                  onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'DANANTARA', style:'font-weight:800;font-size:10px;color:#1c2a5f'}))"
+                />
+              </div>
+              <div class="panel-title-block">
+                <div class="org">PT KERETA API INDONESIA ( PERSERO )</div>
+                <div class="org">DIVRE I SUMATERA UTARA</div>
+                <div class="org">UPT CREW KA KELAS C KISARAN</div>
+                <div class="doc-title">JADWAL DINASAN AWAK KA</div>
+                <div class="date-line">${escapeHtml(day.hariTanggal)}</div>
+              </div>
+              <div class="logo-slot right">
+                <img
+                  src="../assets/images/logo/KAI.png"
+                  alt="Logo KAI"
+                  onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'KAI', style:'font-weight:900;font-size:13px;color:#1c2a5f'}))"
+                />
+              </div>
+            </div>
 
-          <div class="sig-grid">
-            <div class="sig-cell">
-              <span>${escapeHtml(day.penyelia.pagi)}</span>
-              <span class="sig-line">Paraf / TTD</span>
+            <table class="o241-table">
+              <thead>
+                <tr>
+                  <th class="col-no">NO</th>
+                  <th class="col-kode">KODE DINASAN</th>
+                  <th class="col-ka">NOMOR KA</th>
+                  <th class="col-lintas">LINTAS</th>
+                  <th class="col-jam">MULAI DINAS</th>
+                  <th class="col-jam">HABIS DINAS</th>
+                  <th class="col-crew">MASINIS</th>
+                  <th class="col-crew">ASISTEN MASINIS</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="section-bar"><td colspan="8">A. KA REGULER</td></tr>
+                ${regulerRows}
+                <tr class="section-bar"><td colspan="8">B. KERETA LUAR BIASA (KLB)</td></tr>
+                ${klbRows}
+                <tr class="section-bar"><td colspan="8">C. DIKLAP/DIKLAT/CUTI</td></tr>
+              </tbody>
+            </table>
+
+            <table class="section-c-table">
+              <thead>
+                <tr class="sub-col-header">
+                  <th>DIKLAP/DIKLAT</th>
+                  <th>CUTI</th>
+                  <th>CSK</th>
+                  <th>PEMBINAAN</th>
+                  <th>SERTIFIKASI</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${diklatRows}
+              </tbody>
+            </table>
+
+            <table class="o241-table">
+              <tbody>
+                <tr class="section-bar"><td colspan="8">D. CATATAN PENTING LAINNYA</td></tr>
+                <tr><td colspan="8" class="catatan-box"></td></tr>
+              </tbody>
+            </table>
+
+            <div class="sig-grid">
+              ${renderSignatureCell(day.penyelia.pagi)}
+              ${renderSignatureCell(day.penyelia.siang)}
+              ${renderSignatureCell(day.penyelia.malam)}
+              ${renderSignatureCell(day.penyelia.kupt)}
             </div>
-            <div class="sig-cell">
-              <span>${escapeHtml(day.penyelia.siang)}</span>
-              <span class="sig-line">Paraf / TTD</span>
-            </div>
-            <div class="sig-cell">
-              <span>${escapeHtml(day.penyelia.malam)}</span>
-              <span class="sig-line">Paraf / TTD</span>
-            </div>
-            <div class="sig-cell">
-              <span>${escapeHtml(day.penyelia.kupt)}</span>
-              <span class="sig-line">Paraf / TTD</span>
-            </div>
-          </div>
-        </section>
+          </section>
+        </div>
       `;
     }
 
@@ -748,8 +1552,29 @@ jadwal-dinas
           });
           masterKodeOrder = orderMap;
         }
-      } catch (_) {
-        // Gunakan urutan fallback bila get_master belum tersedia
+      } catch (_) {}
+    }
+
+    async function loadMasterPenyelia() {
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=get_master_penyelia`);
+        const json = await res.json();
+        if (json.status === "ok" && Array.isArray(json.data)) {
+          const pMap = new Map();
+          json.data.forEach(item => {
+            const k = String(item.kode_dinasan || "").trim().toUpperCase();
+            const namaDinas = String(item.nomor_ka || "").trim().toUpperCase();
+            if (k) pMap.set(k, namaDinas);
+          });
+          if (pMap.size > 0) masterPenyeliaMap = pMap;
+        }
+      } catch (_) {}
+      if (masterPenyeliaMap.size === 0) {
+        masterPenyeliaMap = new Map([
+          ["4", "DINAS PAGI"],
+          ["5", "DINAS SIANG"],
+          ["6", "DINAS MALAM"]
+        ]);
       }
     }
 
@@ -762,6 +1587,22 @@ jadwal-dinas
         const now = new Date();
         input.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
       }
+    }
+
+    async function shiftSelectedDate(deltaDays) {
+      const input = document.getElementById("pickerTanggal");
+      const currentVal = selectedStartDate || (input ? input.value : "");
+      let baseDate;
+      if (currentVal && /^\d{4}-\d{2}-\d{2}$/.test(currentVal)) {
+        const [y, m, d] = currentVal.split("-").map(Number);
+        baseDate = new Date(y, m - 1, d + deltaDays);
+      } else {
+        const now = new Date();
+        baseDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + deltaDays);
+      }
+      const nextIso = normalizeIsoDate(baseDate);
+      if (input) input.value = nextIso;
+      await onSelectedDateChange(nextIso);
     }
 
     async function onSelectedDateChange(val) {
@@ -801,20 +1642,23 @@ jadwal-dinas
         activeDays = [createEmptyDay(new Date(y, m - 1, d)), createEmptyDay(new Date(y, m - 1, d + 1))];
       }
       renderBoard();
-      setStatus("Memuat data jadwal...");
+      setStatus("Memuat data jadwal...", "loading");
       try {
-        await loadMasterOrder();
+        await Promise.all([loadMasterOrder(), loadMasterPenyelia()]);
         const url = selectedStartDate
           ? `${APPS_SCRIPT_URL}?tanggal=${encodeURIComponent(selectedStartDate)}`
           : APPS_SCRIPT_URL;
         const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
-        if (json.status === "ok" && Array.isArray(json.data) && json.data.length > 0) {
+        if (json.status !== "ok") throw new Error(json.message || "Respon API tidak ok");
+
+        if (Array.isArray(json.data) && json.data.length > 0) {
           cachedRecords = json.data;
           activeDays = buildDaysFromRecords(cachedRecords);
           renderBoard();
           const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-          const hasMatch = !selectedStartDate || activeDays.some(day => day.reguler.length > 0);
+          const hasMatch = !selectedStartDate || activeDays.some(day => day.reguler.length > 0 || day.penyelia.pagi.nama || day.penyelia.siang.nama || day.penyelia.malam.nama);
           setStatus(
             hasMatch ? `Tersinkron (${jam})` : `Tidak ada jadwal untuk ${selectedStartDate}`,
             hasMatch ? "ok" : ""
@@ -831,12 +1675,22 @@ jadwal-dinas
 
     async function triggerSyncAndLoad() {
       const btn = document.getElementById("btnSyncNow");
+      const icon = document.getElementById("iconSync");
       btn.disabled = true;
-      setStatus("Menyinkronkan pola dinasan...");
+      if (icon) icon.classList.add("spin-icon");
+      setStatus("Menyinkronkan dinasan & cuti...", "loading");
       try {
-        const res = await fetch(`${APPS_SCRIPT_URL}?action=sync`);
+        const activeIso = selectedStartDate || document.getElementById("pickerTanggal").value;
+        let syncUrl = `${APPS_SCRIPT_URL}?action=sync`;
+        if (activeIso && /^\d{4}-\d{2}-\d{2}$/.test(activeIso)) {
+          const [y, m] = activeIso.split("-").map(Number);
+          syncUrl += `&bulan=${encodeURIComponent(BULAN_PARAM[m - 1])}&tahun=${y}`;
+        }
+        const res = await fetch(syncUrl);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         if (json.status === "ok") {
+          cachedRecords = [];
           await loadJadwalFromApi();
           setStatus(json.message || "Tersinkron", "ok");
         } else {
@@ -846,6 +1700,7 @@ jadwal-dinas
         setStatus("Error sinkron: " + err.message, "err");
       } finally {
         btn.disabled = false;
+        if (icon) icon.classList.remove("spin-icon");
       }
     }
 
@@ -853,4 +1708,3 @@ jadwal-dinas
   </script>
 </body>
 </html>
-Menganalisis
