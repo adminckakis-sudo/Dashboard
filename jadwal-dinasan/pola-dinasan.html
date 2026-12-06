@@ -3,16 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pola Dinasan (MASTER_DINASAN) - UPT Crew KA Kisaran</title>
+  <title>Pola Dinasan - UPT Crew KA Kisaran</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --navy: #1c2a5f;
-      --navy-hover: #152049;
-      --subhead-bg: #d9e1f2;
+      --navy-hover: #131d42;
+      --navy-soft: #eef2ff;
+      --subhead-bg: #dbe4f3;
       --surface: #ffffff;
       --subtle: #f8fafc;
-      --page-bg: #e2e8f0;
-      --border: #94a3b8;
+      --page-bg: #eef2f6;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
       --grid-border: #1e293b;
       --text: #0f172a;
       --muted: #475569;
@@ -21,50 +26,74 @@
       --libur-text: #c2410c;
       --success: #15803d;
       --success-hover: #166534;
+      --success-soft: #dcfce7;
       --danger: #b91c1c;
+      --danger-soft: #fef2f2;
       --warn-bg: #fef3c7;
       --warn-border: #d97706;
       --warn-text: #92400e;
+      --drop-accent: #2563eb;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
       padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 13px;
+      line-height: 1.45;
       color: var(--text);
       background: var(--page-bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", monospace;
+      font-variant-numeric: tabular-nums;
     }
 
     .page-wrapper {
-      max-width: 1280px;
+      max-width: 1380px;
       margin: 0 auto;
       background: var(--surface);
-      padding: 16px;
+      padding: 18px;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
     }
 
+    /* ================= TOP BAR ================= */
     .top-bar {
+      position: sticky;
+      top: 12px;
+      z-index: 30;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      padding: 12px 14px;
-      background: var(--subtle);
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
       margin-bottom: 16px;
       flex-wrap: wrap;
+      box-shadow: var(--shadow-sm);
     }
 
     .brand-title {
       font-weight: 800;
-      font-size: 14px;
+      font-size: 15px;
       color: var(--navy);
+      letter-spacing: -0.015em;
     }
 
     .brand-sub {
@@ -83,18 +112,18 @@
     .status-badge {
       font-size: 11.5px;
       font-weight: 700;
-      padding: 6px 10px;
-      border-radius: 6px;
+      padding: 6px 12px;
+      border-radius: 9999px;
       border: 1px solid var(--border);
-      background: #e2e8f0;
+      background: #f1f5f9;
       color: #334155;
       white-space: nowrap;
     }
 
     .status-badge.ok {
-      background: #dcfce7;
-      border-color: var(--success);
-      color: #166534;
+      background: var(--success-soft);
+      border-color: #16a34a;
+      color: #14532d;
     }
 
     .status-badge.dirty {
@@ -106,18 +135,20 @@
     .status-badge.err {
       background: #fee2e2;
       border-color: var(--danger);
-      color: #991b1b;
+      color: #7f1d1d;
     }
 
+    /* ================= BUTTONS ================= */
     .btn {
       min-height: 36px;
-      border: 1px solid var(--navy);
+      border: 1px solid var(--border-strong);
       background: #ffffff;
-      color: var(--navy);
-      padding: 0 13px;
-      border-radius: 6px;
+      color: var(--text);
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
       font-size: 12px;
       font-weight: 700;
+      font-family: inherit;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
@@ -125,132 +156,293 @@
       justify-content: center;
       gap: 6px;
       white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
     }
 
-    .btn:hover:not(:disabled) { background: #eff6ff; }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: var(--navy);
+      color: var(--navy);
+    }
+
+    .btn:focus-visible,
+    .btn-sm:focus-visible,
+    .btn-danger-sm:focus-visible,
+    .btn-move-sm:focus-visible,
+    .between-insert-btn:focus-visible,
+    .drag-handle:focus-visible,
+    .form-control:focus-visible,
+    .asp-select:focus-visible {
+      outline: 2px solid var(--navy);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
 
     .btn-primary {
       background: var(--navy);
+      border-color: var(--navy);
       color: #ffffff;
     }
-    .btn-primary:hover:not(:disabled) { background: var(--navy-hover); }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--navy-hover);
+      border-color: var(--navy-hover);
+      color: #ffffff;
+    }
 
     .btn-success {
       background: var(--success);
       border-color: var(--success);
       color: #ffffff;
     }
-    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--success-hover);
+      border-color: var(--success-hover);
+      color: #ffffff;
+    }
 
     .btn-sm {
-      min-height: 28px;
-      padding: 0 9px;
-      font-size: 11px;
+      min-height: 30px;
+      padding: 0 10px;
+      font-size: 11.5px;
       border-radius: 5px;
     }
-
-    .btn-libur-sm {
-      min-height: 28px;
-      padding: 0 9px;
-      font-size: 11px;
-      border-radius: 5px;
-      border: 1px solid var(--libur-bg);
-      background: var(--libur-row-bg);
-      color: var(--libur-text);
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn-libur-sm:hover:not(:disabled) { background: #ffedd5; }
-    .btn-libur-sm:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .btn-danger-sm {
       min-height: 28px;
       padding: 0 9px;
-      font-size: 11px;
-      border: 1px solid var(--danger);
+      font-size: 11.5px;
+      border: 1px solid #fca5a5;
       background: #ffffff;
       color: var(--danger);
       border-radius: 5px;
       font-weight: 700;
+      font-family: inherit;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
       white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
     }
-    .btn-danger-sm:hover:not(:disabled) { background: #fef2f2; }
-    .btn-danger-sm:disabled { opacity: 0.55; cursor: not-allowed; }
 
+    .btn-danger-sm:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+    }
+
+    .btn-danger-sm:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-move-sm {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 5px;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .btn-move-sm:hover:not(:disabled) {
+      background: var(--navy-soft);
+      border-color: var(--navy);
+      color: var(--navy);
+    }
+
+    .btn-move-sm:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* ================= LAYOUT GRID ================= */
     .editor-grid {
       display: grid;
-      grid-template-columns: 360px 1fr;
+      grid-template-columns: 376px minmax(0, 1fr);
       gap: 16px;
       align-items: start;
     }
 
-    @media (max-width: 980px) {
-      .editor-grid { grid-template-columns: 1fr; }
+    @media (max-width: 1060px) {
+      .editor-grid {
+        grid-template-columns: 1fr;
+      }
     }
 
     .card {
-      border: 1px solid var(--grid-border);
-      border-radius: 6px;
+      min-width: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
       background: var(--surface);
       overflow: hidden;
+      box-shadow: var(--shadow-sm);
     }
 
     .card-header {
       background: var(--subhead-bg);
       border-bottom: 1px solid var(--grid-border);
-      padding: 10px 12px;
+      padding: 10px 14px;
       font-weight: 800;
       font-size: 12px;
       text-transform: uppercase;
+      letter-spacing: 0.025em;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
 
-    .card-body { padding: 14px; }
+    .card-body {
+      padding: 14px;
+      min-width: 0;
+    }
 
-    .form-group { margin-bottom: 12px; }
+    .form-group {
+      margin-bottom: 12px;
+      min-width: 0;
+    }
 
     .form-group label {
       display: block;
       font-size: 11.5px;
       font-weight: 700;
-      margin-bottom: 4px;
-      color: #1e293b;
+      margin-bottom: 5px;
+      color: var(--text);
     }
 
     .form-control {
       width: 100%;
+      min-width: 0;
       min-height: 36px;
       padding: 6px 10px;
-      border: 1px solid #64748b;
-      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
       font-family: inherit;
       font-size: 12.5px;
       color: var(--text);
       background: #ffffff;
     }
 
+    .form-control:focus {
+      border-color: var(--navy);
+    }
+
+    /* ================= ASP CONNECTOR (CONSTRAINED & CLEAN) ================= */
+    .asp-connect-box {
+      border: 1px solid #93c5fd;
+      background: #f8fbff;
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      margin-bottom: 12px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .asp-connect-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .asp-connect-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .asp-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: #dbeafe;
+      color: #1e3a8a;
+      white-space: nowrap;
+    }
+
+    .asp-badge.matched {
+      background: var(--success-soft);
+      color: #14532d;
+    }
+
+    .asp-select-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 6px;
+      align-items: center;
+      width: 100%;
+    }
+
+    .asp-select {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      height: 34px;
+      padding: 4px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      text-overflow: ellipsis;
+    }
+
     .hint-text {
       font-size: 11px;
       color: var(--muted);
-      margin-top: 4px;
-      line-height: 1.35;
+      margin-top: 6px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
     }
 
-    .leg-box {
-      border: 1px solid #94a3b8;
-      border-radius: 6px;
+    .insert-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #eff6ff;
+      border: 1px solid #60a5fa;
+      color: #1e3a8a;
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .insert-banner.active {
+      display: flex;
+    }
+
+    .trip-box {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
       background: var(--subtle);
       padding: 10px;
       margin-bottom: 10px;
+      min-width: 0;
     }
 
-    .leg-box-header {
+    .trip-box-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -258,19 +450,19 @@
       margin-bottom: 8px;
     }
 
-    .leg-badge {
+    .trip-badge {
       font-weight: 800;
       font-size: 11.5px;
       color: var(--navy);
     }
 
-    .leg-fields {
+    .trip-fields {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 8px;
     }
 
-    .leg-fields label {
+    .trip-fields label {
       display: block;
       font-size: 10.5px;
       font-weight: 700;
@@ -278,18 +470,52 @@
       color: #334155;
     }
 
-    .leg-fields .form-control {
+    .trip-fields .form-control {
       min-height: 32px;
       font-size: 12px;
       padding: 4px 8px;
     }
 
-    .filter-bar { margin-bottom: 10px; }
+    .form-actions-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    /* ================= RIGHT PANEL & TABLE ================= */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-bar .form-control {
+      flex: 1 1 240px;
+    }
+
+    .legend-pair {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--navy);
+      background: var(--navy-soft);
+      border: 1px solid #93c5fd;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
 
     .table-responsive {
       overflow-x: auto;
-      border: 1px solid var(--grid-border);
-      border-radius: 4px;
+      border: 1.5px solid var(--grid-border);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
     }
 
     table.master-table {
@@ -300,7 +526,6 @@
 
     table.master-table th,
     table.master-table td {
-      border-bottom: 1px solid #cbd5e1;
       border-right: 1px solid #cbd5e1;
       padding: 7px 8px;
       font-size: 12px;
@@ -308,26 +533,235 @@
     }
 
     table.master-table th:last-child,
-    table.master-table td:last-child { border-right: none; }
+    table.master-table td:last-child {
+      border-right: none;
+    }
 
     table.master-table thead th {
       background: var(--subhead-bg);
-      border-bottom: 1.5px solid var(--grid-border);
+      border-bottom: 2px solid var(--grid-border);
       font-weight: 800;
       font-size: 11px;
       text-align: center;
       text-transform: uppercase;
       position: sticky;
       top: 0;
+      z-index: 5;
+      padding: 8px 6px;
     }
 
-    table.master-table tbody tr:hover { background: #f8fafc; }
+    /* ================= DRAG HANDLE & DRAG STATES ================= */
+    .drag-handle {
+      width: 28px;
+      height: 30px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #475569;
+      border-radius: 5px;
+      cursor: grab;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
 
+    .drag-handle:hover:not(.disabled) {
+      background: var(--navy-soft);
+      border-color: #93c5fd;
+      color: var(--navy);
+    }
+
+    .drag-handle:active:not(.disabled) {
+      cursor: grabbing;
+    }
+
+    .drag-handle.disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    table.master-table tbody tr.is-dragging td {
+      opacity: 0.42;
+      background: #e2e8f0 !important;
+    }
+
+    /* ================= UNIT & PASANGAN BORDERS ================= */
+    table.master-table tbody tr.unit-single td {
+      border-top: 1px solid #94a3b8;
+      border-bottom: 1px solid #94a3b8;
+      background: #ffffff;
+    }
+
+    table.master-table tbody tr.unit-single:hover td {
+      background: #f8fafc;
+    }
+
+    table.master-table tbody tr.pair-row td {
+      background: #fafcff;
+    }
+
+    table.master-table tbody tr.pair-start td {
+      border-top: 2px solid var(--navy);
+    }
+
+    table.master-table tbody tr.pair-end td {
+      border-bottom: 2px solid var(--navy);
+    }
+
+    table.master-table tbody tr.pair-row td:first-child {
+      border-left: 3px solid var(--navy);
+    }
+
+    table.master-table tbody tr.pair-row td:last-child {
+      border-right: 3px solid var(--navy);
+    }
+
+    table.master-table tbody td.pair-span-cell {
+      border-top: 2px solid var(--navy) !important;
+      border-bottom: 2px solid var(--navy) !important;
+      background: #f3f6ff !important;
+    }
+
+    table.master-table tbody tr.pair-row:not(.pair-end) td:not(.pair-span-cell) {
+      border-bottom: 1px dashed #93a3c8;
+    }
+
+    /* ================= COMPACT BETWEEN INSERT & DROP ZONE ================= */
+    table.master-table tbody tr.between-row td {
+      padding: 0;
+      border: none;
+      background: transparent;
+    }
+
+    .between-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 14px;
+      padding: 1px 8px;
+      background: transparent;
+      transition: all 0.14s ease;
+    }
+
+    .between-strip:hover,
+    .between-strip:focus-within,
+    .between-strip.is-target {
+      min-height: 26px;
+      padding: 3px 8px;
+      background: #eff6ff;
+    }
+
+    .between-strip.is-drop-over {
+      min-height: 34px;
+      padding: 4px 8px;
+      background: #dbeafe !important;
+      border-top: 2px solid var(--drop-accent) !important;
+      border-bottom: 2px solid var(--drop-accent) !important;
+    }
+
+    .between-line {
+      flex: 1;
+      height: 1px;
+      background: transparent;
+      transition: all 0.14s ease;
+    }
+
+    .between-strip:hover .between-line,
+    .between-strip:focus-within .between-line,
+    .between-strip.is-target .between-line {
+      background: #93c5fd;
+    }
+
+    .between-strip.is-drop-over .between-line {
+      height: 2.5px;
+      background: var(--drop-accent);
+      border-radius: 9999px;
+    }
+
+    .drop-hint-pill {
+      display: none;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      background: var(--drop-accent);
+      padding: 2px 10px;
+      border-radius: 9999px;
+      white-space: nowrap;
+    }
+
+    .between-strip.is-drop-over .drop-hint-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .between-strip.is-drop-over .between-actions {
+      display: none;
+    }
+
+    .between-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+
+    .between-strip:hover .between-actions,
+    .between-strip:focus-within .between-actions,
+    .between-strip.is-target .between-actions {
+      opacity: 1;
+    }
+
+    .between-insert-btn {
+      height: 20px;
+      padding: 0 8px;
+      border-radius: 9999px;
+      border: 1px solid #93c5fd;
+      background: #ffffff;
+      color: #1d4ed8;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .between-insert-btn:hover:not(:disabled) {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+
+    .between-insert-btn.libur {
+      border-color: #fdba74;
+      color: var(--libur-text);
+    }
+
+    .between-insert-btn.libur:hover:not(:disabled) {
+      background: var(--libur-bg);
+      border-color: var(--libur-bg);
+      color: #ffffff;
+    }
+
+    .between-insert-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* ================= LIBUR ROW ================= */
     table.master-table tbody tr.row-libur-slot td {
       background: var(--libur-row-bg);
-      border-top: 1.5px solid var(--libur-bg);
-      border-bottom: 1.5px solid var(--libur-bg);
-      padding: 5px 8px;
+      border-top: 2px solid var(--libur-bg);
+      border-bottom: 2px solid var(--libur-bg);
+      padding: 6px 8px;
     }
 
     .libur-banner {
@@ -337,7 +771,7 @@
       color: #ffffff;
       font-weight: 800;
       font-size: 11px;
-      padding: 3px 12px;
+      padding: 3px 14px;
       border-radius: 4px;
       letter-spacing: 0.5px;
     }
@@ -348,15 +782,56 @@
       color: #ffffff;
       font-weight: 800;
       padding: 3px 9px;
-      border-radius: 4px;
-      font-size: 11px;
+      border-radius: 5px;
+      font-size: 11.5px;
     }
 
+    .trip-pill {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      white-space: nowrap;
+    }
+
+    .trip-pill.oneway {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #7dd3fc;
+    }
+
+    .trip-pill.roundtrip {
+      background: #dbeafe;
+      color: var(--navy);
+      border: 1px solid #93c5fd;
+    }
+
+    .pair-subnote {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+
+    .seq-chip {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      background: #e2e8f0;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-right: 5px;
+    }
+
+    /* Single-row compact action group so Hapus never wraps onto a second line */
     .action-group {
-      display: flex;
-      gap: 5px;
+      display: inline-flex;
+      gap: 4px;
       justify-content: center;
       align-items: center;
+      flex-wrap: nowrap;
     }
 
     .empty-state {
@@ -365,6 +840,47 @@
       color: var(--muted);
       font-size: 12px;
     }
+    .floating-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: #ffffff;
+  border: 2px solid var(--navy);
+  border-radius: var(--radius-md);
+  box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(28, 42, 95, 0.12);
+  transform: translate3d(0, 0, 0) scale(1.02) rotate(-0.4deg);
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.floating-drag-ghost table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.floating-drag-ghost td {
+  padding: 6px 8px;
+  border-right: 1px solid #cbd5e1;
+  border-bottom: 1px dashed #cbd5e1;
+  background: #f8fbff;
+  vertical-align: middle;
+}
+
+.floating-drag-ghost tr:last-child td {
+  border-bottom: none;
+}
+
+.floating-drag-ghost td:last-child {
+  border-right: none;
+}
+
+table.master-table tbody tr.is-drag-source td {
+  opacity: 0.28;
+  background: #eef2ff !important;
+}
   </style>
 </head>
 <body>
@@ -372,10 +888,10 @@
     <div class="top-bar">
       <div>
         <div class="brand-title">PENGATURAN POLA DINASAN (MASTER_DINASAN)</div>
-        <div class="brand-sub">UPT Crew KA Kelas C Kisaran &bull; Edit bebas di halaman, lalu klik <strong>Simpan Semua Perubahan</strong> di atas untuk kirim ke spreadsheet</div>
+        <div class="brand-sub">UPT Crew KA Kelas C Kisaran &bull; Terhubung ke DATABASE_DINASAN_ASP &bull; Seret &#8942;&#8942; untuk geser unit/pasangan</div>
       </div>
       <div class="toolbar-actions">
-        <span class="status-badge" id="statusBadge">Memuat pola...</span>
+        <span class="status-badge" id="statusBadge" role="status" aria-live="polite">Memuat pola...</span>
         <button type="button" class="btn btn-success" id="btnSaveAll" onclick="saveAllChangesToSpreadsheet()">Simpan Semua Perubahan</button>
         <button type="button" class="btn" id="btnReloadPola" onclick="loadPolaFromApi()">Muat Ulang</button>
         <a href="./jadwal-dinas.html" class="btn btn-primary">Buka Jadwal Dinasan</a>
@@ -389,23 +905,52 @@
           <button type="button" class="btn btn-sm" onclick="resetForm()">Reset</button>
         </div>
         <div class="card-body">
-          <div class="form-group">
-            <label for="inputKodeDinasan">Kode Dinasan</label>
-            <input type="text" id="inputKodeDinasan" class="form-control" placeholder="Contoh: 1A, 6, 7, 8A" />
-            <div class="hint-text">Klik <strong>+ Libur</strong> pada baris pola di kanan untuk menyisipkan <strong>LIBUR</strong> di posisi tersebut. Semua perubahan baru masuk ke spreadsheet saat klik <strong>Simpan Semua Perubahan</strong> di atas.</div>
+          <div class="insert-banner" id="insertBanner">
+            <span id="insertBannerText">Mode sisip aktif</span>
+            <button type="button" class="btn btn-sm" onclick="cancelInsertPosition()">Batal</button>
           </div>
 
-          <div id="legsContainer"></div>
+          <div class="asp-connect-box">
+            <div class="asp-connect-top">
+              <span class="asp-connect-title">Referensi Database Dinasan ASP</span>
+              <span class="asp-badge" id="aspStatusBadge">Memuat...</span>
+            </div>
+            <div class="asp-select-row">
+              <select id="selectAspKode" class="asp-select" aria-label="Pilih Kode Dinasan dari Database Dinasan ASP" onchange="onSelectAspKode(this.value)">
+                <option value="">-- Pilih kode dari DATABASE_DINASAN_ASP --</option>
+              </select>
+              <button type="button" class="btn btn-sm" id="btnPullAsp" onclick="pullCurrentKodeFromAsp(true)" title="Isi otomatis form dari DATABASE_DINASAN_ASP">Tarik</button>
+            </div>
+            <div class="hint-text" id="aspHelperText">Pilih kode di atas atau ketik Kode Dinasan di bawah untuk mengisi jadwal secara otomatis.</div>
+          </div>
 
-          <button type="button" class="btn" style="width:100%;" onclick="addLegRow()">+ Tambah Leg KA</button>
-          <button type="button" class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="applyFormToDraftList()">Terapkan ke Daftar</button>
+          <div class="form-group">
+            <label for="inputKodeDinasan">Kode Dinasan</label>
+            <input
+              type="text"
+              id="inputKodeDinasan"
+              list="aspKodeDatalist"
+              class="form-control mono"
+              placeholder="Contoh: 1A, 7, 18"
+              oninput="onKodeDinasanInput(this.value)"
+            />
+            <datalist id="aspKodeDatalist"></datalist>
+            <div class="hint-text">Format waktu 24 jam (<code>06.15</code>, <code>17.08</code>). Arahkan kursor di celah baris tabel untuk menyisipkan dinasan atau libur.</div>
+          </div>
+
+          <div id="tripsContainer"></div>
+
+          <div class="form-actions-stack">
+            <button type="button" class="btn" onclick="addTripRow()">+ Tambah Pasangan / Baris KA</button>
+            <button type="button" class="btn btn-primary" onclick="applyFormToDraftList()">Terapkan ke Daftar</button>
+          </div>
         </div>
       </div>
 
       <div class="card">
         <div class="card-header">
           <span>Daftar Pola Dinasan Tersimpan</span>
-          <span id="totalKodeCount">0 kode</span>
+          <span id="totalKodeCount" class="mono">0 kode</span>
         </div>
         <div class="card-body">
           <div class="filter-bar">
@@ -413,26 +958,28 @@
               type="text"
               id="searchKode"
               class="form-control"
-              placeholder="Cari kode dinasan, nomor KA, LIBUR, atau lintas..."
+              placeholder="Cari kode dinasan tersimpan, nomor KA, LIBUR, lintas, atau jam..."
               oninput="renderMasterTable()"
             />
+            <span class="legend-pair">Bingkai Biru = 1 Pasang &bull; &#8942;&#8942; = Geser</span>
           </div>
 
           <div class="table-responsive">
-            <table class="master-table">
+            <table class="master-table" id="masterTable">
               <thead>
                 <tr>
-                  <th style="width:74px;">Kode</th>
-                  <th style="width:48px;">Leg</th>
+                  <th style="width:40px;" title="Angkat & Letakkan">Geser</th>
+                  <th style="width:68px;">Kode</th>
+                  <th style="width:136px;">Pola Perjalanan</th>
                   <th>Nomor KA</th>
                   <th>Lintas</th>
-                  <th style="width:68px;">Mulai</th>
-                  <th style="width:68px;">Habis</th>
-                  <th style="width:186px;">Aksi</th>
+                  <th style="width:72px;">Mulai</th>
+                  <th style="width:72px;">Habis</th>
+                  <th style="width:142px;">Aksi</th>
                 </tr>
               </thead>
               <tbody id="masterTableBody">
-                <tr><td colspan="7" class="empty-state">Memuat data...</td></tr>
+                <tr><td colspan="8" class="empty-state">Memuat data...</td></tr>
               </tbody>
             </table>
           </div>
@@ -445,8 +992,13 @@
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4GQW0v95OHPM5UZ7vL-zT6F6UnZzw3kSTQ7lmYrbDbo7_C3a-JwAMa3qQBHTu0DcV/exec";
 
     let draftRows = [];
+    let aspRows = [];
+    let aspByKode = new Map();
     let hasUnsavedChanges = false;
     let isSaving = false;
+    let pendingInsertAfterIndex = null;
+    let draggedUnitIndex = null;
+    let lastAutoFilledKode = "";
 
     function setStatus(text, type = "") {
       const el = document.getElementById("statusBadge");
@@ -468,15 +1020,48 @@
         .replace(/'/g, "&#39;");
     }
 
-    function formatJamInput(val) {
-      const raw = String(val || "").trim();
-      if (!raw) return "";
-      const digits = raw.replace(/[^0-9]/g, "");
-      if (/^\d{3,4}$/.test(digits)) {
-        const pad = digits.padStart(4, "0");
-        return `${pad.slice(0, 2)}.${pad.slice(2, 4)}`;
+    function formatJam24(val) {
+      if (val === null || val === undefined) return "";
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        const hh = String(val.getHours()).padStart(2, "0");
+        const mm = String(val.getMinutes()).padStart(2, "0");
+        return `${hh}.${mm}`;
       }
-      return raw.replace(":", ".");
+
+      const raw = String(val).trim();
+      if (!raw) return "";
+
+      const isoTimeMatch = raw.match(/(?:T|\s)(\d{1,2}):(\d{2})(?::\d{2})?/);
+      if (isoTimeMatch) {
+        const h = Number(isoTimeMatch[1]);
+        const m = Number(isoTimeMatch[2]);
+        if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+          return `${String(h).padStart(2, "0")}.${String(m).padStart(2, "0")}`;
+        }
+      }
+
+      const sepMatch = raw.match(/^(\d{1,2})[:.](\d{1,2})$/);
+      if (sepMatch) {
+        const h = Number(sepMatch[1]);
+        const mmPadded = sepMatch[2].padEnd(2, "0").slice(0, 2);
+        const m = Number(mmPadded);
+        if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+          return `${String(h).padStart(2, "0")}.${mmPadded}`;
+        }
+        return raw;
+      }
+
+      const digitsOnly = raw.replace(/[^0-9]/g, "");
+      if (digitsOnly.length >= 3 && digitsOnly.length <= 4 && digitsOnly === raw.replace(/[^0-9]/g, "")) {
+        const padded = digitsOnly.padStart(4, "0");
+        const h = Number(padded.slice(0, 2));
+        const m = Number(padded.slice(2, 4));
+        if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+          return `${String(h).padStart(2, "0")}.${String(m).padStart(2, "0")}`;
+        }
+      }
+
+      return raw;
     }
 
     function isLiburRecord(item) {
@@ -484,78 +1069,387 @@
              String(item?.kode_dinasan || "").trim().toUpperCase().startsWith("LIBUR");
     }
 
-    function createLegElement(leg = {}) {
+    /* ================= DATABASE_DINASAN_ASP INTEGRATION ================= */
+    function rebuildAspIndex(rows) {
+      aspRows = Array.isArray(rows) ? rows : [];
+      aspByKode = new Map();
+
+      aspRows.forEach(r => {
+        const kode = String(r.kode_dinasan || "").trim().toUpperCase();
+        if (!kode) return;
+        if (!aspByKode.has(kode)) aspByKode.set(kode, []);
+        aspByKode.get(kode).push({
+          kode_dinasan: kode,
+          urutan_leg: Number(r.urutan_leg) || 1,
+          nomor_ka: String(r.nomor_ka || "").trim().toUpperCase(),
+          lintas: String(r.lintas || "").trim().toUpperCase(),
+          mulai_dinas: formatJam24(r.mulai_dinas),
+          habis_dinas: formatJam24(r.habis_dinas),
+          tanggal_aktif: String(r.tanggal_aktif || "").trim()
+        });
+      });
+
+      aspByKode.forEach(list => {
+        list.sort((a, b) => a.urutan_leg - b.urutan_leg);
+      });
+
+      populateAspControls();
+    }
+
+    function populateAspControls() {
+      const badge = document.getElementById("aspStatusBadge");
+      const selectEl = document.getElementById("selectAspKode");
+      const datalistEl = document.getElementById("aspKodeDatalist");
+      const currentKode = String(document.getElementById("inputKodeDinasan")?.value || "").trim().toUpperCase();
+
+      const codes = Array.from(aspByKode.keys());
+      if (badge) {
+        badge.textContent = codes.length > 0 ? `${codes.length} kode ASP` : "0 kode ASP";
+      }
+
+      if (selectEl) {
+        const optionsHtml = [
+          `<option value="">-- Pilih kode (${codes.length} tersedia) --</option>`,
+          ...codes.map(kode => {
+            const list = aspByKode.get(kode) || [];
+            const kaRingkas = list.map(item => item.nomor_ka).filter(Boolean).join("/");
+            const lintasRingkas = list[0]?.lintas || "";
+            const detail = [kaRingkas, lintasRingkas].filter(Boolean).join(" • ");
+            const selectedAttr = kode === currentKode ? "selected" : "";
+            return `<option value="${escapeHtml(kode)}" ${selectedAttr}>${escapeHtml(kode)}${detail ? ` (${escapeHtml(detail)})` : ""}</option>`;
+          })
+        ];
+        selectEl.innerHTML = optionsHtml.join("");
+      }
+
+      if (datalistEl) {
+        datalistEl.innerHTML = codes
+          .map(kode => `<option value="${escapeHtml(kode)}"></option>`)
+          .join("");
+      }
+
+      updateAspHelperState(currentKode);
+    }
+
+    function updateAspHelperState(kodeRaw) {
+      const kode = String(kodeRaw || "").trim().toUpperCase();
+      const badge = document.getElementById("aspStatusBadge");
+      const helper = document.getElementById("aspHelperText");
+      const selectEl = document.getElementById("selectAspKode");
+
+      if (selectEl && selectEl.value !== kode) {
+        selectEl.value = aspByKode.has(kode) ? kode : "";
+      }
+
+      if (!badge || !helper) return;
+
+      if (!kode) {
+        badge.className = "asp-badge";
+        badge.textContent = aspByKode.size > 0 ? `${aspByKode.size} kode ASP` : "0 kode ASP";
+        helper.textContent = "Pilih kode di atas atau ketik Kode Dinasan di bawah untuk mengisi jadwal secara otomatis.";
+        return;
+      }
+
+      const matched = aspByKode.get(kode);
+      if (matched && matched.length > 0) {
+        badge.className = "asp-badge matched";
+        badge.textContent = `ASP (${matched.length} baris)`;
+        const info = matched.map(m => `${m.nomor_ka} ${m.mulai_dinas}–${m.habis_dinas}`).join(" • ");
+        helper.textContent = `Terhubung ke ASP: ${info}.`;
+      } else {
+        badge.className = "asp-badge";
+        badge.textContent = "Manual";
+        helper.textContent = `Kode "${kode}" tidak ada di ASP; silakan isi detail perjalanan secara manual.`;
+      }
+    }
+
+    function fillFormWithRows(kode, rows) {
+      document.getElementById("inputKodeDinasan").value = kode;
+      const container = document.getElementById("tripsContainer");
+      container.innerHTML = "";
+      rows.forEach(r => {
+        addTripRow({
+          nomor_ka: r.nomor_ka || "",
+          lintas: r.lintas || "",
+          mulai_dinas: formatJam24(r.mulai_dinas),
+          habis_dinas: formatJam24(r.habis_dinas)
+        });
+      });
+      lastAutoFilledKode = kode;
+      updateAspHelperState(kode);
+    }
+
+    function onSelectAspKode(kode) {
+      const cleanKode = String(kode || "").trim().toUpperCase();
+      if (!cleanKode) {
+        updateAspHelperState("");
+        return;
+      }
+      const matched = aspByKode.get(cleanKode);
+      if (matched && matched.length > 0) {
+        fillFormWithRows(cleanKode, matched);
+      } else {
+        document.getElementById("inputKodeDinasan").value = cleanKode;
+        updateAspHelperState(cleanKode);
+      }
+    }
+
+    function onKodeDinasanInput(val) {
+      const cleanKode = String(val || "").trim().toUpperCase();
+      updateAspHelperState(cleanKode);
+
+      if (!cleanKode) {
+        lastAutoFilledKode = "";
+        return;
+      }
+
+      const matched = aspByKode.get(cleanKode);
+      if (matched && matched.length > 0 && cleanKode !== lastAutoFilledKode) {
+        fillFormWithRows(cleanKode, matched);
+      }
+    }
+
+    function pullCurrentKodeFromAsp(showAlertIfMissing = false) {
+      const cleanKode = String(document.getElementById("inputKodeDinasan").value || "").trim().toUpperCase();
+      if (!cleanKode) {
+        if (showAlertIfMissing) alert("Pilih atau isi Kode Dinasan terlebih dahulu.");
+        return;
+      }
+      const matched = aspByKode.get(cleanKode);
+      if (!matched || matched.length === 0) {
+        if (showAlertIfMissing) alert(`Kode dinasan "${cleanKode}" tidak ditemukan di DATABASE_DINASAN_ASP.`);
+        return;
+      }
+      fillFormWithRows(cleanKode, matched);
+    }
+
+    async function loadAspDatabaseFromApi() {
+      const badge = document.getElementById("aspStatusBadge");
+      if (badge) badge.textContent = "Memuat ASP...";
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=get_database_dinasan`);
+        const json = await res.json();
+        if (json.status === "ok" && Array.isArray(json.data)) {
+          rebuildAspIndex(json.data);
+        } else {
+          throw new Error(json.message || "Gagal memuat DATABASE_DINASAN_ASP");
+        }
+      } catch (err) {
+        if (badge) {
+          badge.className = "asp-badge";
+          badge.textContent = "ASP Offline";
+        }
+        const helper = document.getElementById("aspHelperText");
+        if (helper) {
+          helper.textContent = `Gagal memuat ASP (${err.message}). Form tetap bisa diisi manual.`;
+        }
+      }
+    }
+
+    /* ================= UNITS & GROUPING ================= */
+    function buildUnitsFromDraftRows() {
+      const units = [];
+      let i = 0;
+      while (i < draftRows.length) {
+        const current = draftRows[i];
+        if (isLiburRecord(current)) {
+          units.push({
+            type: "LIBUR",
+            kode: String(current.kode_dinasan || "").trim().toUpperCase(),
+            startIdx: i,
+            endIdx: i,
+            rows: [current]
+          });
+          i += 1;
+          continue;
+        }
+
+        const kode = String(current.kode_dinasan || "").trim().toUpperCase();
+        const groupRows = [current];
+        let j = i + 1;
+        while (
+          j < draftRows.length &&
+          !isLiburRecord(draftRows[j]) &&
+          String(draftRows[j].kode_dinasan || "").trim().toUpperCase() === kode
+        ) {
+          groupRows.push(draftRows[j]);
+          j += 1;
+        }
+
+        units.push({
+          type: "DINAS",
+          kode,
+          startIdx: i,
+          endIdx: j - 1,
+          rows: groupRows
+        });
+        i = j;
+      }
+      return units;
+    }
+
+    function getKodePatternSummary(kodeRows) {
+      const count = kodeRows.length;
+      const hasRoundTripFormat = kodeRows.some(r => {
+        const ka = String(r.nomor_ka || "").trim().toUpperCase();
+        const lintas = String(r.lintas || "").trim().toUpperCase();
+        return ka.includes("/") || lintas.split("-").filter(Boolean).length >= 3;
+      });
+
+      if (count >= 2) {
+        return {
+          label: "Pulang & Pergi (PP)",
+          sub: `1 Pasang (${count} baris)`,
+          cssClass: "roundtrip"
+        };
+      }
+
+      if (hasRoundTripFormat) {
+        return {
+          label: "Pulang & Pergi (PP)",
+          sub: "",
+          cssClass: "roundtrip"
+        };
+      }
+
+      return {
+        label: "1 Perjalanan",
+        sub: "",
+        cssClass: "oneway"
+      };
+    }
+
+    /* ================= FORM & TRIP ROWS ================= */
+    function refreshTripBoxHeaders() {
+      const boxes = document.querySelectorAll("#tripsContainer .trip-box");
+      boxes.forEach((box, idx) => {
+        const lbl = box.querySelector(".trip-badge");
+        const delBtn = box.querySelector(".btn-danger-sm");
+        if (lbl) lbl.textContent = `Bagian Pasangan #${idx + 1}`;
+        if (delBtn) delBtn.style.display = boxes.length > 1 ? "inline-flex" : "none";
+      });
+    }
+
+    function createTripElement(item = {}) {
       const div = document.createElement("div");
-      div.className = "leg-box";
+      div.className = "trip-box";
+      const mulaiFormatted = formatJam24(item.mulai_dinas);
+      const habisFormatted = formatJam24(item.habis_dinas);
+
       div.innerHTML = `
-        <div class="leg-box-header">
-          <span class="leg-badge">Leg</span>
-          <button type="button" class="btn-danger-sm" onclick="removeLegRow(this)">Hapus</button>
+        <div class="trip-box-header">
+          <span class="trip-badge">Bagian Pasangan</span>
+          <button type="button" class="btn-danger-sm" onclick="removeTripRow(this)">Hapus</button>
         </div>
-        <div class="leg-fields">
+        <div class="trip-fields">
           <div>
             <label>Nomor KA</label>
-            <input type="text" class="form-control leg-ka" value="${escapeHtml(leg.nomor_ka || "")}" placeholder="Contoh: U98/U99" />
+            <input type="text" class="form-control trip-ka mono" value="${escapeHtml(item.nomor_ka || "")}" placeholder="Contoh: U98/U99" />
           </div>
           <div>
             <label>Lintas</label>
-            <input type="text" class="form-control leg-lintas" value="${escapeHtml(leg.lintas || "")}" placeholder="Contoh: KIS-TNB-KIS" />
+            <input type="text" class="form-control trip-lintas mono" value="${escapeHtml(item.lintas || "")}" placeholder="Contoh: KIS-TNB-KIS" />
           </div>
           <div>
-            <label>Mulai Dinas</label>
-            <input type="text" class="form-control leg-mulai" value="${escapeHtml(leg.mulai_dinas || "")}" placeholder="1708 atau 17.08" onblur="this.value = formatJamInput(this.value)" />
+            <label>Mulai Dinas (24 Jam)</label>
+            <input type="text" class="form-control trip-mulai mono" value="${escapeHtml(mulaiFormatted)}" placeholder="06.15 atau 17.08" onblur="this.value = formatJam24(this.value)" />
           </div>
           <div>
-            <label>Habis Dinas</label>
-            <input type="text" class="form-control leg-habis" value="${escapeHtml(leg.habis_dinas || "")}" placeholder="2035 atau 20.35" onblur="this.value = formatJamInput(this.value)" />
+            <label>Habis Dinas (24 Jam)</label>
+            <input type="text" class="form-control trip-habis mono" value="${escapeHtml(habisFormatted)}" placeholder="13.45 atau 20.35" onblur="this.value = formatJam24(this.value)" />
           </div>
         </div>
       `;
       return div;
     }
 
-    function refreshLegLabels() {
-      const boxes = document.querySelectorAll("#legsContainer .leg-box");
-      boxes.forEach((box, idx) => {
-        const lbl = box.querySelector(".leg-badge");
-        if (lbl) lbl.textContent = `Leg ${idx + 1}`;
-        const delBtn = box.querySelector(".btn-danger-sm");
-        if (delBtn) delBtn.style.display = boxes.length > 1 ? "inline-block" : "none";
-      });
+    function addTripRow(item = {}) {
+      document.getElementById("tripsContainer").appendChild(createTripElement(item));
+      refreshTripBoxHeaders();
     }
 
-    function addLegRow(leg = {}) {
-      document.getElementById("legsContainer").appendChild(createLegElement(leg));
-      refreshLegLabels();
-    }
-
-    function removeLegRow(btn) {
-      const boxes = document.querySelectorAll("#legsContainer .leg-box");
+    function removeTripRow(btn) {
+      const boxes = document.querySelectorAll("#tripsContainer .trip-box");
       if (boxes.length <= 1) return;
-      btn.closest(".leg-box").remove();
-      refreshLegLabels();
+      btn.closest(".trip-box").remove();
+      refreshTripBoxHeaders();
     }
 
-    function resetForm(legs = [{}]) {
+    function syncInsertBanner() {
+      const banner = document.getElementById("insertBanner");
+      const textEl = document.getElementById("insertBannerText");
+      if (!banner || !textEl) return;
+
+      if (pendingInsertAfterIndex !== null) {
+        if (pendingInsertAfterIndex < 0) {
+          textEl.textContent = "Dinasan baru akan disisipkan di paling atas.";
+        } else {
+          const refItem = draftRows[pendingInsertAfterIndex];
+          const refLabel = refItem
+            ? (isLiburRecord(refItem) ? "LIBUR" : `Kode ${refItem.kode_dinasan}`)
+            : `baris #${pendingInsertAfterIndex + 1}`;
+          textEl.textContent = `Sisipkan dinasan baru setelah ${refLabel}.`;
+        }
+        banner.classList.add("active");
+      } else {
+        banner.classList.remove("active");
+      }
+    }
+
+    function cancelInsertPosition() {
+      pendingInsertAfterIndex = null;
+      syncInsertBanner();
+      renderMasterTable();
+    }
+
+    function resetForm(items = [{}], keepInsertPos = false) {
+      lastAutoFilledKode = "";
       document.getElementById("inputKodeDinasan").value = "";
       document.getElementById("formTitle").textContent = "Tambah / Edit Kode Dinasan";
-      const container = document.getElementById("legsContainer");
+      if (!keepInsertPos) {
+        pendingInsertAfterIndex = null;
+      }
+      syncInsertBanner();
+      updateAspHelperState("");
+      const container = document.getElementById("tripsContainer");
       container.innerHTML = "";
-      (Array.isArray(legs) && legs.length > 0 ? legs : [{}]).forEach(item => addLegRow(item));
+      (Array.isArray(items) && items.length > 0 ? items : [{}]).forEach(item => addTripRow(item));
+    }
+
+    function startInsertBetween(afterIdx) {
+      if (isSaving) return;
+      pendingInsertAfterIndex = Math.max(-1, Math.min(Number(afterIdx), draftRows.length - 1));
+      lastAutoFilledKode = "";
+      document.getElementById("inputKodeDinasan").value = "";
+      document.getElementById("formTitle").textContent = "Sisipkan Dinasan Baru";
+      updateAspHelperState("");
+      const container = document.getElementById("tripsContainer");
+      container.innerHTML = "";
+      addTripRow({});
+      syncInsertBanner();
+      renderMasterTable();
+      document.getElementById("inputKodeDinasan").focus();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function editKode(kode) {
+      const upperKode = String(kode || "").trim().toUpperCase();
       const matches = draftRows
-        .filter(item => !isLiburRecord(item) && String(item.kode_dinasan).trim().toUpperCase() === String(kode).trim().toUpperCase())
+        .filter(item => !isLiburRecord(item) && String(item.kode_dinasan).trim().toUpperCase() === upperKode)
         .sort((a, b) => (Number(a.urutan_leg) || 1) - (Number(b.urutan_leg) || 1));
 
       if (matches.length === 0) return;
 
+      pendingInsertAfterIndex = null;
+      syncInsertBanner();
+      lastAutoFilledKode = upperKode;
       document.getElementById("inputKodeDinasan").value = matches[0].kode_dinasan;
-      document.getElementById("formTitle").textContent = `Edit Pola: ${matches[0].kode_dinasan}`;
-      const container = document.getElementById("legsContainer");
+      document.getElementById("formTitle").textContent = `Edit Pasangan Kode: ${matches[0].kode_dinasan}`;
+      updateAspHelperState(upperKode);
+      const container = document.getElementById("tripsContainer");
       container.innerHTML = "";
-      matches.forEach(m => addLegRow(m));
+      matches.forEach(m => addTripRow(m));
+      renderMasterTable();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -567,32 +1461,37 @@
         return;
       }
 
-      const boxes = Array.from(document.querySelectorAll("#legsContainer .leg-box"));
-      const legs = boxes.map((box, idx) => ({
+      const boxes = Array.from(document.querySelectorAll("#tripsContainer .trip-box"));
+      const entries = boxes.map((box, idx) => ({
         kode_dinasan: kodeDinasan,
         urutan_leg: idx + 1,
-        nomor_ka: String(box.querySelector(".leg-ka").value || "").trim().toUpperCase(),
-        lintas: String(box.querySelector(".leg-lintas").value || "").trim().toUpperCase(),
-        mulai_dinas: formatJamInput(box.querySelector(".leg-mulai").value),
-        habis_dinas: formatJamInput(box.querySelector(".leg-habis").value)
+        nomor_ka: String(box.querySelector(".trip-ka").value || "").trim().toUpperCase(),
+        lintas: String(box.querySelector(".trip-lintas").value || "").trim().toUpperCase(),
+        mulai_dinas: formatJam24(box.querySelector(".trip-mulai").value),
+        habis_dinas: formatJam24(box.querySelector(".trip-habis").value)
       })).filter(l => l.nomor_ka || l.lintas || l.mulai_dinas || l.habis_dinas);
 
-      if (legs.length === 0) {
-        alert("Isi minimal 1 leg perjalanan KA.");
+      if (entries.length === 0) {
+        alert("Isi minimal 1 baris perjalanan KA.");
         return;
       }
 
-      const firstIdx = draftRows.findIndex(
+      const existingIdx = draftRows.findIndex(
         r => !isLiburRecord(r) && String(r.kode_dinasan || "").trim().toUpperCase() === kodeDinasan
       );
+      const insertAfter = pendingInsertAfterIndex;
+
       draftRows = draftRows.filter(
         r => isLiburRecord(r) || String(r.kode_dinasan || "").trim().toUpperCase() !== kodeDinasan
       );
 
-      if (firstIdx >= 0) {
-        draftRows.splice(Math.min(firstIdx, draftRows.length), 0, ...legs);
+      if (insertAfter !== null) {
+        const targetPos = Math.max(0, Math.min(insertAfter + 1, draftRows.length));
+        draftRows.splice(targetPos, 0, ...entries);
+      } else if (existingIdx >= 0) {
+        draftRows.splice(Math.min(existingIdx, draftRows.length), 0, ...entries);
       } else {
-        draftRows.push(...legs);
+        draftRows.push(...entries);
       }
 
       resetForm();
@@ -600,10 +1499,47 @@
       markDirty(`Kode ${kodeDinasan} diperbarui di daftar (klik Simpan Semua Perubahan)`);
     }
 
-    function insertLiburAtIndex(idx) {
+    function moveUnit(unitIndex, delta) {
+      if (isSaving) return;
+      const units = buildUnitsFromDraftRows();
+      const targetIdx = unitIndex + delta;
+      if (unitIndex < 0 || unitIndex >= units.length) return;
+      if (targetIdx < 0 || targetIdx >= units.length) return;
+
+      const [movedUnit] = units.splice(unitIndex, 1);
+      units.splice(targetIdx, 0, movedUnit);
+
+      draftRows = units.flatMap(u => u.rows);
+      pendingInsertAfterIndex = null;
+      syncInsertBanner();
+      renderMasterTable();
+      markDirty("Urutan dinasan diubah di daftar (klik Simpan Semua Perubahan)");
+    }
+
+    function reorderUnitToSlot(fromUnitIdx, targetUnitSlot) {
+      if (isSaving) return;
+      const units = buildUnitsFromDraftRows();
+      if (fromUnitIdx === null || fromUnitIdx < 0 || fromUnitIdx >= units.length) return;
+      if (targetUnitSlot < 0 || targetUnitSlot > units.length) return;
+      if (targetUnitSlot === fromUnitIdx || targetUnitSlot === fromUnitIdx + 1) return;
+
+      const [movedUnit] = units.splice(fromUnitIdx, 1);
+      const adjustedSlot = targetUnitSlot > fromUnitIdx ? targetUnitSlot - 1 : targetUnitSlot;
+      units.splice(adjustedSlot, 0, movedUnit);
+
+      draftRows = units.flatMap(u => u.rows);
+      pendingInsertAfterIndex = null;
+      syncInsertBanner();
+      renderMasterTable();
+
+      const label = movedUnit.type === "LIBUR" ? "LIBUR" : `Kode ${movedUnit.kode}`;
+      markDirty(`Urutan ${label} dipindahkan (klik Simpan Semua Perubahan)`);
+    }
+
+    function insertLiburBetween(afterIdx) {
       if (isSaving) return;
       const liburKode = `LIBUR_${Date.now().toString(36).toUpperCase()}`;
-      const insertPos = Math.min(Math.max(0, Number(idx) + 1), draftRows.length);
+      const insertPos = Math.max(0, Math.min(Number(afterIdx) + 1, draftRows.length));
       draftRows.splice(insertPos, 0, {
         kode_dinasan: liburKode,
         urutan_leg: 1,
@@ -612,89 +1548,399 @@
         mulai_dinas: "",
         habis_dinas: ""
       });
+      pendingInsertAfterIndex = null;
+      syncInsertBanner();
       renderMasterTable();
       markDirty("LIBUR disisipkan di daftar (klik Simpan Semua Perubahan)");
     }
 
-    function deleteRowAtIndex(idx) {
+    function deleteUnit(unitIndex) {
       if (isSaving) return;
-      const target = draftRows[idx];
-      if (!target) return;
+      const units = buildUnitsFromDraftRows();
+      const targetUnit = units[unitIndex];
+      if (!targetUnit) return;
 
-      if (isLiburRecord(target)) {
-        draftRows.splice(idx, 1);
+      if (targetUnit.type === "LIBUR") {
+        draftRows.splice(targetUnit.startIdx, 1);
+        pendingInsertAfterIndex = null;
+        syncInsertBanner();
         renderMasterTable();
         markDirty("LIBUR dihapus dari daftar (klik Simpan Semua Perubahan)");
         return;
       }
 
-      const kode = String(target.kode_dinasan || "").trim().toUpperCase();
+      if (targetUnit.rows.length > 1) {
+        const ok = confirm(
+          `Kode dinasan "${targetUnit.kode}" terdiri dari ${targetUnit.rows.length} baris (1 pasang). Menghapusnya akan menghapus seluruh pasangan tersebut. Lanjutkan?`
+        );
+        if (!ok) return;
+      }
+
       draftRows = draftRows.filter(
-        r => isLiburRecord(r) || String(r.kode_dinasan || "").trim().toUpperCase() !== kode
+        r => isLiburRecord(r) || String(r.kode_dinasan || "").trim().toUpperCase() !== targetUnit.kode
       );
+      pendingInsertAfterIndex = null;
+      syncInsertBanner();
       renderMasterTable();
-      markDirty(`Kode ${kode} dihapus dari daftar (klik Simpan Semua Perubahan)`);
+      markDirty(`Kode ${targetUnit.kode} dihapus dari daftar (klik Simpan Semua Perubahan)`);
     }
 
+    let pointerDragState = null;
+
+function getUnitCenterY_(unitIndex) {
+  const rows = Array.from(document.querySelectorAll(`#masterTableBody tr[data-unit-index="${unitIndex}"]`));
+  if (rows.length === 0) return null;
+  const firstRect = rows[0].getBoundingClientRect();
+  const lastRect = rows[rows.length - 1].getBoundingClientRect();
+  return (firstRect.top + lastRect.bottom) / 2;
+}
+
+function createFloatingGhost_(unit, widthPx) {
+  const ghost = document.createElement("div");
+  ghost.className = "floating-drag-ghost";
+  ghost.style.width = `${Math.min(Math.max(widthPx, 480), window.innerWidth - 32)}px`;
+
+  const summary = unit.type === "LIBUR" ? null : getKodePatternSummary(unit.rows);
+  const bodyHtml = unit.type === "LIBUR"
+    ? `
+      <tr>
+        <td style="text-align:center;width:68px;"><span class="kode-pill mono">LIBUR</span></td>
+        <td colspan="4" style="text-align:center;"><span class="libur-banner">LIBUR</span></td>
+      </tr>
+    `
+    : unit.rows.map((row, idx) => `
+      <tr>
+        ${idx === 0 ? `
+          <td rowspan="${unit.rows.length}" style="text-align:center;width:68px;background:#eef2ff;font-weight:800;">
+            <span class="kode-pill mono">${escapeHtml(unit.kode)}</span>
+          </td>
+          <td rowspan="${unit.rows.length}" style="text-align:center;width:130px;background:#eef2ff;">
+            <span class="trip-pill ${summary.cssClass}">${escapeHtml(summary.label)}</span>
+          </td>
+        ` : ""}
+        <td class="mono" style="text-align:center;font-weight:700;">
+          ${unit.rows.length > 1 ? `<span class="seq-chip">#${idx + 1}</span>` : ""}${escapeHtml(row.nomor_ka)}
+        </td>
+        <td class="mono" style="text-align:center;">${escapeHtml(row.lintas)}</td>
+        <td class="mono" style="text-align:center;white-space:nowrap;">${escapeHtml(formatJam24(row.mulai_dinas))} – ${escapeHtml(formatJam24(row.habis_dinas))}</td>
+      </tr>
+    `).join("");
+
+  ghost.innerHTML = `<table><tbody>${bodyHtml}</tbody></table>`;
+  document.body.appendChild(ghost);
+  return ghost;
+}
+
+function positionGhost_(ghost, clientX, clientY, offsetX, offsetY) {
+  const rect = ghost.getBoundingClientRect();
+  const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+  const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+  const left = Math.min(Math.max(8, clientX - offsetX), maxLeft);
+  const top = Math.min(Math.max(8, clientY - offsetY), maxTop);
+  ghost.style.transform = `translate3d(${left}px, ${top}px, 0) scale(1.02) rotate(-0.4deg)`;
+}
+
+function handlePointerDragStart(e, unitIndex) {
+  if (isSaving || e.button !== 0) return;
+  const handleEl = e.currentTarget;
+  if (handleEl.classList.contains("disabled")) return;
+
+  const units = buildUnitsFromDraftRows();
+  const unit = units[unitIndex];
+  if (!unit) return;
+
+  e.preventDefault();
+
+  const tableEl = document.getElementById("masterTable");
+  const tableWidth = tableEl ? tableEl.getBoundingClientRect().width : 680;
+  const unitLabel = unit.type === "LIBUR" ? "LIBUR" : `Kode ${unit.kode}`;
+
+  pointerDragState = {
+    startX: e.clientX,
+    startY: e.clientY,
+    offsetX: 24,
+    offsetY: 20,
+    activeIndex: unitIndex,
+    initialIndex: unitIndex,
+    unitLabel,
+    tableWidth,
+    moved: false,
+    ghost: null
+  };
+
+  window.addEventListener("pointermove", handlePointerDragMove);
+  window.addEventListener("pointerup", handlePointerDragEnd);
+  window.addEventListener("pointercancel", handlePointerDragEnd);
+}
+
+function handlePointerDragMove(e) {
+  if (!pointerDragState) return;
+
+  const dx = e.clientX - pointerDragState.startX;
+  const dy = e.clientY - pointerDragState.startY;
+
+  if (!pointerDragState.moved) {
+    if (Math.hypot(dx, dy) < 5) return;
+    pointerDragState.moved = true;
+
+    const units = buildUnitsFromDraftRows();
+    const currentUnit = units[pointerDragState.activeIndex];
+    if (!currentUnit) return;
+
+    pointerDragState.ghost = createFloatingGhost_(currentUnit, pointerDragState.tableWidth);
+    document.body.style.cursor = "grabbing";
+    document.querySelectorAll(`#masterTableBody tr[data-unit-index="${pointerDragState.activeIndex}"]`).forEach(tr => {
+      tr.classList.add("is-drag-source");
+    });
+  }
+
+  if (pointerDragState.ghost) {
+    positionGhost_(
+      pointerDragState.ghost,
+      e.clientX,
+      e.clientY,
+      pointerDragState.offsetX,
+      pointerDragState.offsetY
+    );
+  }
+
+  const units = buildUnitsFromDraftRows();
+  const currIdx = pointerDragState.activeIndex;
+
+  // Geser ke atas jika kursor melewati tengah unit di atasnya
+  if (currIdx > 0) {
+    const prevCenterY = getUnitCenterY_(currIdx - 1);
+    if (prevCenterY !== null && e.clientY < prevCenterY) {
+      const [movedUnit] = units.splice(currIdx, 1);
+      units.splice(currIdx - 1, 0, movedUnit);
+      draftRows = units.flatMap(u => u.rows);
+      pointerDragState.activeIndex = currIdx - 1;
+      renderMasterTable();
+      document.querySelectorAll(`#masterTableBody tr[data-unit-index="${pointerDragState.activeIndex}"]`).forEach(tr => {
+        tr.classList.add("is-drag-source");
+      });
+      return;
+    }
+  }
+
+  // Geser ke bawah jika kursor melewati tengah unit di bawahnya
+  if (currIdx < units.length - 1) {
+    const nextCenterY = getUnitCenterY_(currIdx + 1);
+    if (nextCenterY !== null && e.clientY > nextCenterY) {
+      const [movedUnit] = units.splice(currIdx, 1);
+      units.splice(currIdx + 1, 0, movedUnit);
+      draftRows = units.flatMap(u => u.rows);
+      pointerDragState.activeIndex = currIdx + 1;
+      renderMasterTable();
+      document.querySelectorAll(`#masterTableBody tr[data-unit-index="${pointerDragState.activeIndex}"]`).forEach(tr => {
+        tr.classList.add("is-drag-source");
+      });
+    }
+  }
+}
+
+function handlePointerDragEnd() {
+  window.removeEventListener("pointermove", handlePointerDragMove);
+  window.removeEventListener("pointerup", handlePointerDragEnd);
+  window.removeEventListener("pointercancel", handlePointerDragEnd);
+  document.body.style.cursor = "";
+
+  if (!pointerDragState) return;
+
+  const { moved, initialIndex, activeIndex, unitLabel, ghost } = pointerDragState;
+  if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+  pointerDragState = null;
+
+  renderMasterTable();
+
+  if (moved && initialIndex !== activeIndex) {
+    pendingInsertAfterIndex = null;
+    syncInsertBanner();
+    markDirty(`Urutan ${unitLabel} dipindahkan (klik Simpan Semua Perubahan)`);
+  }
+}
+
+function buildBetweenInsertRowHtml(afterIdx, _slotIndex, disabledAttr) {
+  const isSelectedTarget = pendingInsertAfterIndex === afterIdx;
+  return `
+    <tr class="between-row">
+      <td colspan="8">
+        <div class="between-strip ${isSelectedTarget ? "is-target" : ""}">
+          <span class="between-line"></span>
+          <div class="between-actions">
+            <button type="button" class="between-insert-btn" ${disabledAttr} onclick="startInsertBetween(${afterIdx})">
+              + Dinasan
+            </button>
+            <button type="button" class="between-insert-btn libur" ${disabledAttr} onclick="insertLiburBetween(${afterIdx})">
+              + Libur
+            </button>
+          </div>
+          <span class="between-line"></span>
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+function buildDragHandleHtml(unitIndex, canDrag, labelText) {
+  return `
+    <span
+      class="drag-handle ${canDrag ? "" : "disabled"}"
+      tabindex="${canDrag ? "0" : "-1"}"
+      role="button"
+      aria-label="Angkat dan letakkan ${escapeHtml(labelText)}"
+      title="${canDrag ? "Tahan & seret untuk menggeser" : "Nonaktifkan filter pencarian untuk menggeser"}"
+      ${canDrag ? `onpointerdown="handlePointerDragStart(event, ${unitIndex})"` : ""}
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <circle cx="9" cy="6" r="1.75"></circle>
+        <circle cx="15" cy="6" r="1.75"></circle>
+        <circle cx="9" cy="12" r="1.75"></circle>
+        <circle cx="15" cy="12" r="1.75"></circle>
+        <circle cx="9" cy="18" r="1.75"></circle>
+        <circle cx="15" cy="18" r="1.75"></circle>
+      </svg>
+    </span>
+  `;
+}
+ 
     function renderMasterTable() {
       const q = String(document.getElementById("searchKode").value || "").trim().toLowerCase();
       const tbody = document.getElementById("masterTableBody");
+      const units = buildUnitsFromDraftRows();
 
-      const indexed = draftRows.map((item, idx) => ({ item, idx }));
-      const filtered = indexed.filter(({ item }) => {
-        if (!q) return true;
-        return (
-          String(item.kode_dinasan || "").toLowerCase().includes(q) ||
-          String(item.nomor_ka || "").toLowerCase().includes(q) ||
-          String(item.lintas || "").toLowerCase().includes(q)
-        );
-      });
+      const filteredUnits = units
+        .map((unit, unitIndex) => ({ unit, unitIndex }))
+        .filter(({ unit }) => {
+          if (!q) return true;
+          if (unit.type === "LIBUR") {
+            return "libur".includes(q);
+          }
+          const summary = getKodePatternSummary(unit.rows);
+          if (
+            unit.kode.toLowerCase().includes(q) ||
+            summary.label.toLowerCase().includes(q) ||
+            summary.sub.toLowerCase().includes(q)
+          ) {
+            return true;
+          }
+          return unit.rows.some(r => {
+            const mulaiFmt = formatJam24(r.mulai_dinas).toLowerCase();
+            const habisFmt = formatJam24(r.habis_dinas).toLowerCase();
+            return (
+              String(r.nomor_ka || "").toLowerCase().includes(q) ||
+              String(r.lintas || "").toLowerCase().includes(q) ||
+              mulaiFmt.includes(q) ||
+              habisFmt.includes(q)
+            );
+          });
+        });
 
       const baseItems = draftRows.filter(i => !isLiburRecord(i));
       const uniqueKodes = new Set(baseItems.map(i => String(i.kode_dinasan || "").trim().toUpperCase()).filter(Boolean));
-      document.getElementById("totalKodeCount").textContent = `${uniqueKodes.size} kode (${baseItems.length} leg)`;
+      document.getElementById("totalKodeCount").textContent = `${uniqueKodes.size} kode (${baseItems.length} baris)`;
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">Belum ada data pola dinasan tersimpan.</td></tr>`;
+      if (filteredUnits.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Belum ada data pola dinasan tersimpan.</td></tr>`;
         return;
       }
 
       const dis = isSaving ? "disabled" : "";
+      const isUnfiltered = !q;
+      const htmlParts = [];
 
-      tbody.innerHTML = filtered.map(({ item, idx }) => {
-        if (isLiburRecord(item)) {
-          return `
-            <tr class="row-libur-slot">
+      if (isUnfiltered) {
+        htmlParts.push(buildBetweenInsertRowHtml(-1, 0, dis));
+      }
+
+      filteredUnits.forEach(({ unit, unitIndex }) => {
+        const canReorder = !isSaving && isUnfiltered;
+        const canUp = canReorder && unitIndex > 0;
+        const canDown = canReorder && unitIndex < units.length - 1;
+
+        const moveButtons = `
+          <button type="button" class="btn-move-sm" title="Geser ke Atas" aria-label="Geser ke Atas" ${canUp ? "" : "disabled"} onclick="moveUnit(${unitIndex}, -1)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+          </button>
+          <button type="button" class="btn-move-sm" title="Geser ke Bawah" aria-label="Geser ke Bawah" ${canDown ? "" : "disabled"} onclick="moveUnit(${unitIndex}, 1)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        `;
+
+        if (unit.type === "LIBUR") {
+          htmlParts.push(`
+            <tr class="row-libur-slot" data-unit-index="${unitIndex}">
+              <td style="text-align:center;">
+                ${buildDragHandleHtml(unitIndex, canReorder, "LIBUR")}
+              </td>
               <td colspan="6" style="text-align:center;">
                 <span class="libur-banner">LIBUR</span>
               </td>
               <td style="text-align:center;">
-                <button type="button" class="btn-danger-sm" ${dis} onclick="deleteRowAtIndex(${idx})">Hapus Libur</button>
+                <div class="action-group">
+                  ${moveButtons}
+                  <button type="button" class="btn-danger-sm" ${dis} onclick="deleteUnit(${unitIndex})">Hapus</button>
+                </div>
               </td>
             </tr>
+          `);
+        } else {
+          const spanCount = unit.rows.length;
+          const isPair = spanCount > 1;
+          const summary = getKodePatternSummary(unit.rows);
+          const kodeEsc = escapeHtml(unit.kode);
+
+          const sharedActionHtml = `
+            <div class="action-group">
+              ${moveButtons}
+              <button type="button" class="btn btn-sm" ${dis} onclick="editKode('${kodeEsc}')">Edit</button>
+              <button type="button" class="btn-danger-sm" ${dis} onclick="deleteUnit(${unitIndex})">Hapus</button>
+            </div>
           `;
+
+          unit.rows.forEach((row, rIdx) => {
+            const isFirst = rIdx === 0;
+            const isLast = rIdx === spanCount - 1;
+            const rowClasses = isPair
+              ? `pair-row ${isFirst ? "pair-start" : ""} ${isLast ? "pair-end" : ""}`
+              : "unit-single";
+
+            htmlParts.push(`
+              <tr class="${rowClasses}" data-unit-index="${unitIndex}">
+                ${isFirst ? `
+                  <td rowspan="${spanCount}" class="${isPair ? "pair-span-cell" : ""}" style="text-align:center;">
+                    ${buildDragHandleHtml(unitIndex, canReorder, `Kode ${unit.kode}`)}
+                  </td>
+                  <td rowspan="${spanCount}" class="${isPair ? "pair-span-cell" : ""}" style="text-align:center;">
+                    <span class="kode-pill mono">${kodeEsc}</span>
+                  </td>
+                  <td rowspan="${spanCount}" class="${isPair ? "pair-span-cell" : ""}" style="text-align:center;">
+                    <span class="trip-pill ${summary.cssClass}">${escapeHtml(summary.label)}</span>
+                    ${summary.sub ? `<div class="pair-subnote mono">${escapeHtml(summary.sub)}</div>` : ""}
+                  </td>
+                ` : ""}
+                <td class="mono" style="text-align:center;font-weight:700;">
+                  ${isPair ? `<span class="seq-chip">#${rIdx + 1}</span>` : ""}${escapeHtml(row.nomor_ka)}
+                </td>
+                <td class="mono" style="text-align:center;">${escapeHtml(row.lintas)}</td>
+                <td class="mono" style="text-align:center;">${escapeHtml(formatJam24(row.mulai_dinas))}</td>
+                <td class="mono" style="text-align:center;">${escapeHtml(formatJam24(row.habis_dinas))}</td>
+                ${isFirst ? `
+                  <td rowspan="${spanCount}" class="${isPair ? "pair-span-cell" : ""}" style="text-align:center;">
+                    ${sharedActionHtml}
+                  </td>
+                ` : ""}
+              </tr>
+            `);
+          });
         }
 
-        const kodeEsc = escapeHtml(item.kode_dinasan);
-        const legNum = Number(item.urutan_leg) || 1;
-        return `
-          <tr>
-            <td style="text-align:center;"><span class="kode-pill">${kodeEsc}</span></td>
-            <td style="text-align:center;font-weight:700;">${legNum}</td>
-            <td style="text-align:center;font-weight:700;">${escapeHtml(item.nomor_ka)}</td>
-            <td style="text-align:center;">${escapeHtml(item.lintas)}</td>
-            <td style="text-align:center;">${escapeHtml(item.mulai_dinas)}</td>
-            <td style="text-align:center;">${escapeHtml(item.habis_dinas)}</td>
-            <td style="text-align:center;">
-              <div class="action-group">
-                <button type="button" class="btn-libur-sm" ${dis} onclick="insertLiburAtIndex(${idx})">+ Libur</button>
-                <button type="button" class="btn btn-sm" ${dis} onclick="editKode('${kodeEsc}')">Edit</button>
-                <button type="button" class="btn-danger-sm" ${dis} onclick="deleteRowAtIndex(${idx})">Hapus</button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join("");
+        if (isUnfiltered) {
+          htmlParts.push(buildBetweenInsertRowHtml(unit.endIdx, unitIndex + 1, dis));
+        }
+      });
+
+      tbody.innerHTML = htmlParts.join("");
     }
 
     async function loadPolaFromApi() {
@@ -707,8 +1953,14 @@
         const res = await fetch(`${APPS_SCRIPT_URL}?action=get_master`);
         const json = await res.json();
         if (json.status === "ok" && Array.isArray(json.data)) {
-          draftRows = json.data;
+          draftRows = json.data.map(row => ({
+            ...row,
+            mulai_dinas: isLiburRecord(row) ? "" : formatJam24(row.mulai_dinas),
+            habis_dinas: isLiburRecord(row) ? "" : formatJam24(row.habis_dinas)
+          }));
           hasUnsavedChanges = false;
+          pendingInsertAfterIndex = null;
+          syncInsertBanner();
           renderMasterTable();
           setStatus(`Tersimpan ${draftRows.filter(i => !isLiburRecord(i)).length} baris pola`, "ok");
         } else {
@@ -724,27 +1976,30 @@
 
       const pendingKode = String(document.getElementById("inputKodeDinasan").value || "").trim().toUpperCase();
       if (pendingKode) {
-        const boxes = Array.from(document.querySelectorAll("#legsContainer .leg-box"));
-        const pendingLegs = boxes.map((box, idx) => ({
+        const boxes = Array.from(document.querySelectorAll("#tripsContainer .trip-box"));
+        const pendingEntries = boxes.map((box, idx) => ({
           kode_dinasan: pendingKode,
           urutan_leg: idx + 1,
-          nomor_ka: String(box.querySelector(".leg-ka").value || "").trim().toUpperCase(),
-          lintas: String(box.querySelector(".leg-lintas").value || "").trim().toUpperCase(),
-          mulai_dinas: formatJamInput(box.querySelector(".leg-mulai").value),
-          habis_dinas: formatJamInput(box.querySelector(".leg-habis").value)
+          nomor_ka: String(box.querySelector(".trip-ka").value || "").trim().toUpperCase(),
+          lintas: String(box.querySelector(".trip-lintas").value || "").trim().toUpperCase(),
+          mulai_dinas: formatJam24(box.querySelector(".trip-mulai").value),
+          habis_dinas: formatJam24(box.querySelector(".trip-habis").value)
         })).filter(l => l.nomor_ka || l.lintas || l.mulai_dinas || l.habis_dinas);
 
-        if (pendingLegs.length > 0) {
+        if (pendingEntries.length > 0) {
           const firstIdx = draftRows.findIndex(
             r => !isLiburRecord(r) && String(r.kode_dinasan || "").trim().toUpperCase() === pendingKode
           );
+          const insertAfter = pendingInsertAfterIndex;
           draftRows = draftRows.filter(
             r => isLiburRecord(r) || String(r.kode_dinasan || "").trim().toUpperCase() !== pendingKode
           );
-          if (firstIdx >= 0) {
-            draftRows.splice(Math.min(firstIdx, draftRows.length), 0, ...pendingLegs);
+          if (insertAfter !== null) {
+            draftRows.splice(Math.max(0, Math.min(insertAfter + 1, draftRows.length)), 0, ...pendingEntries);
+          } else if (firstIdx >= 0) {
+            draftRows.splice(Math.min(firstIdx, draftRows.length), 0, ...pendingEntries);
           } else {
-            draftRows.push(...pendingLegs);
+            draftRows.push(...pendingEntries);
           }
         }
       }
@@ -785,8 +2040,8 @@
               urutan_leg: Number(r.urutan_leg) || (idx + 1),
               nomor_ka: String(r.nomor_ka || "").trim().toUpperCase(),
               lintas: String(r.lintas || "").trim().toUpperCase(),
-              mulai_dinas: formatJamInput(r.mulai_dinas),
-              habis_dinas: formatJamInput(r.habis_dinas)
+              mulai_dinas: formatJam24(r.mulai_dinas),
+              habis_dinas: formatJam24(r.habis_dinas)
             }));
 
           groups.push({ kode_dinasan: kode, legs });
@@ -806,6 +2061,7 @@
         }
 
         hasUnsavedChanges = false;
+        pendingInsertAfterIndex = null;
         resetForm();
         await loadPolaFromApi();
         setStatus("Semua perubahan tersimpan ke spreadsheet", "ok");
@@ -820,6 +2076,7 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       resetForm();
+      loadAspDatabaseFromApi();
       loadPolaFromApi();
     });
   </script>
