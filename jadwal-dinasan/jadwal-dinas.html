@@ -35,6 +35,10 @@
       --status-ok-border: #16a34a;
       --status-ok-text: #14532d;
 
+      --status-warn-bg: #fef3c7;
+      --status-warn-border: #d97706;
+      --status-warn-text: #92400e;
+
       --status-err-bg: #fee2e2;
       --status-err-border: #dc2626;
       --status-err-text: #7f1d1d;
@@ -47,9 +51,7 @@
       --shadow-sheet: 0 10px 28px -6px rgba(15, 23, 42, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -66,7 +68,7 @@
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     /* ================= TOP COMMAND BAR ================= */
@@ -104,30 +106,11 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
     }
 
-    .brand-text {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-
-    .brand-title {
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--kai-navy);
-      letter-spacing: -0.01em;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .brand-subtitle {
-      font-size: 11.5px;
-      font-weight: 500;
-      color: var(--text-muted);
-    }
+    .brand-text { display: flex; flex-direction: column; gap: 1px; }
+    .brand-title { font-size: 14px; font-weight: 800; color: var(--kai-navy); letter-spacing: -0.01em; }
+    .brand-subtitle { font-size: 11.5px; font-weight: 500; color: var(--text-muted); }
 
     .sync-pill {
       display: inline-flex;
@@ -140,41 +123,16 @@
       border: 1px solid var(--border-ui);
       background: var(--surface-subtle);
       color: var(--text-secondary);
-      transition: all 0.2s ease;
     }
 
-    .sync-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #94a3b8;
-      flex-shrink: 0;
-    }
-
-    .sync-pill.loading .sync-dot {
-      background: #2563eb;
-      animation: pulseDot 1s infinite ease-in-out;
-    }
-
-    .sync-pill.ok {
-      background: var(--status-ok-bg);
-      border-color: var(--status-ok-border);
-      color: var(--status-ok-text);
-    }
-
-    .sync-pill.ok .sync-dot {
-      background: #16a34a;
-    }
-
-    .sync-pill.err {
-      background: var(--status-err-bg);
-      border-color: var(--status-err-border);
-      color: var(--status-err-text);
-    }
-
-    .sync-pill.err .sync-dot {
-      background: #dc2626;
-    }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+    .sync-pill.loading .sync-dot { background: #2563eb; animation: pulseDot 1s infinite ease-in-out; }
+    .sync-pill.ok { background: var(--status-ok-bg); border-color: var(--status-ok-border); color: var(--status-ok-text); }
+    .sync-pill.ok .sync-dot { background: #16a34a; }
+    .sync-pill.warn { background: var(--status-warn-bg); border-color: var(--status-warn-border); color: var(--status-warn-text); }
+    .sync-pill.warn .sync-dot { background: #d97706; }
+    .sync-pill.err { background: var(--status-err-bg); border-color: var(--status-err-border); color: var(--status-err-text); }
+    .sync-pill.err .sync-dot { background: #dc2626; }
 
     @keyframes pulseDot {
       0%, 100% { opacity: 1; transform: scale(1); }
@@ -184,7 +142,7 @@
     .controls-cluster {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
@@ -209,20 +167,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: background 0.15s, color 0.15s;
     }
 
-    .btn-icon-nav:hover {
-      background: #e2e8f0;
-      color: var(--kai-navy);
-    }
-
-    .btn-icon-nav:focus-visible,
-    .btn:focus-visible,
-    .date-input:focus-visible {
-      outline: 2px solid var(--kai-navy);
-      outline-offset: 1px;
-    }
+    .btn-icon-nav:hover { background: #e2e8f0; color: var(--kai-navy); }
 
     .date-input-wrap {
       display: inline-flex;
@@ -247,87 +194,72 @@
       cursor: pointer;
     }
 
-    .divider-v {
-      width: 1px;
-      height: 22px;
-      background: var(--border-ui);
-      margin: 0 2px;
-    }
+    .divider-v { width: 1px; height: 22px; background: var(--border-ui); margin: 0 2px; }
 
     .btn {
-      height: 36px;
-      padding: 0 12px;
+      height: 34px;
+      padding: 0 10px;
       border-radius: var(--radius-sm);
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       font-family: inherit;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       border: 1px solid transparent;
       transition: all 0.15s ease;
       white-space: nowrap;
-      user-select: none;
     }
 
-    .btn:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary { background: #ffffff; border-color: var(--border-ui); color: var(--text-primary); }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-subtle); border-color: var(--border-ui-strong); color: var(--kai-navy); }
+    .btn-secondary.active-mode { background: #fef3c7; border-color: #d97706; color: #92400e; }
+    .btn-outline-navy { background: var(--kai-navy-light); border-color: #c7d2fe; color: var(--kai-navy); }
+    .btn-outline-navy:hover:not(:disabled) { background: #e0e7ff; }
+    .btn-primary { background: var(--kai-navy); border-color: var(--kai-navy); color: #ffffff; }
+    .btn-primary:hover:not(:disabled) { background: var(--kai-navy-dark); }
+    .btn-draft { background: #eff6ff; border-color: #60a5fa; color: #1d4ed8; }
+    .btn-draft:hover:not(:disabled) { background: #dbeafe; }
+    .btn-success { background: #15803d; border-color: #166534; color: #ffffff; }
+    .btn-success:hover:not(:disabled) { background: #166534; }
+
+    .spin-icon { animation: spin360 0.85s linear infinite; }
+    @keyframes spin360 { to { transform: rotate(360deg); } }
+
+    /* ================= DUPLICATE NOTIFICATION BANNER ================= */
+    .dup-alert-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fef2f2;
+      border: 1px solid #f87171;
+      color: #7f1d1d;
+      border-radius: var(--radius-md);
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
     }
 
-    .btn-secondary {
+    .dup-alert-banner.visible { display: flex; }
+    .dup-alert-close {
+      border: 1px solid #fca5a5;
       background: #ffffff;
-      border-color: var(--border-ui);
-      color: var(--text-primary);
-      box-shadow: var(--shadow-sm);
+      color: #991b1b;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
-    .btn-secondary:hover:not(:disabled) {
-      background: var(--surface-subtle);
-      border-color: var(--border-ui-strong);
-      color: var(--kai-navy);
-    }
-
-    .btn-outline-navy {
-      background: var(--kai-navy-light);
-      border-color: #c7d2fe;
-      color: var(--kai-navy);
-    }
-
-    .btn-outline-navy:hover:not(:disabled) {
-      background: #e0e7ff;
-      border-color: #a5b4fc;
-    }
-
-    .btn-primary {
-      background: var(--kai-navy);
-      border-color: var(--kai-navy);
-      color: #ffffff;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--kai-navy-dark);
-      border-color: var(--kai-navy-dark);
-    }
-
-    .spin-icon {
-      animation: spin360 0.85s linear infinite;
-    }
-
-    @keyframes spin360 {
-      to { transform: rotate(360deg); }
-    }
-
-    /* ================= SIDE-BY-SIDE DUAL DAY WORKSPACE ================= */
-    .board-scroll-stage {
-      width: 100%;
-      overflow-x: auto;
-      padding-bottom: 10px;
-    }
+    /* ================= DUAL DAY WORKSPACE ================= */
+    .board-scroll-stage { width: 100%; overflow-x: auto; padding-bottom: 10px; }
 
     .dual-day-grid {
       display: grid;
@@ -337,14 +269,8 @@
       align-items: start;
     }
 
-    .day-column {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      min-width: 0;
-    }
+    .day-column { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
-    /* Mini Summary Bar per Hari */
     .day-meta-strip {
       display: flex;
       align-items: center;
@@ -358,32 +284,21 @@
       flex-wrap: wrap;
     }
 
-    .day-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--kai-navy);
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-    }
+    .day-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: var(--kai-navy); }
+    .day-tag-badge { background: var(--kai-navy); color: #ffffff; font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
 
-    .day-tag-badge {
-      background: var(--kai-navy);
-      color: #ffffff;
+    .doc-state-pill {
       font-size: 10.5px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 4px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      border: 1px solid transparent;
     }
 
-    .day-stats-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .doc-state-pill.terkirim { background: var(--status-ok-bg); border-color: #86efac; color: var(--status-ok-text); }
+    .doc-state-pill.draft { background: var(--status-warn-bg); border-color: #fcd34d; color: var(--status-warn-text); }
+
+    .day-stats-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     .stat-chip {
       display: inline-flex;
@@ -399,30 +314,9 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .stat-chip strong {
-      font-weight: 800;
-      color: var(--text-primary);
-    }
-
-    .stat-chip.libur {
-      background: #fff7ed;
-      border-color: #fdba74;
-      color: #9a3412;
-    }
-
-    .stat-chip.libur strong {
-      color: #c2410c;
-    }
-
-    .stat-chip.cuti {
-      background: #fef2f2;
-      border-color: #fecaca;
-      color: #991b1b;
-    }
-
-    .stat-chip.cuti strong {
-      color: #b91c1c;
-    }
+    .stat-chip.libur { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+    .stat-chip.cuti { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .stat-chip.batal { background: #fee2e2; border-color: #f87171; color: #991b1b; }
 
     /* ================= FORM O.241 DOCUMENT SHEET ================= */
     .day-panel {
@@ -443,46 +337,13 @@
       gap: 8px;
     }
 
-    .logo-slot {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      height: 36px;
-    }
+    .logo-slot { display: flex; align-items: center; justify-content: flex-start; height: 36px; }
+    .logo-slot.right { justify-content: flex-end; }
+    .logo-slot img { max-height: 34px; max-width: 100%; width: auto; object-fit: contain; display: block; }
 
-    .logo-slot.right {
-      justify-content: flex-end;
-    }
-
-    .logo-slot img {
-      max-height: 34px;
-      max-width: 100%;
-      width: auto;
-      object-fit: contain;
-      display: block;
-    }
-
-    .panel-title-block {
-      text-align: center;
-      line-height: 1.3;
-    }
-
-    .panel-title-block .org {
-      font-size: 10.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
-    }
-
-    .panel-title-block .doc-title {
-      font-size: 12px;
-      font-weight: 800;
-      color: var(--kai-navy);
-      text-transform: uppercase;
-      margin-top: 1px;
-    }
-
+    .panel-title-block { text-align: center; line-height: 1.3; }
+    .panel-title-block .org { font-size: 10.5px; font-weight: 700; color: var(--text-primary); text-transform: uppercase; }
+    .panel-title-block .doc-title { font-size: 12px; font-weight: 800; color: var(--kai-navy); text-transform: uppercase; margin-top: 1px; }
     .panel-title-block .date-line {
       display: inline-block;
       font-size: 10.5px;
@@ -520,15 +381,26 @@
       text-transform: uppercase;
       padding: 5px 4px;
       font-size: 9.5px;
-      letter-spacing: 0.015em;
     }
 
-    table.o241-table tbody tr.data-row:nth-child(even) {
-      background-color: var(--row-zebra);
+    table.o241-table tbody tr.data-row:nth-child(even) { background-color: var(--row-zebra); }
+    table.o241-table tbody tr.data-row:hover { background-color: var(--row-hover); }
+
+    table.o241-table tbody tr.row-ka-batal td {
+      background-color: #fef2f2 !important;
+      color: #7f1d1d;
     }
 
-    table.o241-table tbody tr.data-row:hover {
-      background-color: var(--row-hover);
+    .batal-tag {
+      display: inline-block;
+      margin-top: 2px;
+      background: #dc2626;
+      color: #ffffff;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 8px;
+      font-weight: 800;
+      padding: 1px 4px;
+      border-radius: 3px;
     }
 
     .section-bar td {
@@ -539,7 +411,6 @@
       text-transform: uppercase;
       padding: 4.5px 7px;
       font-size: 10px;
-      letter-spacing: 0.02em;
     }
 
     .sub-col-header th {
@@ -549,61 +420,35 @@
       text-transform: uppercase;
       padding: 5px 4px;
       font-size: 9px;
-      letter-spacing: 0.01em;
     }
 
-    /* Proporsi kolom tabel utama O.241: scannable & nyaman dibaca */
-    .col-no {
-      width: 32px;
-      text-align: center;
-      font-weight: 600;
-      color: var(--text-secondary);
-    }
+    .col-no { width: 32px; text-align: center; font-weight: 600; color: var(--text-secondary); }
+    .col-kode { width: 56px; text-align: center; font-weight: 800; color: var(--kai-navy); font-family: "JetBrains Mono", monospace; font-size: 10px; }
+    .col-ka { width: 78px; text-align: center; font-weight: 700; }
+    .col-lintas { width: 74px; text-align: center; font-weight: 600; }
+    .col-jam { width: 48px; text-align: center; font-family: "JetBrains Mono", monospace; font-size: 9.5px; font-weight: 600; }
+    .col-crew { width: 126px; text-align: center; }
 
-    .col-kode {
-      width: 52px;
-      text-align: center;
-      font-weight: 800;
-      color: var(--kai-navy);
-      font-family: "JetBrains Mono", monospace;
-      font-size: 10px;
-    }
-
-    .col-ka {
-      width: 78px;
-      text-align: center;
-      font-weight: 700;
-    }
-
-    .col-lintas {
-      width: 74px;
-      text-align: center;
-      font-weight: 600;
-    }
-
-    .col-jam {
-      width: 48px;
-      text-align: center;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 9.5px;
-      font-weight: 600;
-    }
-
-    .col-crew {
-      width: 126px;
-      text-align: center;
-    }
-
-    /* Tabel khusus Bagian C: 5 kolom sama lebar (20% per kolom) */
-    table.section-c-table {
+    .crew-edit-trigger {
       width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-      font-variant-numeric: tabular-nums;
+      border: 1px dashed #2563eb;
+      background: #eff6ff;
+      border-radius: 4px;
+      padding: 3px 4px;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: center;
+      transition: all 0.14s ease;
     }
 
-    table.section-c-table th,
-    table.section-c-table td {
+    .crew-edit-trigger:hover {
+      border-style: solid;
+      border-color: var(--kai-navy);
+      background: #dbeafe;
+    }
+
+    table.section-c-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+    table.section-c-table th, table.section-c-table td {
       width: 20%;
       border: 1px solid var(--grid-border);
       padding: 4px 5px;
@@ -611,60 +456,18 @@
       line-height: 1.3;
       vertical-align: middle;
       text-align: center;
-      word-wrap: break-word;
     }
 
-    .row-libur td {
-      background-color: var(--kai-orange) !important;
-      color: #ffffff !important;
-      font-weight: 800;
-      text-align: center;
-      letter-spacing: 0.4px;
-    }
+    .row-libur td { background-color: var(--kai-orange) !important; color: #ffffff !important; font-weight: 800; text-align: center; }
+    .row-libur .col-no, .row-libur .crew-nipp { color: #ffffff !important; }
 
-    .row-libur .col-no {
-      color: #ffffff !important;
-    }
+    .sub-lines { display: flex; flex-direction: column; }
+    .sub-lines > span { display: block; padding: 1.5px 0; }
+    .sub-lines.multi-leg > span + span { border-top: 1px dashed rgba(100, 116, 139, 0.35); }
 
-    .row-libur .crew-nipp {
-      color: rgba(255, 255, 255, 0.94);
-    }
-
-    .sub-lines {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .sub-lines > span {
-      display: block;
-      padding: 1.5px 0;
-    }
-
-    .sub-lines.multi-leg > span + span {
-      border-top: 1px dashed rgba(100, 116, 139, 0.35);
-    }
-
-    .crew-stack {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      line-height: 1.24;
-      padding: 1px 0;
-    }
-
-    .crew-name {
-      font-weight: 700;
-      font-size: 10px;
-      letter-spacing: -0.005em;
-    }
-
-    .crew-nipp {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 9px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      margin-top: 1px;
-    }
+    .crew-stack { display: flex; flex-direction: column; align-items: center; line-height: 1.24; padding: 1px 0; }
+    .crew-name { font-weight: 700; font-size: 10px; }
+    .crew-nipp { font-family: "JetBrains Mono", monospace; font-size: 9px; font-weight: 600; color: var(--text-secondary); margin-top: 1px; }
 
     .cuti-item-box {
       display: inline-flex;
@@ -675,46 +478,17 @@
       border-radius: 4px;
       padding: 2.5px 6px;
       line-height: 1.25;
-      max-width: 100%;
     }
 
-    .cuti-item-main {
-      font-weight: 700;
-      font-size: 9.5px;
-      color: #991b1b;
-    }
+    .cuti-item-main { font-weight: 700; font-size: 9.5px; color: #991b1b; }
+    .cuti-item-code { font-family: "JetBrains Mono", monospace; font-size: 8.8px; font-weight: 700; color: #b91c1c; }
 
-    .cuti-item-code {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 8.8px;
-      font-weight: 700;
-      color: #b91c1c;
-    }
+    .empty-row-msg { text-align: center; color: var(--text-muted); font-style: italic; padding: 12px 8px !important; font-size: 10px; background: #fafafa; }
+    .catatan-box { height: 28px; background: #ffffff; }
 
-    .empty-row-msg {
-      text-align: center;
-      color: var(--text-muted);
-      font-style: italic;
-      padding: 12px 8px !important;
-      font-size: 10px;
-      background: #fafafa;
-    }
-
-    .catatan-box {
-      height: 28px;
-      background: #ffffff;
-    }
-
-    /* ================= SIGNATURE FOOTER ================= */
-    .sig-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      border-top: 1.5px solid var(--grid-border);
-      min-height: 98px;
-      background: #ffffff;
-    }
-
+    .sig-grid { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1.5px solid var(--grid-border); min-height: 98px; background: #ffffff; }
     .sig-cell {
+      position: relative;
       border-right: 1px solid var(--grid-border);
       padding: 6px 6px 5px;
       display: flex;
@@ -724,92 +498,144 @@
       text-align: center;
       font-size: 9.5px;
     }
-
-    .sig-cell:last-child {
-      border-right: none;
+    .sig-cell.editable-sig {
+      cursor: pointer;
+      background: #f8fbff;
     }
-
-    .sig-role {
-      font-size: 9px;
-      font-weight: 800;
-      text-transform: uppercase;
-      color: var(--text-primary);
-      letter-spacing: 0.01em;
+    .sig-cell.editable-sig:hover {
+      background: #eff6ff;
+      box-shadow: inset 0 0 0 2px #2563eb;
     }
+    .sig-cell:last-child { border-right: none; }
+    .sig-role { font-size: 9px; font-weight: 800; text-transform: uppercase; color: var(--text-primary); }
+    .sig-img-box { height: 42px; width: 100%; display: flex; align-items: center; justify-content: center; margin: 2px 0; }
+    .sig-img-box img { max-height: 40px; max-width: 92px; width: auto; height: auto; object-fit: contain; display: block; }
+    .sig-name-block { width: 100%; border-top: 1px solid #475569; padding-top: 3px; line-height: 1.24; }
+    .sig-person { display: block; font-size: 9px; font-weight: 800; text-transform: uppercase; color: var(--text-primary); }
+    .sig-nipp { display: block; font-size: 8.5px; font-weight: 600; font-family: "JetBrains Mono", monospace; color: var(--text-secondary); }
 
-    .sig-img-box {
-      height: 42px;
-      width: 100%;
-      display: flex;
+    /* ================= MODALS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
       align-items: center;
       justify-content: center;
-      margin: 2px 0;
+      padding: 16px;
     }
 
-    .sig-img-box img {
-      max-height: 40px;
-      max-width: 92px;
-      width: auto;
-      height: auto;
-      object-fit: contain;
-      display: block;
-    }
+    .modal-backdrop.open { display: flex; }
 
-    .sig-name-block {
+    .modal-card {
       width: 100%;
-      border-top: 1px solid #475569;
-      padding-top: 3px;
-      line-height: 1.24;
+      max-width: 580px;
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-ui-strong);
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 86vh;
     }
 
-    .sig-person {
-      display: block;
-      font-size: 9px;
+    .modal-header {
+      padding: 12px 16px;
+      background: var(--kai-navy);
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-title { font-size: 13.5px; font-weight: 800; }
+    .modal-close { background: transparent; border: none; color: #ffffff; font-size: 20px; cursor: pointer; padding: 2px 6px; line-height: 1; }
+
+    .modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+
+    .search-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--border-ui-strong);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 12.5px;
+    }
+
+    .suggestion-section-title {
+      font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
-      color: var(--text-primary);
+      color: var(--kai-navy);
+      margin-bottom: 6px;
+      letter-spacing: 0.02em;
     }
 
-    .sig-nipp {
-      display: block;
-      font-size: 8.5px;
-      font-weight: 600;
+    .crew-option-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .crew-option-item {
+      border: 1px solid var(--border-ui);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      background: #ffffff;
+      transition: all 0.12s ease;
+    }
+
+    .crew-option-item:hover { background: var(--kai-navy-light); border-color: var(--kai-navy); }
+    .crew-option-name { font-weight: 700; font-size: 12px; color: var(--text-primary); }
+    .crew-option-meta { font-size: 11px; color: var(--text-muted); font-family: "JetBrains Mono", monospace; }
+
+    .tag-reason {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      white-space: nowrap;
+    }
+
+    .tag-reason.batal { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .tag-reason.serep { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+    .tag-reason.rest-ok { background: #dcfce7; color: #14532d; border: 1px solid #86efac; }
+
+    .status-toggle-pill {
+      padding: 4px 10px;
+      border-radius: 9999px;
       font-family: "JetBrains Mono", monospace;
-      color: var(--text-secondary);
+      font-size: 10.5px;
+      font-weight: 800;
+      border: 1px solid #16a34a;
+      background: #dcfce7;
+      color: #14532d;
+      cursor: pointer;
     }
 
-    /* ================= PRINT STYLES ================= */
+    .status-toggle-pill.off {
+      background: #dc2626;
+      border-color: #991b1b;
+      color: #ffffff;
+    }
+
     @media print {
-      body {
-        background: #ffffff;
-        padding: 0;
-      }
-      .command-bar,
-      .day-meta-strip {
-        display: none !important;
-      }
-      .app-shell {
-        max-width: 100%;
-        gap: 0;
-      }
-      .board-scroll-stage {
-        overflow: visible;
-      }
-      .dual-day-grid {
-        grid-template-columns: repeat(2, 1fr);
-        min-width: 0;
-        gap: 10px;
-      }
-      .day-panel {
-        box-shadow: none;
-        border-radius: 0;
-      }
+      body { background: #ffffff; padding: 0; }
+      .command-bar, .day-meta-strip, .dup-alert-banner, .modal-backdrop { display: none !important; }
+      .app-shell { max-width: 100%; gap: 0; }
+      .board-scroll-stage { overflow: visible; }
+      .dual-day-grid { grid-template-columns: repeat(2, 1fr); min-width: 0; gap: 10px; }
+      .day-panel { box-shadow: none; border-radius: 0; }
     }
   </style>
 </head>
 <body>
   <div class="app-shell">
-    <!-- TOP COMMAND BAR -->
     <header class="command-bar">
       <div class="brand-cluster">
         <div class="brand-icon" aria-hidden="true">
@@ -824,9 +650,7 @@
           </svg>
         </div>
         <div class="brand-text">
-          <div class="brand-title">
-            <span>O.241 JADWAL DINASAN AWAK KA</span>
-          </div>
+          <div class="brand-title">O.241 JADWAL DINASAN AWAK KA</div>
           <div class="brand-subtitle">UPT Crew KA Kelas C Kisaran &bull; Divre I Sumatera Utara</div>
         </div>
         <span class="sync-pill" id="syncStatus" role="status" aria-live="polite">
@@ -837,7 +661,7 @@
 
       <div class="controls-cluster">
         <div class="date-nav-group" role="group" aria-label="Navigasi Tanggal">
-          <button type="button" class="btn-icon-nav" title="Mundur 1 Hari" aria-label="Mundur 1 Hari" onclick="shiftSelectedDate(-1)">
+          <button type="button" class="btn-icon-nav" title="Mundur 1 Hari" onclick="shiftSelectedDate(-1)">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="15 18 9 12 15 6" />
             </svg>
@@ -846,38 +670,27 @@
             <span>Mulai:</span>
             <input type="date" id="pickerTanggal" class="date-input" onchange="onSelectedDateChange(this.value)" />
           </label>
-          <button type="button" class="btn-icon-nav" title="Maju 1 Hari" aria-label="Maju 1 Hari" onclick="shiftSelectedDate(1)">
+          <button type="button" class="btn-icon-nav" title="Maju 1 Hari" onclick="shiftSelectedDate(1)">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="9 18 15 12 9 6" />
             </svg>
           </button>
         </div>
 
-        <button type="button" class="btn btn-secondary" onclick="resetToDefaultDates()">
-          Hari Ini &amp; Esok
-        </button>
+        <button type="button" class="btn btn-secondary" onclick="resetToDefaultDates()">Hari Ini &amp; Esok</button>
 
         <div class="divider-v" aria-hidden="true"></div>
 
-        <a href="pola-dinasan.html" class="btn btn-secondary">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" />
-            <line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" />
-            <line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" />
-            <line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" />
-            <line x1="17" y1="16" x2="23" y2="16" />
-          </svg>
-          <span>Atur Pola Dinasan</span>
-        </a>
+        <button type="button" class="btn btn-secondary" onclick="openStatusKaModal()">Status KA</button>
+        <button type="button" class="btn btn-secondary" id="btnEditOrang" onclick="toggleEditOrangMode()">Edit Orang</button>
+        <button type="button" class="btn btn-secondary" onclick="checkAndNotifyDuplicates(true)">Cek Ganda</button>
+        <button type="button" class="btn btn-draft" id="btnSimpanDraft" onclick="saveDraftAllDays()">Simpan Draft</button>
+        <button type="button" class="btn btn-success" id="btnSimpanKirim" onclick="kirimDinasanAllDays()">Simpan &amp; Kirim Dinasan</button>
 
-        <button type="button" class="btn btn-secondary" onclick="window.print()" title="Cetak Formulir O.241">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="6 9 6 2 18 2 18 9" />
-            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-            <rect x="6" y="14" width="12" height="8" />
-          </svg>
-          <span>Cetak</span>
-        </button>
+        <div class="divider-v" aria-hidden="true"></div>
+
+        <a href="pola-dinasan.html" class="btn btn-secondary">Atur Pola Dinasan</a>
+        <button type="button" class="btn btn-secondary" onclick="window.print()">Cetak</button>
 
         <button type="button" class="btn btn-outline-navy" id="btnSyncNow" onclick="triggerSyncAndLoad()">
           <svg id="iconSync" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -886,22 +699,69 @@
             <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
             <path d="M16 16h5v5" />
           </svg>
-          <span>Sinkron Sumber</span>
+          <span>Sinkron</span>
         </button>
 
-        <button type="button" class="btn btn-primary" onclick="loadJadwalFromApi()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-            <path d="M3 3v5h5" />
-          </svg>
-          <span>Muat Ulang</span>
-        </button>
+        <button type="button" class="btn btn-primary" onclick="loadJadwalFromApi()">Muat Ulang</button>
       </div>
     </header>
 
-    <!-- SIDE-BY-SIDE DUAL DAY BOARD -->
+    <div class="dup-alert-banner" id="dupAlertBanner" role="alert">
+      <span id="dupAlertText"></span>
+      <button type="button" class="dup-alert-close" onclick="dismissDupBanner()">Tutup</button>
+    </div>
+
     <div class="board-scroll-stage">
       <main class="dual-day-grid" id="dualDayContainer"></main>
+    </div>
+  </div>
+
+  <!-- POP-UP STATUS KA (TERCATAT KE MASTER_DINASAN) -->
+  <div class="modal-backdrop" id="statusKaModal" role="dialog" aria-modal="true" aria-labelledby="statusKaModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="statusKaModalTitle">Status Operasi KA (MASTER_DINASAN)</div>
+        <button type="button" class="modal-close" aria-label="Tutup" onclick="closeStatusKaModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input
+          type="text"
+          id="statusKaSearch"
+          class="search-input"
+          placeholder="Cari kode dinasan atau nomor KA..."
+          oninput="renderStatusKaList()"
+        />
+        <div class="crew-option-list" id="statusKaList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PENCARIAN & SUGGESTION AWAK / PENYELIA -->
+  <div class="modal-backdrop" id="crewModal" role="dialog" aria-modal="true" aria-labelledby="crewModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="crewModalTitle">Pilih Awak KA</div>
+        <button type="button" class="modal-close" aria-label="Tutup" onclick="closeCrewModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input
+          type="text"
+          id="crewSearchInput"
+          class="search-input"
+          placeholder="Cari nama atau NIPP pegawai..."
+          oninput="renderCrewModalLists()"
+        />
+
+        <div id="suggestionBlock">
+          <div class="suggestion-section-title">Suggestion Awak (KA Tidak Jalan / Serep / Rest &gt; 8 Jam)</div>
+          <div class="crew-option-list" id="suggestionCrewList"></div>
+        </div>
+
+        <div>
+          <div class="suggestion-section-title" id="allCrewSectionTitle">Daftar Pegawai</div>
+          <div class="crew-option-list" id="allCrewList"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -911,7 +771,8 @@
     const KUPT_HARDCODE = {
       role: "KUPT CREW KA KIS",
       nama: "RIZQI YURICE PRASTIKA",
-      nipp: "55768"
+      nipp: "55768",
+      jabatan: "KUPT CREW KA"
     };
 
     const HARI_ID = ["MINGGU", "SENIN", "SELASA", "RABU", "KAMIS", "JUM'AT", "SABTU"];
@@ -934,6 +795,7 @@
       return {
         tanggalIso: iso,
         hariTanggal: header,
+        docStatus: "TERKIRIM",
         reguler: [],
         klb: Array.from({ length: 3 }, (_, i) => ({
           no: i + 1, kode: "", ka: "", lintas: "", mulai: "", habis: "", masinis: "", asmas: ""
@@ -957,10 +819,15 @@
     }
 
     let activeDays = getDefaultEmptyDays();
+    let masterItems = [];
     let masterKodeOrder = new Map();
+    let masterStatusKaMap = new Map();
     let masterPenyeliaMap = new Map();
+    let pegawaiList = [];
     let cachedRecords = [];
     let selectedStartDate = "";
+    let isEditOrangMode = false;
+    let modalContext = null; // { kind: 'crew' | 'penyelia', dayIdx, rowIdx?, field?, slotKey? }
 
     function setStatus(text, type = "") {
       const pill = document.getElementById("syncStatus");
@@ -989,15 +856,20 @@
       const s = String(val ?? "").trim();
       if (!s) return "";
       const m = s.match(/^(\d{1,2})[.:](\d{1,2})$/);
-      if (m) {
-        return `${m[1].padStart(2, "0")}.${m[2].padEnd(2, "0").slice(0, 2)}`;
-      }
+      if (m) return `${m[1].padStart(2, "0")}.${m[2].padEnd(2, "0").slice(0, 2)}`;
       const digits = s.replace(/[^0-9]/g, "");
       if (/^\d{3,4}$/.test(digits)) {
         const pad = digits.padStart(4, "0");
         return `${pad.slice(0, 2)}.${pad.slice(2, 4)}`;
       }
       return s;
+    }
+
+    function jamToMinutes(val) {
+      const fmt = formatJamDisplay(val);
+      const m = fmt.match(/^(\d{2})\.(\d{2})$/);
+      if (!m) return null;
+      return Number(m[1]) * 60 + Number(m[2]);
     }
 
     function formatCrew(nama, nipp) {
@@ -1008,14 +880,22 @@
       return n || p;
     }
 
+    function splitCrewString(crewStr) {
+      const val = String(crewStr || "").trim();
+      if (!val) return { nama: "", nipp: "" };
+      const idx = val.lastIndexOf("/");
+      if (idx > 0 && idx < val.length - 1) {
+        return { nama: val.slice(0, idx).trim(), nipp: val.slice(idx + 1).trim() };
+      }
+      return { nama: val, nipp: "" };
+    }
+
     function formatCrewHtml(crewStr) {
       const val = String(crewStr || "").trim();
       if (!val) return "&nbsp;";
-      const slashIdx = val.lastIndexOf("/");
-      if (slashIdx > 0 && slashIdx < val.length - 1) {
-        const namaPart = escapeHtml(val.slice(0, slashIdx).trim());
-        const nippPart = escapeHtml(val.slice(slashIdx + 1).trim());
-        return `<span class="crew-stack"><span class="crew-name">${namaPart}</span><span class="crew-nipp">${nippPart}</span></span>`;
+      const { nama, nipp } = splitCrewString(val);
+      if (nama && nipp) {
+        return `<span class="crew-stack"><span class="crew-name">${escapeHtml(nama)}</span><span class="crew-nipp">${escapeHtml(nipp)}</span></span>`;
       }
       return `<span class="crew-stack"><span class="crew-name">${escapeHtml(val)}</span></span>`;
     }
@@ -1066,9 +946,7 @@
       if (masterKodeOrder.size > 0) {
         if (!isLibur) {
           const k = String(kode || "").trim().toUpperCase();
-          if (masterKodeOrder.has(k)) {
-            return masterKodeOrder.get(k);
-          }
+          if (masterKodeOrder.has(k)) return masterKodeOrder.get(k);
         } else {
           const liburKeys = Array.from(masterKodeOrder.keys()).filter(k => k === "LIBUR" || k.startsWith("LIBUR"));
           if (liburKeys.length > 0) {
@@ -1080,6 +958,12 @@
       return 1000 + fallbackOrder;
     }
 
+    function getKodeStatusKa(kode) {
+      const k = String(kode || "").trim().toUpperCase();
+      if (!k || k === "LIBUR" || k.startsWith("LIBUR")) return "JALAN";
+      return masterStatusKaMap.get(k) === "TIDAK JALAN" ? "TIDAK JALAN" : "JALAN";
+    }
+
     function normalizeIsoDate(val) {
       if (!val) return "";
       if (val instanceof Date && !isNaN(val.getTime())) {
@@ -1087,13 +971,9 @@
       }
       const s = String(val).trim();
       const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-      if (isoMatch) {
-        return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
-      }
+      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2].padStart(2, "0")}-${isoMatch[3].padStart(2, "0")}`;
       const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-      if (dmyMatch) {
-        return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[1].padStart(2, "0")}`;
-      }
+      if (dmyMatch) return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[1].padStart(2, "0")}`;
       return s;
     }
 
@@ -1110,40 +990,10 @@
         ["DINAS PAGI", "DINAS SIANG", "DINAS MALAM"].some(k => ka.includes(k));
 
       if (!isPenyeliaCategory) return null;
-
       if (label.includes("DINAS PAGI") || kode === "4") return "pagi";
       if (label.includes("DINAS SIANG") || kode === "5") return "siang";
       if (label.includes("DINAS MALAM") || kode === "6") return "malam";
       return null;
-    }
-
-    function arrangeRegulerWithLibur(activeRows, pairedLiburRows) {
-      const n = activeRows.length;
-      const m = pairedLiburRows.length;
-      if (m === 0) return activeRows;
-
-      const midAnchor = Math.floor(n / 2);
-      const result = [...activeRows];
-
-      if (m === 1) {
-        result.splice(midAnchor, 0, pairedLiburRows[0]);
-        return result;
-      }
-
-      if (m === 2) {
-        const idx1 = Math.max(0, Math.min(n, Math.floor(n / 3)));
-        const idx2 = Math.max(idx1 + 1, Math.min(n + 1, Math.floor((2 * n) / 3) + 1));
-        result.splice(idx1, 0, pairedLiburRows[0]);
-        result.splice(idx2, 0, pairedLiburRows[1]);
-        return result;
-      }
-
-      const idx1 = Math.max(0, Math.min(n, Math.floor(n / 3)));
-      const idx2 = Math.max(idx1 + 1, Math.min(n + 1, Math.floor((2 * n) / 3) + 1));
-      result.splice(idx1, 0, pairedLiburRows[0]);
-      result.splice(idx2, 0, pairedLiburRows[1]);
-      result.push(...pairedLiburRows.slice(2));
-      return result;
     }
 
     function buildDaysFromRecords(rawRecords) {
@@ -1171,8 +1021,10 @@
 
       return targetDates.map(tgl => {
         const dayRows = records.filter(r => String(r.tanggal || "").trim() === tgl);
+        const hasDraft = dayRows.some(r => String(r.status || "").toUpperCase() === "DRAFT" || Boolean(r.is_draft));
         const [y, m, d] = tgl.split("-").map(Number);
         const baseDay = createEmptyDay(new Date(y, (m || 1) - 1, d || 1));
+        baseDay.docStatus = hasDraft ? "DRAFT" : "TERKIRIM";
 
         const groupMap = new Map();
         const liburMasinisList = [];
@@ -1189,17 +1041,12 @@
 
         dayRows.forEach((r, idx) => {
           const kat = String(r.kategori || "").toUpperCase();
-
           const pSlot = resolvePenyeliaSlot(r);
           if (pSlot) {
             const pNama = String(r.masinis_nama || r.penyelia_nama || r.nama || "").trim();
             const pNipp = String(r.masinis_nipp || r.penyelia_nipp || r.nipp || "").trim();
             if (pNama || pNipp) {
-              penyelia[pSlot] = {
-                role: penyelia[pSlot].role,
-                nama: pNama,
-                nipp: pNipp
-              };
+              penyelia[pSlot] = { role: penyelia[pSlot].role, nama: pNama, nipp: pNipp };
             }
             if (kat.includes("PENYELIA")) return;
           }
@@ -1229,6 +1076,7 @@
               groupMap.set(key, {
                 no: "",
                 kode: r.kode_dinasan || "",
+                statusKa: getKodeStatusKa(kodeUpper),
                 ka: [],
                 lintas: [],
                 mulai: [],
@@ -1246,7 +1094,6 @@
             grp.lintas.push(r.lintas || "");
             grp.mulai.push(formatJamDisplay(r.mulai_dinas));
             grp.habis.push(formatJamDisplay(r.habis_dinas));
-
             if (mStr && !grp.masinis.includes(mStr)) grp.masinis.push(mStr);
             if (aStr && !grp.asmas.includes(aStr)) grp.asmas.push(aStr);
           } else if (kat === "KLB") {
@@ -1264,40 +1111,78 @@
             const cNama = String(r.masinis_nama || r.asisten_nama || "").trim();
             const cNipp = String(r.masinis_nipp || r.asisten_nipp || "").trim();
             const jenis = String(r.kode_dinasan || "").trim();
-            const labelCuti = String(r.nomor_ka || "").trim() ||
-              `${formatCrew(cNama, cNipp)}${jenis ? ` (${jenis})` : ""}`;
-            if (labelCuti && !cutiList.includes(labelCuti)) {
-              cutiList.push(labelCuti);
-            }
+            const labelCuti = String(r.nomor_ka || "").trim() || `${formatCrew(cNama, cNipp)}${jenis ? ` (${jenis})` : ""}`;
+            if (labelCuti && !cutiList.includes(labelCuti)) cutiList.push(labelCuti);
           }
         });
 
-        const pairedLiburRows = [];
-        const liburPairCount = Math.max(liburMasinisList.length, liburAsmasList.length);
+        const totalCrewPairs = Math.max(liburMasinisList.length, liburAsmasList.length);
         const fbLibur = Number.isFinite(liburFallbackMin) ? liburFallbackMin : 0;
 
-        for (let i = 0; i < liburPairCount; i++) {
+        const masterLiburOrders = Array.from(masterKodeOrder.entries())
+          .filter(([k]) => k === "LIBUR" || k.startsWith("LIBUR"))
+          .map(([, ord]) => ord)
+          .sort((a, b) => a - b);
+
+        const maxRegulerOrder = Array.from(groupMap.values()).reduce(
+          (maxOrd, g) => (g.sortOrder < 1000 ? Math.max(maxOrd, g.sortOrder) : maxOrd),
+          0
+        );
+
+        const midSlots = masterLiburOrders.filter(ord => ord <= maxRegulerOrder);
+        const tailSlots = masterLiburOrders.filter(ord => ord > maxRegulerOrder);
+
+        const pairedLiburRows = [];
+        let crewIdx = 0;
+
+        for (let s = 0; s < midSlots.length && crewIdx < totalCrewPairs; s++) {
           pairedLiburRows.push({
             no: "",
             kode: "LIBUR",
+            statusKa: "JALAN",
             ka: ["LIBUR"],
             lintas: [""],
             mulai: [""],
             habis: [""],
-            masinis: liburMasinisList[i] ? [liburMasinisList[i]] : [],
-            asmas: liburAsmasList[i] ? [liburAsmasList[i]] : [],
+            masinis: liburMasinisList[crewIdx] ? [liburMasinisList[crewIdx]] : [],
+            asmas: liburAsmasList[crewIdx] ? [liburAsmasList[crewIdx]] : [],
             libur: true,
-            sortOrder: resolveMasterSortOrder("LIBUR", true, i, fbLibur + i * 0.01),
-            tieBreaker: fbLibur + i * 0.01
+            sortOrder: midSlots[s],
+            tieBreaker: s * 0.01
           });
+          crewIdx++;
         }
 
-        const activeRows = Array.from(groupMap.values())
+        const baseTailOrder = tailSlots.length > 0
+          ? tailSlots[0]
+          : (masterKodeOrder.size > 0 ? masterKodeOrder.size + 1 : 900 + fbLibur);
+
+        let tailIdx = 0;
+        while (crewIdx < totalCrewPairs) {
+          const slotOrd = tailSlots[tailIdx] ?? (baseTailOrder + tailIdx * 0.01);
+          pairedLiburRows.push({
+            no: "",
+            kode: "LIBUR",
+            statusKa: "JALAN",
+            ka: ["LIBUR"],
+            lintas: [""],
+            mulai: [""],
+            habis: [""],
+            masinis: liburMasinisList[crewIdx] ? [liburMasinisList[crewIdx]] : [],
+            asmas: liburAsmasList[crewIdx] ? [liburAsmasList[crewIdx]] : [],
+            libur: true,
+            sortOrder: slotOrd,
+            tieBreaker: 500 + tailIdx * 0.01
+          });
+          crewIdx++;
+          tailIdx++;
+        }
+
+        const combinedRows = [...Array.from(groupMap.values()), ...pairedLiburRows]
           .sort((a, b) => (a.sortOrder - b.sortOrder) || (a.tieBreaker - b.tieBreaker));
 
-        const arranged = arrangeRegulerWithLibur(activeRows, pairedLiburRows);
         let seqNo = 1;
-        const reguler = arranged.map(g => {
+        const reguler = combinedRows.map(g => {
           g.no = seqNo++;
           return g;
         });
@@ -1318,14 +1203,614 @@
         }));
 
         return {
-          tanggalIso: tgl,
-          hariTanggal: formatTanggalHeader(tgl),
+          ...baseDay,
           reguler,
           klb: klbList,
           diklatCuti,
           penyelia
         };
       });
+    }
+
+    /* ================= DETEKSI NAMA GANDA & NOTIFIKASI ================= */
+    function showDupNotification(message, useAlert = true) {
+      const banner = document.getElementById("dupAlertBanner");
+      const textEl = document.getElementById("dupAlertText");
+      if (textEl) textEl.textContent = message;
+      if (banner) banner.classList.add("visible");
+      if (useAlert) alert(message);
+    }
+
+    function dismissDupBanner() {
+      const banner = document.getElementById("dupAlertBanner");
+      if (banner) banner.classList.remove("visible");
+    }
+
+    function findDuplicatesInDay(day, ignorePredicate = null) {
+      const seenMap = new Map();
+      const duplicates = [];
+
+      function recordOccurrence(rawStr, locLabel, meta) {
+        const { nama, nipp } = splitCrewString(rawStr);
+        const key = String(nipp || nama || "").trim().toUpperCase();
+        if (!key) return;
+        const entry = { rawStr, nama: nama || rawStr, nipp, locLabel, ...meta };
+        if (seenMap.has(key)) {
+          duplicates.push({ key, first: seenMap.get(key), second: entry });
+        } else {
+          seenMap.set(key, entry);
+        }
+      }
+
+      day.reguler.forEach((r, rIdx) => {
+        const kaLabel = r.libur ? "LIBUR" : `Kode ${r.kode} (${(r.ka || []).join("/")})`;
+        (r.masinis || []).forEach(m => {
+          if (ignorePredicate && ignorePredicate({ type: "crew", rIdx, field: "masinis" })) return;
+          recordOccurrence(m, `${day.tanggalIso} • ${kaLabel} • Masinis`, { rIdx, field: "masinis" });
+        });
+        (r.asmas || []).forEach(a => {
+          if (ignorePredicate && ignorePredicate({ type: "crew", rIdx, field: "asmas" })) return;
+          recordOccurrence(a, `${day.tanggalIso} • ${kaLabel} • Asisten Masinis`, { rIdx, field: "asmas" });
+        });
+      });
+
+      ["pagi", "siang", "malam", "kupt"].forEach(slotKey => {
+        const p = day.penyelia?.[slotKey];
+        if (!p || !p.nama) return;
+        const combined = formatCrew(p.nama, p.nipp);
+        if (ignorePredicate && ignorePredicate({ type: "penyelia", slotKey })) return;
+        recordOccurrence(combined, `${day.tanggalIso} • ${p.role}`, { slotKey });
+      });
+
+      return duplicates;
+    }
+
+    function checkAndNotifyDuplicates(interactive = false) {
+      const allDups = [];
+      activeDays.forEach(day => {
+        findDuplicatesInDay(day).forEach(d => allDups.push(d));
+      });
+
+      if (allDups.length === 0) {
+        dismissDupBanner();
+        if (interactive) setStatus("Tidak ada nama / NIPP ganda pada jadwal tampil", "ok");
+        return false;
+      }
+
+      const summary = allDups
+        .map(d => `${d.second.nama}${d.second.nipp ? ` (${d.second.nipp})` : ""} muncul ganda di [${d.second.locLabel}] dan [${d.first.locLabel}]`)
+        .join("; ");
+
+      showDupNotification(`Peringatan Nama Ganda: ${summary}`, interactive);
+      return true;
+    }
+
+    /* ================= STATUS KA POP-UP (MASTER_DINASAN) ================= */
+    function openStatusKaModal() {
+      const searchInput = document.getElementById("statusKaSearch");
+      if (searchInput) searchInput.value = "";
+      renderStatusKaList();
+      document.getElementById("statusKaModal").classList.add("open");
+      if (searchInput) searchInput.focus();
+    }
+
+    function closeStatusKaModal() {
+      document.getElementById("statusKaModal").classList.remove("open");
+    }
+
+    function renderStatusKaList() {
+      const q = String(document.getElementById("statusKaSearch")?.value || "").trim().toLowerCase();
+      const container = document.getElementById("statusKaList");
+      if (!container) return;
+
+      const kodeMap = new Map();
+      masterItems.forEach(item => {
+        const k = String(item.kode_dinasan || "").trim().toUpperCase();
+        if (!k || k === "LIBUR" || k.startsWith("LIBUR")) return;
+        if (!kodeMap.has(k)) {
+          kodeMap.set(k, {
+            kode: k,
+            kaList: [],
+            lintasList: [],
+            statusKa: getKodeStatusKa(k)
+          });
+        }
+        const entry = kodeMap.get(k);
+        if (item.nomor_ka && !entry.kaList.includes(item.nomor_ka)) entry.kaList.push(item.nomor_ka);
+        if (item.lintas && !entry.lintasList.includes(item.lintas)) entry.lintasList.push(item.lintas);
+      });
+
+      const list = Array.from(kodeMap.values()).filter(item =>
+        !q ||
+        item.kode.toLowerCase().includes(q) ||
+        item.kaList.join("/").toLowerCase().includes(q) ||
+        item.lintasList.join("/").toLowerCase().includes(q) ||
+        item.statusKa.toLowerCase().includes(q)
+      );
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="empty-row-msg">Tidak ada kode dinasan KA yang cocok</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(item => {
+        const isTidakJalan = item.statusKa === "TIDAK JALAN";
+        return `
+          <div class="crew-option-item" onclick="toggleStatusKaFromPopup('${escapeHtml(item.kode)}')">
+            <div>
+              <div class="crew-option-name">Kode ${escapeHtml(item.kode)} &bull; KA ${escapeHtml(item.kaList.join("/") || "-")}</div>
+              <div class="crew-option-meta">Lintas: ${escapeHtml(item.lintasList.join("/") || "-")}</div>
+            </div>
+            <button type="button" class="status-toggle-pill ${isTidakJalan ? "off" : ""}">
+              ${isTidakJalan ? "TIDAK JALAN" : "JALAN"}
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function refreshStatusKaInActiveDays() {
+      activeDays.forEach(day => {
+        day.reguler.forEach(r => {
+          if (!r.libur) r.statusKa = getKodeStatusKa(r.kode);
+        });
+      });
+    }
+
+    async function toggleStatusKaFromPopup(kode) {
+      const upper = String(kode || "").trim().toUpperCase();
+      if (!upper) return;
+
+      const current = getKodeStatusKa(upper);
+      const nextStatus = current === "TIDAK JALAN" ? "JALAN" : "TIDAK JALAN";
+
+      masterStatusKaMap.set(upper, nextStatus);
+      refreshStatusKaInActiveDays();
+      renderBoard();
+      renderStatusKaList();
+      setStatus(`Menyimpan status ${upper} (${nextStatus}) ke MASTER_DINASAN...`, "loading");
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "update_status_ka",
+            kode_dinasan: upper,
+            status_ka: nextStatus
+          })
+        });
+        const json = await res.json();
+        if (json.status !== "ok") throw new Error(json.message || "Gagal update status KA");
+        setStatus(`Status ${upper} di MASTER_DINASAN: ${nextStatus}`, "ok");
+      } catch (err) {
+        setStatus("Gagal simpan status KA: " + err.message, "err");
+      }
+    }
+
+    /* ================= EDIT ORANG (AWAK & PENYELIA/KUPT) ================= */
+    function toggleEditOrangMode() {
+      isEditOrangMode = !isEditOrangMode;
+      const btn = document.getElementById("btnEditOrang");
+      if (btn) {
+        btn.classList.toggle("active-mode", isEditOrangMode);
+        btn.textContent = isEditOrangMode ? "Selesai Edit Orang" : "Edit Orang";
+      }
+      renderBoard();
+      if (isEditOrangMode) {
+        setStatus("Mode Edit Orang aktif: klik nama Masinis/Asmas atau Penyelia/KUPT.", "warn");
+      }
+    }
+
+    function isAllowedPenyeliaJabatan(jabatan) {
+      const j = String(jabatan || "").trim().toUpperCase();
+      return (
+        j.includes("PENYELIA INSTRUKTUR") ||
+        j.includes("PENYELIA DINAS") ||
+        j.includes("KUPT CREW KA")
+      );
+    }
+
+    function buildCrewSuggestions(dayIdx, targetRowIdx) {
+      const day = activeDays[dayIdx];
+      const targetRow = day?.reguler?.[targetRowIdx];
+      if (!day || !targetRow) return [];
+
+      const targetStartMin = jamToMinutes(targetRow.mulai?.[0] || "");
+      const targetDateObj = new Date(`${day.tanggalIso}T00:00:00`);
+      const prevDateObj = new Date(targetDateObj.getFullYear(), targetDateObj.getMonth(), targetDateObj.getDate() - 1);
+      const prevIso = normalizeIsoDate(prevDateObj);
+      const prevDay = activeDays.find(d => d.tanggalIso === prevIso);
+
+      const activeJalanNipp = new Set();
+      const serepNipp = new Set();
+      const batalCrewMap = new Map();
+      const lastEndMinutesMap = new Map();
+
+      function scanDayForCrew(dObj, isCurrentDay) {
+        if (!dObj) return;
+        dObj.reguler.forEach(r => {
+          const kaText = (r.ka || []).join(" ").toUpperCase();
+          const isSerep = kaText.includes("SEREP PAGI") || kaText.includes("SEREP SIANG");
+          const isBatal = !r.libur && r.statusKa === "TIDAK JALAN";
+          const habisMin = jamToMinutes(r.habis?.[r.habis.length - 1] || "");
+
+          [...(r.masinis || []), ...(r.asmas || [])].forEach(cStr => {
+            const { nama, nipp } = splitCrewString(cStr);
+            const key = String(nipp || nama).trim().toUpperCase();
+            if (!key) return;
+
+            if (isCurrentDay && !r.libur && !isSerep && r.statusKa === "JALAN") activeJalanNipp.add(key);
+            if (isCurrentDay && isSerep) serepNipp.add(key);
+            if (isCurrentDay && isBatal) batalCrewMap.set(key, `KA ${(r.ka || []).join("/")} Tidak Jalan`);
+
+            if (habisMin !== null) {
+              const absMin = dObj.tanggalIso === prevIso ? habisMin - 1440 : habisMin;
+              const prevMax = lastEndMinutesMap.get(key);
+              if (prevMax === undefined || absMin > prevMax) lastEndMinutesMap.set(key, absMin);
+            }
+          });
+        });
+      }
+
+      scanDayForCrew(prevDay, false);
+      scanDayForCrew(day, true);
+
+      const suggestions = [];
+      pegawaiList.forEach(peg => {
+        const key = String(peg.nipp || peg.nama).trim().toUpperCase();
+        if (!key || activeJalanNipp.has(key)) return;
+
+        let restHours = null;
+        if (targetStartMin !== null && lastEndMinutesMap.has(key)) {
+          const diffMin = targetStartMin - lastEndMinutesMap.get(key);
+          if (diffMin >= 0) restHours = Number((diffMin / 60).toFixed(1));
+        }
+
+        if (batalCrewMap.has(key)) {
+          suggestions.push({ peg, priority: 1, reason: batalCrewMap.get(key), reasonClass: "batal", restHours });
+        } else if (serepNipp.has(key)) {
+          suggestions.push({ peg, priority: 2, reason: "Serep", reasonClass: "serep", restHours });
+        } else if (restHours === null || restHours > 8) {
+          suggestions.push({
+            peg,
+            priority: 3,
+            reason: restHours !== null ? `Rest ${restHours} jam (> 8j)` : "Bebas Dinas (> 8j)",
+            reasonClass: "rest-ok",
+            restHours
+          });
+        }
+      });
+
+      return suggestions.sort((a, b) => a.priority - b.priority || a.peg.nama.localeCompare(b.peg.nama));
+    }
+
+    function openCrewModal(dayIdx, rowIdx, field) {
+      if (!isEditOrangMode) return;
+      const day = activeDays[dayIdx];
+      const row = day?.reguler?.[rowIdx];
+      if (!day || !row) return;
+
+      modalContext = { kind: "crew", dayIdx, rowIdx, field };
+      const labelField = field === "masinis" ? "Masinis" : "Asisten Masinis";
+      document.getElementById("crewModalTitle").textContent = `Pilih ${labelField} — ${day.tanggalIso} (Kode ${row.kode})`;
+      document.getElementById("suggestionBlock").style.display = "block";
+      document.getElementById("allCrewSectionTitle").textContent = "Semua Pegawai (Database)";
+      const searchInput = document.getElementById("crewSearchInput");
+      searchInput.value = "";
+      renderCrewModalLists();
+      document.getElementById("crewModal").classList.add("open");
+      searchInput.focus();
+    }
+
+    function openPenyeliaModal(dayIdx, slotKey) {
+      if (!isEditOrangMode) return;
+      const day = activeDays[dayIdx];
+      const pInfo = day?.penyelia?.[slotKey];
+      if (!day || !pInfo) return;
+
+      modalContext = { kind: "penyelia", dayIdx, slotKey };
+      document.getElementById("crewModalTitle").textContent = `Edit ${pInfo.role} — ${day.tanggalIso}`;
+      document.getElementById("suggestionBlock").style.display = "none";
+      document.getElementById("allCrewSectionTitle").textContent = "Jabatan: PENYELIA INSTRUKTUR, PENYELIA DINAS & KUPT CREW KA";
+      const searchInput = document.getElementById("crewSearchInput");
+      searchInput.value = "";
+      renderCrewModalLists();
+      document.getElementById("crewModal").classList.add("open");
+      searchInput.focus();
+    }
+
+    function closeCrewModal() {
+      document.getElementById("crewModal").classList.remove("open");
+      modalContext = null;
+    }
+
+    function renderCrewModalLists() {
+      if (!modalContext) return;
+      const q = String(document.getElementById("crewSearchInput")?.value || "").trim().toLowerCase();
+
+      if (modalContext.kind === "penyelia") {
+        document.getElementById("suggestionCrewList").innerHTML = "";
+        const combinedPool = [...pegawaiList];
+        if (!combinedPool.some(p => String(p.nipp) === KUPT_HARDCODE.nipp)) {
+          combinedPool.unshift({ ...KUPT_HARDCODE });
+        }
+
+        const filteredPenyelia = combinedPool.filter(peg => {
+          if (!isAllowedPenyeliaJabatan(peg.jabatan)) return false;
+          if (!q) return true;
+          return (
+            String(peg.nama || "").toLowerCase().includes(q) ||
+            String(peg.nipp || "").toLowerCase().includes(q) ||
+            String(peg.jabatan || "").toLowerCase().includes(q)
+          );
+        });
+
+        const allEl = document.getElementById("allCrewList");
+        allEl.innerHTML = filteredPenyelia.length > 0
+          ? filteredPenyelia.map(peg => `
+              <div class="crew-option-item" onclick="selectPersonForSlot('${escapeHtml(peg.nama)}', '${escapeHtml(peg.nipp)}', null)">
+                <div>
+                  <div class="crew-option-name">${escapeHtml(peg.nama)}</div>
+                  <div class="crew-option-meta">NIPP ${escapeHtml(peg.nipp)} &bull; ${escapeHtml(peg.jabatan || "")}</div>
+                </div>
+                <span class="tag-reason rest-ok">Pilih</span>
+              </div>
+            `).join("")
+          : `<div class="empty-row-msg">Tidak ada pegawai dengan jabatan PENYELIA INSTRUKTUR, PENYELIA DINAS, atau KUPT CREW KA</div>`;
+        return;
+      }
+
+      const suggestions = buildCrewSuggestions(modalContext.dayIdx, modalContext.rowIdx);
+      const filteredSug = suggestions.filter(item =>
+        !q ||
+        item.peg.nama.toLowerCase().includes(q) ||
+        item.peg.nipp.toLowerCase().includes(q) ||
+        item.reason.toLowerCase().includes(q)
+      );
+
+      const filteredAll = pegawaiList.filter(peg =>
+        !q ||
+        peg.nama.toLowerCase().includes(q) ||
+        peg.nipp.toLowerCase().includes(q) ||
+        String(peg.jabatan || "").toLowerCase().includes(q)
+      );
+
+      document.getElementById("suggestionCrewList").innerHTML = filteredSug.length > 0
+        ? filteredSug.map(item => `
+            <div class="crew-option-item" onclick="selectPersonForSlot('${escapeHtml(item.peg.nama)}', '${escapeHtml(item.peg.nipp)}', ${item.restHours ?? "null"})">
+              <div>
+                <div class="crew-option-name">${escapeHtml(item.peg.nama)}</div>
+                <div class="crew-option-meta">NIPP ${escapeHtml(item.peg.nipp)} &bull; ${escapeHtml(item.peg.jabatan || "AWAK KA")}</div>
+              </div>
+              <span class="tag-reason ${item.reasonClass}">${escapeHtml(item.reason)}</span>
+            </div>
+          `).join("")
+        : `<div class="empty-row-msg">Tidak ada suggestion awak yang cocok</div>`;
+
+      document.getElementById("allCrewList").innerHTML = filteredAll.slice(0, 40).map(peg => `
+        <div class="crew-option-item" onclick="selectPersonForSlot('${escapeHtml(peg.nama)}', '${escapeHtml(peg.nipp)}', null)">
+          <div>
+            <div class="crew-option-name">${escapeHtml(peg.nama)}</div>
+            <div class="crew-option-meta">NIPP ${escapeHtml(peg.nipp)} &bull; ${escapeHtml(peg.jabatan || "AWAK KA")}</div>
+          </div>
+          <span class="tag-reason rest-ok">Pilih</span>
+        </div>
+      `).join("");
+    }
+
+    function selectPersonForSlot(nama, nipp, restHours) {
+      if (!modalContext) return;
+      const day = activeDays[modalContext.dayIdx];
+      if (!day) return;
+
+      if (typeof restHours === "number" && restHours < 8) {
+        const ok = confirm(
+          `Peringatan: Jeda istirahat ${nama} hanya ${restHours} jam (< 8 jam). Tetap pasang pada dinasan ini?`
+        );
+        if (!ok) return;
+      }
+
+      const formatted = formatCrew(nama, nipp);
+
+      if (modalContext.kind === "crew") {
+        const row = day.reguler?.[modalContext.rowIdx];
+        if (!row) return;
+        row[modalContext.field] = formatted ? [formatted] : [];
+      } else if (modalContext.kind === "penyelia") {
+        const pSlot = day.penyelia?.[modalContext.slotKey];
+        if (!pSlot) return;
+        pSlot.nama = String(nama || "").trim();
+        pSlot.nipp = String(nipp || "").trim();
+      }
+
+      const existingDups = findDuplicatesInDay(day);
+      const matchedDup = existingDups.find(d => {
+        const k = String(nipp || nama).trim().toUpperCase();
+        return d.key === k;
+      });
+
+      closeCrewModal();
+      renderBoard();
+
+      if (matchedDup) {
+        showDupNotification(
+          `Nama / NIPP Ganda: ${nama}${nipp ? ` (${nipp})` : ""} sudah tercatat di [${matchedDup.first.locLabel}] dan [${matchedDup.second.locLabel}].`,
+          true
+        );
+      } else {
+        setStatus(`Perubahan orang pada ${day.tanggalIso} diterapkan (klik Simpan Draft / Kirim Dinasan)`, "warn");
+      }
+    }
+
+    /* ================= SIMPAN DRAFT & SIMPAN/KIRIM DINASAN (SATU TOMBOL UNTUK SEMUA) ================= */
+    function serializeDayToRecords(day, statusLabel) {
+      const records = [];
+      day.reguler.forEach((r, idx) => {
+        if (r.libur) {
+          const m = splitCrewString(r.masinis[0] || "");
+          const a = splitCrewString(r.asmas[0] || "");
+          records.push({
+            id_record: `${day.tanggalIso}_${statusLabel}_LIBUR_${idx + 1}`,
+            tanggal: day.tanggalIso,
+            kategori: "KA REGULER",
+            no_urut: String(r.no || (idx + 1)),
+            kode_dinasan: "LIBUR",
+            nomor_ka: "LIBUR",
+            lintas: "",
+            mulai_dinas: "",
+            habis_dinas: "",
+            masinis_nama: m.nama,
+            masinis_nipp: m.nipp,
+            asisten_nama: a.nama,
+            asisten_nipp: a.nipp,
+            status: statusLabel
+          });
+          return;
+        }
+
+        const m = splitCrewString(r.masinis[0] || "");
+        const a = splitCrewString(r.asmas[0] || "");
+        const legsCount = Math.max(r.ka.length, 1);
+
+        for (let l = 0; l < legsCount; l++) {
+          records.push({
+            id_record: `${day.tanggalIso}_${statusLabel}_K${r.kode}_R${idx + 1}_L${l + 1}`,
+            tanggal: day.tanggalIso,
+            kategori: "KA REGULER",
+            no_urut: String(r.no || (idx + 1)),
+            kode_dinasan: String(r.kode || "").trim().toUpperCase(),
+            nomor_ka: String(r.ka[l] || "").trim().toUpperCase(),
+            lintas: String(r.lintas[l] || "").trim().toUpperCase(),
+            mulai_dinas: formatJamDisplay(r.mulai[l] || ""),
+            habis_dinas: formatJamDisplay(r.habis[l] || ""),
+            masinis_nama: m.nama,
+            masinis_nipp: m.nipp,
+            asisten_nama: a.nama,
+            asisten_nipp: a.nipp,
+            status: statusLabel
+          });
+        }
+      });
+
+      ["pagi", "siang", "malam"].forEach((slotKey, sIdx) => {
+        const p = day.penyelia?.[slotKey];
+        if (!p || (!p.nama && !p.nipp)) return;
+        const kodeMap = { pagi: "4", siang: "5", malam: "6" };
+        const kaMap = { pagi: "DINAS PAGI", siang: "DINAS SIANG", malam: "DINAS MALAM" };
+        records.push({
+          id_record: `${day.tanggalIso}_${statusLabel}_PENYELIA_${slotKey}`,
+          tanggal: day.tanggalIso,
+          kategori: "PENYELIA",
+          no_urut: String(sIdx + 1),
+          kode_dinasan: kodeMap[slotKey] || "",
+          nomor_ka: kaMap[slotKey] || p.role.toUpperCase(),
+          lintas: "",
+          mulai_dinas: "",
+          habis_dinas: "",
+          masinis_nama: p.nama,
+          masinis_nipp: p.nipp,
+          asisten_nama: "",
+          asisten_nipp: "",
+          status: statusLabel
+        });
+      });
+
+      const cutiRows = cachedRecords.filter(rec => {
+        const t = normalizeIsoDate(rec.tanggal);
+        const kat = String(rec.kategori || "").toUpperCase();
+        return t === day.tanggalIso && kat === "CUTI";
+      });
+
+      cutiRows.forEach((rec, idx) => {
+        records.push({
+          id_record: rec.id_record || `${day.tanggalIso}_${statusLabel}_CUTI_${idx + 1}`,
+          tanggal: day.tanggalIso,
+          kategori: "CUTI",
+          no_urut: String(rec.no_urut || ""),
+          kode_dinasan: String(rec.kode_dinasan || ""),
+          nomor_ka: String(rec.nomor_ka || ""),
+          lintas: String(rec.lintas || ""),
+          mulai_dinas: formatJamDisplay(rec.mulai_dinas || ""),
+          habis_dinas: formatJamDisplay(rec.habis_dinas || ""),
+          masinis_nama: String(rec.masinis_nama || ""),
+          masinis_nipp: String(rec.masinis_nipp || ""),
+          asisten_nama: String(rec.asisten_nama || ""),
+          asisten_nipp: String(rec.asisten_nipp || ""),
+          status: statusLabel
+        });
+      });
+
+      return records;
+    }
+
+    async function saveDraftAllDays() {
+      checkAndNotifyDuplicates(false);
+      setStatus("Menyimpan DRAFT semua jadwal tampil...", "loading");
+      try {
+        for (const day of activeDays) {
+          const records = serializeDayToRecords(day, "DRAFT");
+          const res = await fetch(APPS_SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "save_draft",
+              tanggal: day.tanggalIso,
+              records
+            })
+          });
+          const json = await res.json();
+          if (json.status !== "ok") throw new Error(json.message || "Gagal simpan draft");
+          day.docStatus = "DRAFT";
+        }
+        isEditOrangMode = false;
+        const btnEdit = document.getElementById("btnEditOrang");
+        if (btnEdit) {
+          btnEdit.classList.remove("active-mode");
+          btnEdit.textContent = "Edit Orang";
+        }
+        renderBoard();
+        setStatus("DRAFT tersimpan untuk semua hari tampil", "warn");
+      } catch (err) {
+        setStatus("Gagal simpan draft: " + err.message, "err");
+      }
+    }
+
+    async function kirimDinasanAllDays() {
+      const hasDup = checkAndNotifyDuplicates(true);
+      if (hasDup) {
+        const proceed = confirm("Terdapat nama / NIPP ganda pada jadwal. Tetap simpan & kirim dinasan?");
+        if (!proceed) return;
+      }
+
+      setStatus("Menyimpan & mengirim dinasan semua hari tampil...", "loading");
+      try {
+        for (const day of activeDays) {
+          const records = serializeDayToRecords(day, "TERKIRIM");
+          const res = await fetch(APPS_SCRIPT_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "kirim_jadwal",
+              tanggal: day.tanggalIso,
+              records
+            })
+          });
+          const json = await res.json();
+          if (json.status !== "ok") throw new Error(json.message || "Gagal kirim dinasan");
+          day.docStatus = "TERKIRIM";
+        }
+        isEditOrangMode = false;
+        const btnEdit = document.getElementById("btnEditOrang");
+        if (btnEdit) {
+          btnEdit.classList.remove("active-mode");
+          btnEdit.textContent = "Edit Orang";
+        }
+        renderBoard();
+        setStatus("Dinasan berhasil disimpan & dikirim (TERKIRIM)", "ok");
+      } catch (err) {
+        setStatus("Gagal kirim dinasan: " + err.message, "err");
+      }
     }
 
     function onSigImgError(img) {
@@ -1347,71 +1832,78 @@
       }
     }
 
-    function renderSignatureCell(info) {
+    function renderSignatureCell(info, dayIdx, slotKey) {
       const role = escapeHtml(info?.role || "");
       const nama = (info?.nama || "").trim();
       const nipp = (info?.nipp || "").trim();
       const cleanNipp = nipp.replace(/[^0-9A-Za-z_-]/g, "");
 
       const imgHtml = cleanNipp
-        ? `<img
-            src="../assets/tanda_tangan/${encodeURIComponent(cleanNipp)}.png"
-            alt="TTD ${escapeHtml(nama || cleanNipp)}"
-            data-nipp="${escapeHtml(cleanNipp)}"
-            data-step="0"
-            onerror="onSigImgError(this)"
-          />`
+        ? `<img src="../assets/tanda_tangan/${encodeURIComponent(cleanNipp)}.png" alt="TTD ${escapeHtml(nama || cleanNipp)}" data-nipp="${escapeHtml(cleanNipp)}" data-step="0" onerror="onSigImgError(this)" />`
         : "";
 
-      const nameLine = nama
-        ? `<span class="sig-person">${escapeHtml(nama)}</span>`
-        : `<span class="sig-person">&nbsp;</span>`;
-      const nippLine = nipp
-        ? `<span class="sig-nipp">NIPP. ${escapeHtml(nipp)}</span>`
-        : `<span class="sig-nipp">Paraf / TTD</span>`;
+      const nameLine = nama ? `<span class="sig-person">${escapeHtml(nama)}</span>` : `<span class="sig-person">&nbsp;</span>`;
+      const nippLine = nipp ? `<span class="sig-nipp">NIPP. ${escapeHtml(nipp)}</span>` : `<span class="sig-nipp">Paraf / TTD</span>`;
+      const editableAttr = isEditOrangMode ? `editable-sig` : ``;
+      const clickAttr = isEditOrangMode ? `onclick="openPenyeliaModal(${dayIdx}, '${slotKey}')"` : ``;
 
       return `
-        <div class="sig-cell">
+        <div class="sig-cell ${editableAttr}" ${clickAttr} title="${isEditOrangMode ? "Klik untuk ganti pejabat" : ""}">
           <span class="sig-role">${role}</span>
           <div class="sig-img-box">${imgHtml}</div>
-          <div class="sig-name-block">
-            ${nameLine}
-            ${nippLine}
-          </div>
+          <div class="sig-name-block">${nameLine}${nippLine}</div>
         </div>
       `;
     }
 
+    function renderCrewCell(dayIdx, rowIdx, field, crewArr) {
+      const content = stackLines(crewArr, true);
+      if (!isEditOrangMode) return content;
+      return `
+        <button
+          type="button"
+          class="crew-edit-trigger"
+          title="Klik untuk mengganti awak"
+          onclick="openCrewModal(${dayIdx}, ${rowIdx}, '${field}')"
+        >${content}</button>
+      `;
+    }
+
     function renderDayPanel(day, dayIdx) {
-      const activeDinasCount = day.reguler.filter(r => !r.libur).length;
-      const liburCrewCount = day.reguler
-        .filter(r => r.libur)
-        .reduce((acc, r) => acc + r.masinis.length + r.asmas.length, 0);
+      const activeDinasCount = day.reguler.filter(r => !r.libur && r.statusKa !== "TIDAK JALAN").length;
+      const batalCount = day.reguler.filter(r => !r.libur && r.statusKa === "TIDAK JALAN").length;
+      const liburCrewCount = day.reguler.filter(r => r.libur).reduce((acc, r) => acc + r.masinis.length + r.asmas.length, 0);
       const cutiCount = day.diklatCuti.filter(d => String(d.cuti || "").trim() !== "").length;
       const panelBadge = dayIdx === 0 ? "HARI INI" : "ESOK HARI";
 
       const regulerRows = day.reguler.length > 0
-        ? day.reguler.map(r => {
+        ? day.reguler.map((r, rIdx) => {
             if (r.libur) {
               return `
                 <tr class="row-libur">
                   <td class="col-no">${escapeHtml(r.no)}</td>
                   <td colspan="5">LIBUR</td>
-                  <td class="col-crew">${stackLines(r.masinis, true)}</td>
-                  <td class="col-crew">${stackLines(r.asmas, true)}</td>
+                  <td class="col-crew">${renderCrewCell(dayIdx, rIdx, "masinis", r.masinis)}</td>
+                  <td class="col-crew">${renderCrewCell(dayIdx, rIdx, "asmas", r.asmas)}</td>
                 </tr>
               `;
             }
+
+            const isBatal = r.statusKa === "TIDAK JALAN";
+            const kodeCell = isBatal
+              ? `${escapeHtml(r.kode)}<span class="batal-tag">TDK JALAN</span>`
+              : escapeHtml(r.kode);
+
             return `
-              <tr class="data-row">
+              <tr class="data-row ${isBatal ? "row-ka-batal" : ""}">
                 <td class="col-no">${escapeHtml(r.no)}</td>
-                <td class="col-kode">${escapeHtml(r.kode)}</td>
+                <td class="col-kode">${kodeCell}</td>
                 <td class="col-ka">${stackLines(r.ka)}</td>
                 <td class="col-lintas">${stackLines(r.lintas)}</td>
                 <td class="col-jam">${stackLines(r.mulai)}</td>
                 <td class="col-jam">${stackLines(r.habis)}</td>
-                <td class="col-crew">${stackLines(r.masinis, true)}</td>
-                <td class="col-crew">${stackLines(r.asmas, true)}</td>
+                <td class="col-crew">${renderCrewCell(dayIdx, rIdx, "masinis", r.masinis)}</td>
+                <td class="col-crew">${renderCrewCell(dayIdx, rIdx, "asmas", r.asmas)}</td>
               </tr>
             `;
           }).join("")
@@ -1440,28 +1932,28 @@
         </tr>
       `).join("");
 
+      const stateClass = day.docStatus === "DRAFT" ? "draft" : "terkirim";
+
       return `
         <div class="day-column">
           <div class="day-meta-strip">
             <div class="day-tag">
               <span class="day-tag-badge">${panelBadge}</span>
               <span>${escapeHtml(day.tanggalIso)}</span>
+              <span class="doc-state-pill ${stateClass}">${escapeHtml(day.docStatus)}</span>
             </div>
             <div class="day-stats-group">
-              <span class="stat-chip">Dinas Reguler: <strong>${activeDinasCount}</strong></span>
-              <span class="stat-chip libur">Awak Libur: <strong>${liburCrewCount}</strong></span>
-              <span class="stat-chip cuti">Cuti / Izin: <strong>${cutiCount}</strong></span>
+              <span class="stat-chip">Dinas: <strong>${activeDinasCount}</strong></span>
+              ${batalCount > 0 ? `<span class="stat-chip batal">Tdk Jalan: <strong>${batalCount}</strong></span>` : ""}
+              <span class="stat-chip libur">Libur: <strong>${liburCrewCount}</strong></span>
+              <span class="stat-chip cuti">Cuti: <strong>${cutiCount}</strong></span>
             </div>
           </div>
 
           <section class="day-panel" data-day-idx="${dayIdx}">
             <div class="panel-header">
               <div class="logo-slot">
-                <img
-                  src="../assets/images/logo/Danantara.png"
-                  alt="Logo Danantara Indonesia"
-                  onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'DANANTARA', style:'font-weight:800;font-size:10px;color:#1c2a5f'}))"
-                />
+                <img src="../assets/images/logo/Danantara.png" alt="Logo Danantara Indonesia" onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'DANANTARA', style:'font-weight:800;font-size:10px;color:#1c2a5f'}))" />
               </div>
               <div class="panel-title-block">
                 <div class="org">PT KERETA API INDONESIA ( PERSERO )</div>
@@ -1471,11 +1963,7 @@
                 <div class="date-line">${escapeHtml(day.hariTanggal)}</div>
               </div>
               <div class="logo-slot right">
-                <img
-                  src="../assets/images/logo/KAI.png"
-                  alt="Logo KAI"
-                  onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'KAI', style:'font-weight:900;font-size:13px;color:#1c2a5f'}))"
-                />
+                <img src="../assets/images/logo/KAI.png" alt="Logo KAI" onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'KAI', style:'font-weight:900;font-size:13px;color:#1c2a5f'}))" />
               </div>
             </div>
 
@@ -1524,10 +2012,10 @@
             </table>
 
             <div class="sig-grid">
-              ${renderSignatureCell(day.penyelia.pagi)}
-              ${renderSignatureCell(day.penyelia.siang)}
-              ${renderSignatureCell(day.penyelia.malam)}
-              ${renderSignatureCell(day.penyelia.kupt)}
+              ${renderSignatureCell(day.penyelia.pagi, dayIdx, "pagi")}
+              ${renderSignatureCell(day.penyelia.siang, dayIdx, "siang")}
+              ${renderSignatureCell(day.penyelia.malam, dayIdx, "malam")}
+              ${renderSignatureCell(day.penyelia.kupt, dayIdx, "kupt")}
             </div>
           </section>
         </div>
@@ -1543,14 +2031,18 @@
         const res = await fetch(`${APPS_SCRIPT_URL}?action=get_master`);
         const json = await res.json();
         if (json.status === "ok" && Array.isArray(json.data)) {
+          masterItems = json.data;
           const orderMap = new Map();
+          const statusMap = new Map();
           json.data.forEach(item => {
             const k = String(item.kode_dinasan || "").trim().toUpperCase();
-            if (k && !orderMap.has(k)) {
-              orderMap.set(k, orderMap.size);
+            if (k && !orderMap.has(k)) orderMap.set(k, orderMap.size);
+            if (k) {
+              statusMap.set(k, String(item.status_ka || "JALAN").trim().toUpperCase() === "TIDAK JALAN" ? "TIDAK JALAN" : "JALAN");
             }
           });
           masterKodeOrder = orderMap;
+          masterStatusKaMap = statusMap;
         }
       } catch (_) {}
     }
@@ -1570,12 +2062,18 @@
         }
       } catch (_) {}
       if (masterPenyeliaMap.size === 0) {
-        masterPenyeliaMap = new Map([
-          ["4", "DINAS PAGI"],
-          ["5", "DINAS SIANG"],
-          ["6", "DINAS MALAM"]
-        ]);
+        masterPenyeliaMap = new Map([["4", "DINAS PAGI"], ["5", "DINAS SIANG"], ["6", "DINAS MALAM"]]);
       }
+    }
+
+    async function loadPegawaiList() {
+      try {
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=get_pegawai`);
+        const json = await res.json();
+        if (json.status === "ok" && Array.isArray(json.data)) {
+          pegawaiList = json.data;
+        }
+      } catch (_) {}
     }
 
     function syncDatePickerInput() {
@@ -1609,10 +2107,8 @@
       selectedStartDate = normalizeIsoDate(val);
       if (selectedStartDate) {
         const [y, m, d] = selectedStartDate.split("-").map(Number);
-        const dt1 = new Date(y, m - 1, d);
-        const dt2 = new Date(y, m - 1, d + 1);
-        const d1 = normalizeIsoDate(dt1);
-        const d2 = normalizeIsoDate(dt2);
+        const d1 = normalizeIsoDate(new Date(y, m - 1, d));
+        const d2 = normalizeIsoDate(new Date(y, m - 1, d + 1));
 
         const hasLocal = cachedRecords.some(r => {
           const t = normalizeIsoDate(r.tanggal);
@@ -1622,6 +2118,7 @@
         if (hasLocal) {
           activeDays = buildDaysFromRecords(cachedRecords);
           renderBoard();
+          checkAndNotifyDuplicates(false);
           setStatus(`Menampilkan ${d1} & ${d2}`, "ok");
           return;
         }
@@ -1643,8 +2140,9 @@
       }
       renderBoard();
       setStatus("Memuat data jadwal...", "loading");
+
       try {
-        await Promise.all([loadMasterOrder(), loadMasterPenyelia()]);
+        await Promise.all([loadMasterOrder(), loadMasterPenyelia(), loadPegawaiList()]);
         const url = selectedStartDate
           ? `${APPS_SCRIPT_URL}?tanggal=${encodeURIComponent(selectedStartDate)}`
           : APPS_SCRIPT_URL;
@@ -1657,12 +2155,10 @@
           cachedRecords = json.data;
           activeDays = buildDaysFromRecords(cachedRecords);
           renderBoard();
+          checkAndNotifyDuplicates(false);
           const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
           const hasMatch = !selectedStartDate || activeDays.some(day => day.reguler.length > 0 || day.penyelia.pagi.nama || day.penyelia.siang.nama || day.penyelia.malam.nama);
-          setStatus(
-            hasMatch ? `Tersinkron (${jam})` : `Tidak ada jadwal untuk ${selectedStartDate}`,
-            hasMatch ? "ok" : ""
-          );
+          setStatus(hasMatch ? `Tersinkron (${jam})` : `Tidak ada jadwal untuk ${selectedStartDate}`, hasMatch ? "ok" : "");
         } else {
           cachedRecords = [];
           renderBoard();
@@ -1679,6 +2175,7 @@
       btn.disabled = true;
       if (icon) icon.classList.add("spin-icon");
       setStatus("Menyinkronkan dinasan & cuti...", "loading");
+
       try {
         const activeIso = selectedStartDate || document.getElementById("pickerTanggal").value;
         let syncUrl = `${APPS_SCRIPT_URL}?action=sync`;
