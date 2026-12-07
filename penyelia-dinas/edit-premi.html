@@ -1972,6 +1972,39 @@
       openModalTambahDinasan(item);
     }
 
+    function getDinasanPriorityOrder(item) {
+      const d = String(item.no_dinasan || "").trim().toUpperCase();
+      const ka = String(item.no_ka || "").trim().toUpperCase();
+
+      // Prioritas khusus Serep RAP & LD agar selalu berdekatan
+      if (d === "15" || d.includes("SEREP PAGI (RAP)")) return 1001;
+      if (d === "LD U53" || (d === "LD" && ka === "U53") || ka === "U53") return 1002;
+      if (d === "16" || d.includes("SEREP SIANG (RAP)")) return 1003;
+      if (d === "LD U52" || (d === "LD" && ka === "U52") || ka === "U52") return 1004;
+
+      const baseOrder = Number(item.no_urut);
+      return Number.isFinite(baseOrder) && baseOrder > 0 ? baseOrder : 99999;
+    }
+    function getPositionSubOrder(item) {
+      const pos = String(item.posisi || "").trim().toUpperCase();
+      const jbt = String(item.jabatan || "").trim().toUpperCase();
+      if (pos === "ATAS" || jbt === "MAS") return 1;
+      if (pos === "BAWAH" || jbt === "ASMAS") return 2;
+      return 3;
+    }
+
+    finalRows.sort((a, b) => {
+      const orderA = getDinasanPriorityOrder(a);
+      const orderB = getDinasanPriorityOrder(b);
+      if (orderA !== orderB) return orderA - orderB;
+
+      const dinasA = String(a.no_dinasan || "").trim().toUpperCase();
+      const dinasB = String(b.no_dinasan || "").trim().toUpperCase();
+      if (dinasA !== dinasB) return dinasA.localeCompare(dinasB);
+
+      return getPositionSubOrder(a) - getPositionSubOrder(b);
+    });
+
     function renderUnregisteredNotification(list) {
       const box = document.getElementById("unregisteredAlertBox");
       const ul = document.getElementById("unregisteredAlertList");
