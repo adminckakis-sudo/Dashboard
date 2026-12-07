@@ -819,11 +819,12 @@
           return;
         }
 
-        const key = item.no_dinasan || item.no_urut;
+        // Ganti baris ini:
+        const key = `${String(item.no_dinasan || "").trim().toUpperCase()}__${String(item.no_ka || "").trim().toUpperCase()}`;
         const isMasRow = String(item.posisi).toUpperCase() === "ATAS" || String(item.jabatan).toUpperCase() === "MAS";
 
         if (!pairMap[key] || (isMasRow && pairMap[key].mas) || (!isMasRow && pairMap[key].asmas)) {
-          pairMap[key] = { type: "pair", mas: null, asmas: null, key: key, no_urut: item.no_urut };
+          pairMap[key] = { type: "pair", mas: null, asmas: null, key: item.no_dinasan || key, no_urut: item.no_urut };
           entries.push(pairMap[key]);
         }
 
