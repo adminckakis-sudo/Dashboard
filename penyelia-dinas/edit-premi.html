@@ -525,7 +525,6 @@
         syncStartTimestamp = Date.now();
         iconEl.innerHTML = `<span class="sync-spinner-dot"></span>`;
         const renderElapsed = () => {
-          const sec = Math.floor((Date.now() - syncStartTimestamp) / 1000);
           textEl.textContent = `${message}`;
         };
         renderElapsed();
@@ -951,6 +950,34 @@
       `;
     }
 
+    function normalizeIncomingRow(item) {
+      const parsed = parseNamaNippClient(item.nama || "");
+      const cleanNama = parsed.nama || String(item.nama || "").trim().toUpperCase();
+      const cleanNipp = String(item.nipp || "").replace(/\D/g, "").trim() || parsed.nipp;
+      const posisiUpper = String(item.posisi || "").trim().toUpperCase();
+      const noDinasanUpper = String(item.no_dinasan || item.kode_dinasan || "").trim().toUpperCase();
+
+      let jab = String(item.jabatan || "").trim().toUpperCase();
+      if (!jab && posisiUpper !== "R" && noDinasanUpper !== "R") {
+        jab = posisiUpper === "BAWAH" ? "ASMAS" : "MAS";
+      }
+
+      return {
+        ...item,
+        no_dinasan: noDinasanUpper,
+        posisi: posisiUpper,
+        jabatan: jab,
+        nama: cleanNama,
+        nipp: cleanNipp,
+        no_ka: String(item.no_ka || "").trim().toUpperCase(),
+        relasi: String(item.relasi || "").trim().toUpperCase(),
+        premi_1: Number(item.premi_1) || Number(item.premi) || 0,
+        premi_2: Number(item.premi_2) || 0,
+        keterangan: String(item.keterangan || "").trim(),
+        catatan: String(item.catatan || "").trim()
+      };
+    }
+
     function deduplicateAndRenderRows(rawList) {
       Object.keys(tomSelectInstances).forEach(k => {
         if (tomSelectInstances[k]) tomSelectInstances[k].destroy();
@@ -959,7 +986,7 @@
       clearAllDirtyRows();
 
       const seenRows = new Set();
-      loadedCurrentData = (rawList || []).filter(item => {
+      loadedCurrentData = (rawList || []).map(normalizeIncomingRow).filter(item => {
         const key = [
           String(item.no_dinasan || "").trim().toUpperCase(),
           String(item.posisi || item.jabatan || "").trim().toUpperCase(),
@@ -1016,16 +1043,16 @@
           : "Sudah Diinput";
         const colorClass = getStatusColorClass(currentStatus);
         const isRowR = String(item.posisi || "").trim().toUpperCase() === "R" || String(item.no_dinasan || "").trim().toUpperCase() === "R";
-        const jabatanDisplay = isRowR ? "" : (item.jabatan || "MAS");
+        const jabatanDisplay = isRowR ? "" : (item.jabatan || (String(item.posisi || "").toUpperCase() === "BAWAH" ? "ASMAS" : "MAS"));
         const catatanVal = item.catatan ?? "";
 
         html += `
           <tr>
             <td style="font-weight:700;">${idx + 1}</td>
-            <td><input type="text" class="input-cell input-uppercase" id="ed_nodinas_${idx}" value="${item.no_dinasan || ''}" oninput="markRowDirty(${idx})"></td>
-            <td style="font-weight:700;" id="ed_jabatan_${idx}">${jabatanDisplay}</td>
+            <td><input type="text" class="input-cell input-uppercase" id="ed_nodinas_${idx}" value="${escapeHtml(item.no_dinasan || '')}" oninput="markRowDirty(${idx})"></td>
+            <td style="font-weight:700;" id="ed_jabatan_${idx}">${escapeHtml(jabatanDisplay)}</td>
             <td><select id="ed_nama_${idx}"></select></td>
-            <td><input type="text" class="input-cell" id="ed_nipp_${idx}" value="${item.nipp || ''}" oninput="markRowDirty(${idx})"></td>
+            <td><input type="text" class="input-cell" id="ed_nipp_${idx}" value="${escapeHtml(item.nipp || '')}" oninput="markRowDirty(${idx})"></td>
             <td>
               <textarea
                 rows="1"
@@ -1086,14 +1113,17 @@
       const selectEl = document.getElementById(`ed_nama_${idx}`);
       if (!selectEl) return;
 
+      const parsedInit = parseNamaNippClient(initialNama);
+      const cleanInitNama = parsedInit.nama || String(initialNama || "").trim().toUpperCase();
+
       const options = MASTER_CREW_KISARAN.map(c => ({
         value: c.nama,
         text: `${c.nama} (${c.nipp})`,
         nipp: c.nipp
       }));
 
-      if (initialNama && !options.some(o => o.value.toUpperCase() === initialNama.toUpperCase())) {
-        options.unshift({ value: initialNama, text: initialNama, nipp: "" });
+      if (cleanInitNama && !options.some(o => o.value.toUpperCase() === cleanInitNama)) {
+        options.unshift({ value: cleanInitNama, text: cleanInitNama, nipp: parsedInit.nipp || "" });
       }
 
       tomSelectInstances[idx] = new TomSelect(selectEl, {
@@ -1101,7 +1131,7 @@
         create: true,
         createOnBlur: true,
         maxItems: 1,
-        items: initialNama ? [initialNama] : [],
+        items: cleanInitNama ? [cleanInitNama] : [],
         placeholder: "Cari Nama...",
         onChange: function(val) {
           const nippInput = document.getElementById(`ed_nipp_${idx}`);
