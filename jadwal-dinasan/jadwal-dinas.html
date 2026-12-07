@@ -3,19 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>O.241 Jadwal Dinasan Awak KA — UPT Crew KA Kelas C Kisaran</title>
+  <title>Jadwal Dinasan - UPT Crew KA Kisaran</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+  <link rel="shortcut icon" href="../favicon.ico" />
+  <link rel="apple-touch-icon" href="../favicon.ico" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <style>
     :root {
       --kai-navy: #1c2a5f;
-      --kai-navy-dark: #131d42;
+      --kai-navy-dark: #121d42;
       --kai-navy-light: #eef2ff;
-      --kai-orange: #e85d2a;
-      --kai-orange-dark: #c94a1b;
+      --kai-orange: #f06400;
+      --kai-orange-dark: #c95100;
 
-      --bg-canvas: #eef2f6;
+      --bg-canvas: #e8edf4;
       --surface: #ffffff;
       --surface-subtle: #f8fafc;
       --border-ui: #cbd5e1;
@@ -47,70 +52,237 @@
       --radius-md: 10px;
       --radius-lg: 12px;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 4px 14px -2px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 6px 18px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
       --shadow-sheet: 0 10px 28px -6px rgba(15, 23, 42, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
+      --focus-ring: 0 0 0 3px rgba(28, 42, 95, 0.18);
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
-      padding: 16px;
+      padding: 0;
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 13px;
       color: var(--text-primary);
-      background: var(--bg-canvas);
+      background-image: linear-gradient(135deg, rgba(18, 29, 66, 0.9) 0%, rgba(28, 42, 95, 0.85) 100%), url('../assets/images/assesment.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
       -webkit-font-smoothing: antialiased;
     }
 
-    .app-shell {
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* ================= TOPBAR & SIDEBAR SHELL ================= */
+    .topbar-profile-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-left: 16px;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .topbar-profile-info {
+      display: flex;
+      flex-direction: column;
+      text-align: right;
+      line-height: 1.25;
+    }
+
+    .topbar-penyelia-nama {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+
+    .topbar-penyelia-meta {
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 600;
+    }
+
+    .topbar-penyelia-jabatan {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #ff9d5c;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .topbar-penyelia-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--kai-orange, #f06400);
+      background-color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .btn-topbar-logout {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fecaca;
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      margin-left: 4px;
+      white-space: nowrap;
+    }
+
+    .btn-topbar-logout:hover {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      color: #cbd5e1;
+      text-decoration: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      transition: all 0.15s ease;
+    }
+
+    .sidebar-item:hover,
+    .sidebar-item.active {
+      color: #ffffff;
+      background: rgba(240, 100, 0, 0.25);
+      border: 1px solid rgba(240, 100, 0, 0.45);
+    }
+
+    .jadwal-page-container {
       max-width: 1680px;
-      margin: 0 auto;
+      margin: 20px auto 28px;
+      padding: 0 16px;
+    }
+
+    .page-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .page-title-outer {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+      margin: 0;
+      letter-spacing: -0.015em;
+    }
+
+    .app-shell {
+      width: 100%;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
-    /* ================= TOP COMMAND BAR ================= */
+    /* ================= COMMAND BAR ================= */
     .command-bar {
       position: sticky;
       top: 10px;
-      z-index: 40;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
       border: 1px solid var(--border-ui);
+      border-top: 3px solid var(--kai-navy);
       border-radius: var(--radius-lg);
-      padding: 10px 14px;
       box-shadow: var(--shadow-md);
+      overflow: visible;
+    }
+
+    .command-top-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
+      padding: 10px 16px;
+      border-bottom: 1px solid #e2e8f0;
+      flex-wrap: wrap;
+    }
+
+    .command-bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      background: var(--surface-subtle);
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
     .brand-cluster {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 11px;
       flex-wrap: wrap;
     }
 
     .brand-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
       background: var(--kai-navy);
       color: #ffffff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2);
     }
 
-    .brand-text { display: flex; flex-direction: column; gap: 1px; }
-    .brand-title { font-size: 14px; font-weight: 800; color: var(--kai-navy); letter-spacing: -0.01em; }
-    .brand-subtitle { font-size: 11.5px; font-weight: 500; color: var(--text-muted); }
+    .brand-text-block { display: flex; flex-direction: column; gap: 2px; }
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--kai-navy);
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+    .brand-subtitle {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
 
     .sync-pill {
       display: inline-flex;
@@ -123,9 +295,10 @@
       border: 1px solid var(--border-ui);
       background: var(--surface-subtle);
       color: var(--text-secondary);
+      transition: all 0.2s ease;
     }
 
-    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
     .sync-pill.loading .sync-dot { background: #2563eb; animation: pulseDot 1s infinite ease-in-out; }
     .sync-pill.ok { background: var(--status-ok-bg); border-color: var(--status-ok-border); color: var(--status-ok-text); }
     .sync-pill.ok .sync-dot { background: #16a34a; }
@@ -139,26 +312,21 @@
       50% { opacity: 0.4; transform: scale(0.8); }
     }
 
-    .controls-cluster {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      flex-wrap: wrap;
-    }
-
+    /* Date Navigation Group */
     .date-nav-group {
       display: inline-flex;
       align-items: center;
-      background: var(--surface-subtle);
+      background: #ffffff;
       border: 1px solid var(--border-ui);
       border-radius: var(--radius-sm);
       padding: 2px;
       gap: 2px;
+      box-shadow: var(--shadow-sm);
     }
 
     .btn-icon-nav {
-      width: 32px;
-      height: 32px;
+      width: 30px;
+      height: 30px;
       border: none;
       background: transparent;
       color: var(--text-secondary);
@@ -167,39 +335,28 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      transition: background 0.14s ease, color 0.14s ease;
     }
 
-    .btn-icon-nav:hover { background: #e2e8f0; color: var(--kai-navy); }
+    .btn-icon-nav:hover { background: #f1f5f9; color: var(--kai-navy); }
 
     .date-input-wrap {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 0 4px;
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--text-secondary);
-}
-
-    .date-input {
-      border: 1px solid var(--border-ui);
-      background: #ffffff;
-      border-radius: 4px;
-      padding: 4px 8px;
-      font-size: 12px;
-      font-weight: 600;
-      font-family: inherit;
-      color: var(--text-primary);
-      height: 30px;
-      cursor: pointer;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 4px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
     }
 
     .divider-v { width: 1px; height: 22px; background: var(--border-ui); margin: 0 2px; }
 
+    /* Buttons */
     .btn {
       height: 34px;
-      padding: 0 10px;
+      padding: 0 12px;
       border-radius: var(--radius-sm);
       font-size: 12px;
       font-weight: 700;
@@ -209,57 +366,105 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 6px;
       border: 1px solid transparent;
       transition: all 0.15s ease;
       white-space: nowrap;
+      user-select: none;
     }
 
+    .btn:active:not(:disabled) { transform: translateY(0.5px); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-secondary { background: #ffffff; border-color: var(--border-ui); color: var(--text-primary); }
-    .btn-secondary:hover:not(:disabled) { background: var(--surface-subtle); border-color: var(--border-ui-strong); color: var(--kai-navy); }
-    .btn-secondary.active-mode { background: #fef3c7; border-color: #d97706; color: #92400e; }
-    .btn-outline-navy { background: var(--kai-navy-light); border-color: #c7d2fe; color: var(--kai-navy); }
-    .btn-outline-navy:hover:not(:disabled) { background: #e0e7ff; }
-    .btn-primary { background: var(--kai-navy); border-color: var(--kai-navy); color: #ffffff; }
+
+    .btn-secondary {
+      background: #ffffff;
+      border-color: var(--border-ui);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: var(--border-ui-strong);
+      color: var(--kai-navy);
+    }
+    .btn-secondary.active-mode {
+      background: #fef3c7;
+      border-color: #d97706;
+      color: #92400e;
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.18);
+    }
+
+    .btn-outline-navy {
+      background: var(--kai-navy-light);
+      border-color: #c7d2fe;
+      color: var(--kai-navy);
+    }
+    .btn-outline-navy:hover:not(:disabled) { background: #e0e7ff; border-color: #a5b4fc; }
+
+    .btn-primary {
+      background: var(--kai-navy);
+      border-color: var(--kai-navy);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
     .btn-primary:hover:not(:disabled) { background: var(--kai-navy-dark); }
-    .btn-draft { background: #eff6ff; border-color: #60a5fa; color: #1d4ed8; }
-    .btn-draft:hover:not(:disabled) { background: #dbeafe; }
-    .btn-success { background: #15803d; border-color: #166534; color: #ffffff; }
+
+    .btn-draft {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .btn-draft:hover:not(:disabled) { background: #dbeafe; border-color: #60a5fa; }
+
+    .btn-success {
+      background: #15803d;
+      border-color: #166534;
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
     .btn-success:hover:not(:disabled) { background: #166534; }
 
     .spin-icon { animation: spin360 0.85s linear infinite; }
     @keyframes spin360 { to { transform: rotate(360deg); } }
 
-    /* ================= DUPLICATE NOTIFICATION BANNER ================= */
+    /* Alert Banner */
     .dup-alert-banner {
       display: none;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       background: #fef2f2;
       border: 1px solid #f87171;
+      border-left: 4px solid #dc2626;
       color: #7f1d1d;
       border-radius: var(--radius-md);
-      padding: 9px 14px;
+      padding: 10px 14px;
       font-size: 12px;
       font-weight: 600;
       box-shadow: var(--shadow-sm);
     }
 
     .dup-alert-banner.visible { display: flex; }
+    .dup-alert-content {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      line-height: 1.4;
+    }
     .dup-alert-close {
       border: 1px solid #fca5a5;
       background: #ffffff;
       color: #991b1b;
       border-radius: 5px;
-      padding: 3px 8px;
+      padding: 4px 10px;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
+      flex-shrink: 0;
     }
+    .dup-alert-close:hover { background: #fee2e2; }
 
-    /* ================= DUAL DAY WORKSPACE ================= */
+    /* ================= JADWAL BOARD ================= */
     .board-scroll-stage { width: 100%; overflow-x: auto; padding-bottom: 10px; }
 
     .dual-day-grid {
@@ -319,7 +524,6 @@
     .stat-chip.cuti { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
     .stat-chip.batal { background: #fee2e2; border-color: #f87171; color: #991b1b; }
 
-    /* ================= FORM O.241 DOCUMENT SHEET ================= */
     .day-panel {
       background: var(--surface);
       border: 1.5px solid var(--grid-border);
@@ -494,7 +698,6 @@
 
     .empty-row-msg { text-align: center; color: var(--text-muted); font-style: italic; padding: 12px 8px !important; font-size: 10px; background: #fafafa; }
 
-    /* ================= MANUAL ADD BAR & CATATAN ================= */
     .manual-add-row td {
       background: #f8fafc !important;
       padding: 4px 6px !important;
@@ -614,54 +817,99 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 100;
-      background: rgba(15, 23, 42, 0.55);
+      z-index: 200;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(3px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
+      animation: fadeInBackdrop 0.16s ease-out;
     }
 
     .modal-backdrop.open { display: flex; }
+
+    @keyframes fadeInBackdrop {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUpModal {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
 
     .modal-card {
       width: 100%;
       max-width: 580px;
       background: #ffffff;
       border-radius: var(--radius-lg);
-      border: 1px solid var(--border-ui-strong);
-      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      border: 1px solid var(--border-ui);
+      box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.3);
       overflow: hidden;
       display: flex;
       flex-direction: column;
       max-height: 88vh;
+      animation: slideUpModal 0.18s ease-out;
     }
 
     .modal-header {
-      padding: 12px 16px;
+      padding: 13px 16px;
       background: var(--kai-navy);
       color: #ffffff;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
+      border-bottom: 2px solid var(--kai-orange);
     }
 
-    .modal-title { font-size: 13.5px; font-weight: 800; }
-    .modal-close { background: transparent; border: none; color: #ffffff; font-size: 20px; cursor: pointer; padding: 2px 6px; line-height: 1; }
+    .modal-title { font-size: 13.5px; font-weight: 800; letter-spacing: -0.01em; }
+    .modal-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: background 0.14s ease;
+    }
+    .modal-close:hover { background: rgba(255, 255, 255, 0.24); }
 
-    .modal-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; }
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      margin-top: 2px;
+      border-top: 1px solid #e2e8f0;
+    }
 
     .form-grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 12px;
     }
 
     .form-field {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
     }
 
     .form-label {
@@ -669,18 +917,27 @@
       font-weight: 700;
       color: var(--text-secondary);
       text-transform: uppercase;
+      letter-spacing: 0.02em;
     }
 
     .search-input, .form-select {
       width: 100%;
-      height: 36px;
-      padding: 0 10px;
+      height: 38px;
+      padding: 0 11px;
       border: 1px solid var(--border-ui-strong);
       border-radius: var(--radius-sm);
       font-family: inherit;
       font-size: 12.5px;
       background: #ffffff;
       color: var(--text-primary);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input:hover, .form-select:hover { border-color: var(--kai-navy); }
+    .search-input:focus, .form-select:focus {
+      outline: none;
+      border-color: var(--kai-navy);
+      box-shadow: var(--focus-ring);
     }
 
     .suggestion-section-title {
@@ -697,7 +954,7 @@
     .crew-option-item {
       border: 1px solid var(--border-ui);
       border-radius: var(--radius-sm);
-      padding: 8px 10px;
+      padding: 9px 11px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -707,14 +964,18 @@
       transition: all 0.12s ease;
     }
 
-    .crew-option-item:hover { background: var(--kai-navy-light); border-color: var(--kai-navy); }
-    .crew-option-name { font-weight: 700; font-size: 12px; color: var(--text-primary); }
-    .crew-option-meta { font-size: 11px; color: var(--text-muted); font-family: "JetBrains Mono", monospace; }
+    .crew-option-item:hover {
+      background: var(--kai-navy-light);
+      border-color: var(--kai-navy);
+      transform: translateX(2px);
+    }
+    .crew-option-name { font-weight: 700; font-size: 12.5px; color: var(--text-primary); }
+    .crew-option-meta { font-size: 11px; color: var(--text-muted); font-family: "JetBrains Mono", monospace; margin-top: 1px; }
 
     .tag-reason {
       font-size: 10px;
       font-weight: 700;
-      padding: 2px 7px;
+      padding: 3px 8px;
       border-radius: 9999px;
       white-space: nowrap;
     }
@@ -723,9 +984,10 @@
     .tag-reason.serep { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
     .tag-reason.rest-ok { background: #dcfce7; color: #14532d; border: 1px solid #86efac; }
     .tag-reason.rest-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .tag-reason.sec-c-warn { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
 
     .status-toggle-pill {
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: 9999px;
       font-family: "JetBrains Mono", monospace;
       font-size: 10.5px;
@@ -742,20 +1004,9 @@
       color: #ffffff;
     }
 
-    @media print {
-      body { background: #ffffff; padding: 0; }
-      .command-bar, .day-meta-strip, .dup-alert-banner, .modal-backdrop, .manual-add-row, .btn-del-mini, .catatan-textarea { display: none !important; }
-      .catatan-print-view { display: block !important; }
-      .app-shell { max-width: 100%; gap: 0; }
-      .board-scroll-stage { overflow: visible; }
-      .dual-day-grid { grid-template-columns: repeat(2, 1fr); min-width: 0; gap: 10px; }
-      .day-panel { box-shadow: none; border-radius: 0; }
-    }
-    .native-date-hidden {
-      display: none;
-    }
-      .date-text-input {
-      width: 102px;
+    /* ================= CUSTOM CALENDAR POPOVER ================= */
+    .date-text-input {
+      width: 104px;
       height: 30px;
       padding: 0 8px;
       border: 1px solid var(--border-ui);
@@ -768,277 +1019,393 @@
       text-align: center;
     }
 
-    .date-text-input::placeholder {
-      color: #94a3b8;
-      font-weight: 500;
-      letter-spacing: 0;
-    }
-
-    .date-text-input:hover {
-      border-color: var(--border-ui-strong);
-    }
-
-    .date-text-input:focus {
-      outline: none;
-      border-color: var(--kai-navy);
-      box-shadow: 0 0 0 2px rgba(28, 42, 95, 0.14);
-    }
+    .date-text-input::placeholder { color: #94a3b8; font-weight: 500; }
+    .date-text-input:hover { border-color: var(--border-ui-strong); }
+    .date-text-input:focus { outline: none; border-color: var(--kai-navy); box-shadow: var(--focus-ring); }
 
     .btn-cal-trigger {
-    width: 30px;
-    height: 30px;
-    border: 1px solid var(--border-ui);
-    border-radius: 5px;
-    background: #ffffff;
-    color: var(--kai-navy);
-    font-size: 13px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-    .btn-cal-trigger:hover {
-    background: var(--kai-navy-light);
-    border-color: var(--kai-navy);
-  }
-
-    .btn-cal-trigger:active {
-      transform: scale(0.96);
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--border-ui);
+      border-radius: 5px;
+      background: var(--surface-subtle);
+      color: var(--kai-navy);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
     }
 
-    .btn-cal-trigger:focus-visible {
-      outline: none;
-      border-color: var(--kai-navy);
-      box-shadow: 0 0 0 2px rgba(28, 42, 95, 0.18);
-    }
+    .btn-cal-trigger:hover { background: var(--kai-navy-light); border-color: var(--kai-navy); }
+
     .custom-cal-popover {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 90;
-    width: 268px;
-    background: #ffffff;
-    border: 1px solid var(--border-ui-strong);
-    border-radius: 10px;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
-    padding: 10px;
-    display: none;
-  }
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      z-index: 90;
+      width: 274px;
+      background: #ffffff;
+      border: 1px solid var(--border-ui);
+      border-radius: 10px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+      padding: 11px;
+      display: none;
+    }
 
-  .custom-cal-popover.open {
-    display: block;
-  }
-  .cal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--kai-navy);
-  }
+    .custom-cal-popover.open { display: block; animation: slideUpModal 0.14s ease-out; }
 
-  .cal-nav-btn {
-    width: 26px;
-    height: 26px;
-    border: 1px solid var(--border-ui);
-    border-radius: 5px;
-    background: var(--surface-subtle);
-    color: var(--text-primary);
-    font-weight: 700;
-    cursor: pointer;
-  }
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--kai-navy);
+    }
 
-  .cal-nav-btn:hover {
-    background: var(--kai-navy-light);
-    border-color: var(--kai-navy);
-  }
+    .cal-nav-btn {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--border-ui);
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--text-primary);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cal-nav-btn:hover { background: var(--kai-navy-light); border-color: var(--kai-navy); color: var(--kai-navy); }
 
-  .cal-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 3px;
-    text-align: center;
-  }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+    .cal-dow { font-size: 10px; font-weight: 700; color: var(--text-muted); padding: 4px 0; }
+    .cal-day-btn {
+      height: 31px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .cal-day-btn:hover:not(:disabled) { background: var(--kai-navy-light); border-color: #c7d2fe; }
+    .cal-day-btn.is-today { border-color: var(--kai-orange); color: var(--kai-orange-dark); font-weight: 800; }
+    .cal-day-btn.is-selected { background: var(--kai-navy); color: #ffffff; font-weight: 800; }
+    .cal-day-btn.is-muted { color: #94a3b8; }
 
-  .cal-dow {
-    font-size: 10px;
-    font-weight: 700;
-    color: var(--text-muted);
-    padding: 4px 0;
-  }
+    .cal-footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #e2e8f0;
+    }
 
-  .cal-day-btn {
-    height: 30px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    font-family: "JetBrains Mono", monospace;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-primary);
-    cursor: pointer;
-  }
+    .cal-footer-btn {
+      border: none;
+      background: transparent;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--kai-navy);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+    .cal-footer-btn:hover { background: var(--kai-navy-light); }
 
-  .cal-day-btn:hover:not(:disabled) {
-    background: var(--kai-navy-light);
-    border-color: #c7d2fe;
-  }
+    @media (max-width: 768px) {
+      .jadwal-page-container { padding: 0 10px; margin: 14px auto 24px; }
+      .topbar-profile-container { padding-left: 8px; gap: 8px; }
+      .topbar-penyelia-avatar { width: 34px; height: 34px; }
+      .form-grid-2 { grid-template-columns: 1fr; }
+      .command-top-row, .command-bottom-row { padding: 10px 12px; }
+    }
 
-  .cal-day-btn.is-today {
-    border-color: var(--kai-orange);
-    color: var(--kai-orange-dark);
-    font-weight: 800;
-  }
-
-  .cal-day-btn.is-selected {
-    background: var(--kai-navy);
-    color: #ffffff;
-    font-weight: 800;
-  }
-
-  .cal-day-btn.is-muted {
-    color: #94a3b8;
-  }
-
-  .cal-footer {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px solid var(--border-ui);
-  }
-
-  .cal-footer-btn {
-    border: none;
-    background: transparent;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--kai-navy);
-    cursor: pointer;
-    padding: 2px 6px;
-    border-radius: 4px;
-  }
-
-  .cal-footer-btn:hover {
-    background: var(--kai-navy-light);
-  }
+    @media print {
+      body { background: #ffffff !important; padding: 0 !important; }
+      .top-header, .app-sidebar, .page-title-row, .command-bar, .day-meta-strip, .dup-alert-banner, .modal-backdrop, .manual-add-row, .btn-del-mini, .catatan-textarea { display: none !important; }
+      .catatan-print-view { display: block !important; }
+      .app-layout-wrapper, .app-main-content, .jadwal-page-container, .app-shell { max-width: 100% !important; margin: 0 !important; padding: 0 !important; gap: 0 !important; }
+      .board-scroll-stage { overflow: visible; }
+      .dual-day-grid { grid-template-columns: repeat(2, 1fr); min-width: 0; gap: 10px; }
+      .day-panel { box-shadow: none; border-radius: 0; }
+    }
   </style>
 </head>
 <body>
-  <div class="app-shell">
-    <header class="command-bar">
-      <div class="brand-cluster">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="4" y="3" width="16" height="16" rx="2" />
-            <path d="M4 11h16" />
-            <path d="M12 3v8" />
-            <path d="m8 19-2 3" />
-            <path d="m18 22-2-3" />
-            <path d="M8 15h.01" />
-            <path d="M16 15h.01" />
-          </svg>
-        </div>
-        <div class="brand-text">
-          <div class="brand-title">O.241 JADWAL DINASAN AWAK KA</div>
-          <div class="brand-subtitle">UPT Crew KA Kelas C Kisaran &bull; Divre I Sumatera Utara</div>
-        </div>
-        <span class="sync-pill" id="syncStatus" role="status" aria-live="polite">
-          <span class="sync-dot"></span>
-          <span id="syncStatusText">Menunggu sinkronisasi...</span>
-        </span>
+  <header class="top-header" role="banner">
+    <div class="top-header-inner" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+      <div class="header-left-group" style="display: flex; align-items: center; gap: 14px;">
+        <button type="button" onclick="toggleSidebar()" aria-label="Buka atau tutup sidebar" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+        <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
       </div>
 
-      <div class="controls-cluster">
-        <div class="date-nav-group" role="group" aria-label="Navigasi Tanggal">
-          <button type="button" class="btn-icon-nav" title="Mundur 1 Hari" onclick="shiftSelectedDate(-1)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6" />
+      <div class="topbar-right" style="display: flex; align-items: center; gap: 12px;">
+        <div class="topbar-profile-container">
+          <div class="topbar-profile-info">
+            <span id="penyeliaNama" class="topbar-penyelia-nama">--</span>
+            <span id="penyeliaNipp" class="topbar-penyelia-meta">NIPP. --</span>
+            <span id="penyeliaJabatan" class="topbar-penyelia-jabatan">--</span>
+          </div>
+          <img id="penyeliaFoto" src="https://ui-avatars.com/api/?name=User&background=1C2A5F&color=fff" alt="Foto Profil" class="topbar-penyelia-avatar" />
+          <button type="button" class="btn-topbar-logout" onclick="handleLogout()">Keluar</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-layout-wrapper">
+    <aside class="app-sidebar collapsed no-print" id="app-sidebar" aria-label="Sidebar Navigasi">
+      <div>
+        <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange, #F06400); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
+
+        <nav style="display: flex; flex-direction: column; gap: 12px;">
+          <a href="../index.html" class="sidebar-item" title="Homepage">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
             </svg>
-          </button>
+            <span class="sidebar-text">Homepage</span>
+          </a>
 
-          <div class="date-input-wrap" id="datePickerWrap">
-            <label for="pickerTanggalText">Mulai:</label>
-            <input
-              type="text"
-              id="pickerTanggalText"
-              class="date-text-input"
-              placeholder="DD MM YYYY"
-              maxlength="10"
-              onkeydown="if(event.key==='Enter') commitDateTextInput(this.value)"
-              onblur="commitDateTextInput(this.value)"
-            />
-            <button type="button" class="btn-cal-trigger" title="Pilih dari Kalender" onclick="toggleCustomCalendar(event)">
-              📅
-            </button>
-            <input type="hidden" id="pickerTanggal" />
+          <a href="./jadwal-dinasan.html" class="sidebar-item active" title="Jadwal Dinasan">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span class="sidebar-text">Jadwal Dinasan</span>
+          </a>
 
-            <div class="custom-cal-popover" id="customCalPopover" role="dialog" aria-label="Pilih Tanggal">
-              <div class="cal-header">
-                <button type="button" class="cal-nav-btn" onclick="shiftCalMonth(-1)">&lsaquo;</button>
-                <span id="calMonthYearLabel"></span>
-                <button type="button" class="cal-nav-btn" onclick="shiftCalMonth(1)">&rsaquo;</button>
-              </div>
-              <div class="cal-grid" id="calGrid"></div>
-              <div class="cal-footer">
-                <button type="button" class="cal-footer-btn" onclick="clearSelectedDateFromCal()">Reset</button>
-                <button type="button" class="cal-footer-btn" onclick="pickTodayFromCal()">Hari Ini</button>
+          <a href="./assesment.html" class="sidebar-item" title="Laporan Dinas">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1" fill="#1C2A5F" stroke="#1C2A5F"></rect>
+              <path d="M9 14l2 2 4-4" stroke="#F06400" stroke-width="2.5"></path>
+            </svg>
+            <span class="sidebar-text">Laporan Dinas</span>
+          </a>
+
+          <a href="./cetak.html" class="sidebar-item" title="Cetak Laporan Dinas">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span class="sidebar-text">Cetak Laporan Dinas</span>
+          </a>
+
+          <a href="./edit-premi.html" class="sidebar-item" title="Report G43A">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+              <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+              <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
+            </svg>
+            <span class="sidebar-text">Report G43A</span>
+          </a>
+
+          <a href="./premi.html" class="sidebar-item" title="Cetak Report G43A">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span class="sidebar-text">Cetak Report G43A</span>
+          </a>
+
+          <a href="./pantauan.html" class="sidebar-item" title="Papan Pantauan">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            <span class="sidebar-text">Papan Pantauan</span>
+          </a>
+
+          <a href="./rekap-pegawai.html" class="sidebar-item" title="Rekapitulasi Pegawai">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+              <path d="M13 13h4"></path>
+              <path d="M13 17h4"></path>
+            </svg>
+            <span class="sidebar-text">Rekapitulasi Pegawai</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="app-main-content">
+      <div class="jadwal-page-container">
+            <div class="app-shell">
+          <header class="command-bar">
+            <!-- BARIS ATAS: IDENTITAS APLIKASI & STATUS SINKRONISASI -->
+            <div class="command-top-row">
+              <div class="brand-cluster">
+                <div class="brand-text-block">
+                  <div class="brand-title">O.241 JADWAL DINASAN AWAK KA</div>
+                  <div class="brand-subtitle">UPT Crew KA Kelas C Kisaran &bull; Divre I Sumatera Utara</div>
+                </div>
+                <span class="sync-pill" id="syncStatus" role="status" aria-live="polite">
+                  <span class="sync-dot"></span>
+                  <span id="syncStatusText">Menunggu sinkronisasi...</span>
+                </span>
               </div>
             </div>
+
+            <!-- BARIS BAWAH: NAVIGASI TANGGAL, AKSI OPERASIONAL & UTILITAS -->
+            <div class="command-bottom-row">
+              <div class="toolbar-group">
+                <div class="date-nav-group" role="group" aria-label="Navigasi Tanggal">
+                  <button type="button" class="btn-icon-nav" title="Mundur 1 Hari" onclick="shiftSelectedDate(-1)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="15 18 9 12 15 6" />
+                    </svg>
+                  </button>
+
+                  <div class="date-input-wrap" id="datePickerWrap">
+                    <label for="pickerTanggalText">Mulai:</label>
+                    <input
+                      type="text"
+                      id="pickerTanggalText"
+                      class="date-text-input"
+                      placeholder="DD MM YYYY"
+                      maxlength="10"
+                      onkeydown="if(event.key==='Enter') commitDateTextInput(this.value)"
+                      onblur="commitDateTextInput(this.value)"
+                    />
+                    <button type="button" class="btn-cal-trigger" title="Pilih dari Kalender" aria-label="Buka Kalender" onclick="toggleCustomCalendar(event)">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                        <line x1="16" y1="2" x2="16" y2="6" />
+                        <line x1="8" y1="2" x2="8" y2="6" />
+                        <line x1="3" y1="10" x2="21" y2="10" />
+                      </svg>
+                    </button>
+                    <input type="hidden" id="pickerTanggal" />
+
+                    <div class="custom-cal-popover" id="customCalPopover" role="dialog" aria-label="Pilih Tanggal">
+                      <div class="cal-header">
+                        <button type="button" class="cal-nav-btn" onclick="shiftCalMonth(-1)">&lsaquo;</button>
+                        <span id="calMonthYearLabel"></span>
+                        <button type="button" class="cal-nav-btn" onclick="shiftCalMonth(1)">&rsaquo;</button>
+                      </div>
+                      <div class="cal-grid" id="calGrid"></div>
+                      <div class="cal-footer">
+                        <button type="button" class="cal-footer-btn" onclick="clearSelectedDateFromCal()">Reset</button>
+                        <button type="button" class="cal-footer-btn" onclick="pickTodayFromCal()">Hari Ini</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button type="button" class="btn-icon-nav" title="Maju 1 Hari" onclick="shiftSelectedDate(1)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="9 18 15 12 9 6" />
+                    </svg>
+                  </button>
+                </div>
+
+                <button type="button" class="btn btn-secondary" onclick="resetToDefaultDates()">Hari Ini &amp; Esok</button>
+
+                <div class="divider-v" aria-hidden="true"></div>
+
+                <button type="button" class="btn btn-secondary" onclick="openStatusKaModal()">
+                  <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 11l3 3L22 4" />
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                  </svg>
+                  <span>Status KA</span>
+                </button>
+
+                <button type="button" class="btn btn-secondary" id="btnEditOrang" onclick="toggleEditOrangMode()">
+                  <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                  <span>Edit Crew</span>
+                </button>
+
+                <button type="button" class="btn btn-draft" id="btnSimpanDraft" onclick="saveDraftAllDays()">
+                  <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                    <polyline points="17 21 17 13 7 13 7 21" />
+                    <polyline points="7 3 7 8 15 8" />
+                  </svg>
+                  <span>Simpan Draft</span>
+                </button>
+
+                <button type="button" class="btn btn-success" id="btnSimpanKirim" onclick="kirimDinasanAllDays()">
+                  <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                  </svg>
+                  <span>Simpan &amp; Kirim Dinasan</span>
+                </button>
+              </div>
+
+              <div class="toolbar-group">
+                <a href="pola-dinasan.html" class="btn btn-secondary">
+                  <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                  </svg>
+                  <span>Atur Pola Dinasan</span>
+                </a>
+
+                <button type="button" class="btn btn-secondary" onclick="window.print()">
+                  <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 6 2 18 2 18 9" />
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                    <rect x="6" y="14" width="12" height="8" />
+                  </svg>
+                  <span>Cetak</span>
+                </button>
+
+                <button type="button" class="btn btn-outline-navy" id="btnSyncNow" onclick="triggerSyncAndLoad()">
+                  <svg id="iconSync" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                    <path d="M16 16h5v5" />
+                  </svg>
+                  <span>Sinkron</span>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <div class="dup-alert-banner" id="dupAlertBanner" role="alert">
+            <div class="dup-alert-content">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+              <span id="dupAlertText"></span>
+            </div>
+            <button type="button" class="dup-alert-close" onclick="dismissDupBanner()">Tutup</button>
           </div>
 
-          <button type="button" class="btn-icon-nav" title="Maju 1 Hari" onclick="shiftSelectedDate(1)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6" />
-            </svg>
-          </button>
+          <div class="board-scroll-stage">
+            <main class="dual-day-grid" id="dualDayContainer"></main>
+          </div>
         </div>
-
-        <button type="button" class="btn btn-secondary" onclick="resetToDefaultDates()">Hari Ini &amp; Esok</button>
-
-        <div class="divider-v" aria-hidden="true"></div>
-
-        <button type="button" class="btn btn-secondary" onclick="openStatusKaModal()">Status KA</button>
-        <button type="button" class="btn btn-secondary" id="btnEditOrang" onclick="toggleEditOrangMode()">Edit Crew</button>
-        <button type="button" class="btn btn-draft" id="btnSimpanDraft" onclick="saveDraftAllDays()">Simpan Draft</button>
-        <button type="button" class="btn btn-success" id="btnSimpanKirim" onclick="kirimDinasanAllDays()">Simpan &amp; Kirim Dinasan</button>
-
-        <div class="divider-v" aria-hidden="true"></div>
-
-        <a href="pola-dinasan.html" class="btn btn-secondary">Atur Pola Dinasan</a>
-        <button type="button" class="btn btn-secondary" onclick="window.print()">Cetak</button>
-
-        <button type="button" class="btn btn-outline-navy" id="btnSyncNow" onclick="triggerSyncAndLoad()">
-          <svg id="iconSync" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-            <path d="M3 3v5h5" />
-            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-            <path d="M16 16h5v5" />
-          </svg>
-          <span>Sinkron</span>
-        </button>
-
-        <button type="button" class="btn btn-primary" onclick="loadJadwalFromApi()">Muat Ulang</button>
       </div>
-    </header>
-
-    <div class="dup-alert-banner" id="dupAlertBanner" role="alert">
-      <span id="dupAlertText"></span>
-      <button type="button" class="dup-alert-close" onclick="dismissDupBanner()">Tutup</button>
-    </div>
-
-    <div class="board-scroll-stage">
-      <main class="dual-day-grid" id="dualDayContainer"></main>
-    </div>
+    </main>
   </div>
 
-  <!-- POP-UP STATUS KA (TERCATAT KE MASTER_DINASAN) -->
+  <!-- POP-UP STATUS KA -->
   <div class="modal-backdrop" id="statusKaModal" role="dialog" aria-modal="true" aria-labelledby="statusKaModalTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title" id="statusKaModalTitle">Status Operasi KA (MASTER_DINASAN)</div>
+        <div class="modal-title" id="statusKaModalTitle">Status KA Jalan / Batal</div>
         <button type="button" class="modal-close" aria-label="Tutup" onclick="closeStatusKaModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -1071,8 +1438,8 @@
           oninput="renderCrewModalLists()"
         />
 
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:11.5px;color:#475569;">Pilih dari suggestion/database, atau kosongkan slot.</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#f8fafc;padding:8px 10px;border-radius:6px;border:1px solid #e2e8f0;">
+          <span style="font-size:11.5px;color:#475569;font-weight:500;">Pilih dari suggestion/database, atau kosongkan slot.</span>
           <button type="button" class="btn btn-secondary" style="height:30px;padding:0 10px;border-color:#fca5a5;color:#991b1b;background:#fef2f2;" onclick="clearPersonForSlot()">
             Kosongkan Slot
           </button>
@@ -1091,22 +1458,22 @@
     </div>
   </div>
 
-  <!-- MODAL TAMBAH MANUAL BAGIAN A (KA REGULER) -->
+  <!-- MODAL TAMBAH MANUAL BAGIAN A -->
   <div class="modal-backdrop" id="manualRegulerModal" role="dialog" aria-modal="true" aria-labelledby="manualRegulerTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title" id="manualRegulerTitle">Tambah Dinasan Manual — Bagian A (KA Reguler)</div>
+        <div class="modal-title" id="manualRegulerTitle">Tambah Dinasan</div>
         <button type="button" class="modal-close" aria-label="Tutup" onclick="closeManualRegulerModal()">&times;</button>
       </div>
       <div class="modal-body">
         <div class="form-grid-2">
           <div class="form-field">
             <label class="form-label" for="regKodeInput">Kode Dinasan</label>
-            <input type="text" id="regKodeInput" class="search-input" placeholder="Contoh: 1A / KLB1" />
+            <input type="text" id="regKodeInput" class="search-input" placeholder="Contoh: R-10" />
           </div>
           <div class="form-field">
             <label class="form-label" for="regKaInput">Nomor KA</label>
-            <input type="text" id="regKaInput" class="search-input" placeholder="Contoh: U65" />
+            <input type="text" id="regKaInput" class="search-input" placeholder="Contoh: KA U52" />
           </div>
         </div>
         <div class="form-field">
@@ -1116,11 +1483,11 @@
         <div class="form-grid-2">
           <div class="form-field">
             <label class="form-label" for="regMulaiInput">Mulai Dinas (24 Jam)</label>
-            <input type="time" id="regMulaiInput" class="search-input" step="60" />
+            <input type="text" id="regMulaiInput" class="search-input" placeholder="06.00" maxlength="5" inputmode="numeric" onblur="formatTime24Input(this)" />
           </div>
           <div class="form-field">
-            <label class="form-label" for="regHabisInput">Habis Dinas (24 Jam)</label>
-            <input type="time" id="regHabisInput" class="search-input" step="60" />
+            <label class="form-label" for="regHabisInput">Akhir Dinas (24 Jam)</label>
+            <input type="text" id="regHabisInput" class="search-input" placeholder="14.00" maxlength="5" inputmode="numeric" onblur="formatTime24Input(this)" />
           </div>
         </div>
         <div class="form-grid-2">
@@ -1133,9 +1500,35 @@
             <input type="text" id="regAsmasInput" class="search-input" list="pegawaiDatalist" placeholder="Pilih dari database / ketik" />
           </div>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <div class="modal-footer">
           <button type="button" class="btn btn-secondary" onclick="closeManualRegulerModal()">Batal</button>
-          <button type="button" class="btn btn-primary" onclick="submitManualReguler()">Tambahkan ke Bagian A</button>
+          <button type="button" class="btn btn-primary" onclick="submitManualReguler()">Tambahkan Dinasan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH LIBUR MANUAL (BAGIAN A) -->
+  <div class="modal-backdrop" id="manualLiburModal" role="dialog" aria-modal="true" aria-labelledby="manualLiburTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" id="manualLiburTitle">Tambah Libur</div>
+        <button type="button" class="modal-close" aria-label="Tutup" onclick="closeManualLiburModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid-2">
+          <div class="form-field">
+            <label class="form-label" for="liburMasinisInput">Masinis Libur (Nama/NIPP)</label>
+            <input type="text" id="liburMasinisInput" class="search-input" list="pegawaiDatalist" placeholder="Pilih dari database / ketik" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="liburAsmasInput">Asisten Masinis Libur (Nama/NIPP)</label>
+            <input type="text" id="liburAsmasInput" class="search-input" list="pegawaiDatalist" placeholder="Pilih dari database / ketik" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeManualLiburModal()">Batal</button>
+          <button type="button" class="btn btn-primary" onclick="submitManualLibur()">Tambahkan Libur</button>
         </div>
       </div>
     </div>
@@ -1145,7 +1538,7 @@
   <div class="modal-backdrop" id="manualKlbModal" role="dialog" aria-modal="true" aria-labelledby="manualKlbTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title" id="manualKlbTitle">Tambah Kereta Luar Biasa (KLB) — Bagian B</div>
+        <div class="modal-title" id="manualKlbTitle">Tambah Kereta Luar Biasa (KLB)</div>
         <button type="button" class="modal-close" aria-label="Tutup" onclick="closeManualKlbModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -1166,11 +1559,11 @@
         <div class="form-grid-2">
           <div class="form-field">
             <label class="form-label" for="klbMulaiInput">Mulai Dinas (24 Jam)</label>
-            <input type="time" id="klbMulaiInput" class="search-input" step="60" />
+            <input type="text" id="klbMulaiInput" class="search-input" placeholder="08.00" maxlength="5" inputmode="numeric" onblur="formatTime24Input(this)" />
           </div>
           <div class="form-field">
             <label class="form-label" for="klbHabisInput">Akhir Dinas (24 Jam)</label>
-            <input type="time" id="klbHabisInput" class="search-input" step="60" />
+            <input type="text" id="klbHabisInput" class="search-input" placeholder="16.30" maxlength="5" inputmode="numeric" onblur="formatTime24Input(this)" />
           </div>
         </div>
         <div class="form-grid-2">
@@ -1183,7 +1576,7 @@
             <input type="text" id="klbAsmasInput" class="search-input" list="pegawaiDatalist" placeholder="Pilih dari database / ketik" />
           </div>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <div class="modal-footer">
           <button type="button" class="btn btn-secondary" onclick="closeManualKlbModal()">Batal</button>
           <button type="button" class="btn btn-primary" onclick="submitManualKlb()">Tambahkan KLB</button>
         </div>
@@ -1191,11 +1584,11 @@
     </div>
   </div>
 
-  <!-- MODAL TAMBAH MANUAL BAGIAN C (DIKLAP/DIKLAT, CUTI, CSK, PEMBINAAN, SERTIFIKASI) -->
+  <!-- MODAL TAMBAH MANUAL BAGIAN C -->
   <div class="modal-backdrop" id="manualSectionCModal" role="dialog" aria-modal="true" aria-labelledby="manualSectionCTitle">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title" id="manualSectionCTitle">Tambah Data — Bagian C (Diklap/Diklat/Cuti/CSK/Pembinaan/Sertifikasi)</div>
+        <div class="modal-title" id="manualSectionCTitle">Tambah Data — Bagian C</div>
         <button type="button" class="modal-close" aria-label="Tutup" onclick="closeManualSectionCModal()">&times;</button>
       </div>
       <div class="modal-body">
@@ -1203,43 +1596,28 @@
           <label class="form-label" for="secCKategoriSelect">Kolom Tujuan</label>
           <select id="secCKategoriSelect" class="form-select">
             <option value="diklat">DIKLAP / DIKLAT</option>
+            <option value="cuti">CUTI</option>
             <option value="csk">CSK</option>
             <option value="pembinaan">PEMBINAAN</option>
             <option value="sertifikasi">SERTIFIKASI</option>
-            <option value="cuti">CUTI</option>
           </select>
         </div>
         <div class="form-field">
           <label class="form-label" for="secCPegawaiInput">Nama / NIPP Pegawai (dari Database)</label>
-          <input
-            type="text"
-            id="secCPegawaiInput"
-            class="search-input"
-            list="pegawaiSpaceDatalist"
-            placeholder="Ketik nama atau NIPP pegawai dari database..."
-          />
+          <input type="text" id="secCPegawaiInput" class="search-input" list="pegawaiSpaceDatalist" placeholder="Ketik nama atau NIPP pegawai..." />
         </div>
         <div class="form-field">
-          <label class="form-label" for="secCKetInput">Keterangan (Opsional / Tidak Wajib)</label>
-          <input
-            type="text"
-            id="secCKetInput"
-            class="search-input"
-            placeholder="Contoh: Diklat Penyegaran / Sertifikasi ASP (boleh dikosongkan)"
-          />
+          <label class="form-label" for="secCKetInput">Keterangan (Opsional)</label>
+          <input type="text" id="secCKetInput" class="search-input" placeholder="Contoh: Diklat Penyegaran (boleh dikosongkan)" />
         </div>
-        <div style="font-size:11px;color:#475569;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:7px 10px;">
-          Format hasil otomatis: <strong>NAMA NIPP (KETERANGAN)</strong> jika keterangan diisi, atau <strong>NAMA NIPP</strong> jika keterangan dikosongkan.
-        </div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+        <div class="modal-footer">
           <button type="button" class="btn btn-secondary" onclick="closeManualSectionCModal()">Batal</button>
-          <button type="button" class="btn btn-primary" onclick="submitManualSectionC()">Tambahkan ke Bagian C</button>
+          <button type="button" class="btn btn-primary" onclick="submitManualSectionC()">Tambah Data</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- DATALIST PEGAWAI UNTUK AUTOCOMPLETE FORM MANUAL -->
   <datalist id="pegawaiDatalist"></datalist>
   <datalist id="pegawaiSpaceDatalist"></datalist>
 
@@ -1263,6 +1641,61 @@
       "Juli", "Agustus", "September", "Oktober", "November", "Desember"
     ];
 
+    const SEC_C_LABELS = {
+      diklat: "DIKLAP/DIKLAT",
+      cuti: "CUTI",
+      csk: "CSK",
+      pembinaan: "PEMBINAAN",
+      sertifikasi: "SERTIFIKASI"
+    };
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById("app-sidebar");
+      if (sidebar) sidebar.classList.toggle("collapsed");
+    }
+
+    function parseTime24(rawVal) {
+      const s = String(rawVal ?? "").trim();
+      if (!s) return "";
+      if (/ (am|pm) /i.test(s)) return null;
+
+      let hh = "";
+      let mm = "";
+      const sepMatch = s.match(/^(\d{1,2})[.:](\d{1,2})$/);
+      if (sepMatch) {
+        hh = sepMatch[1];
+        mm = sepMatch[2];
+      } else {
+        const digits = s.replace(/[^0-9]/g, "");
+        if (!/^\d{3,4}$/.test(digits)) return null;
+        const pad = digits.padStart(4, "0");
+        hh = pad.slice(0, 2);
+        mm = pad.slice(2, 4);
+      }
+
+      const hNum = Number(hh);
+      const mNum = Number(mm);
+      if (hNum < 0 || hNum > 23 || mNum < 0 || mNum > 59) return null;
+      return `${String(hNum).padStart(2, "0")}.${String(mNum).padStart(2, "0")}`;
+    }
+
+    function formatTime24Input(inputEl) {
+      if (!inputEl) return;
+      const raw = String(inputEl.value || "").trim();
+      if (!raw) {
+        inputEl.value = "";
+        return;
+      }
+      const formatted = parseTime24(raw);
+      if (formatted === null) {
+        alert("Gunakan format 24 jam (00.00 - 23.59), tanpa AM/PM. Contoh: 06.10 atau 18.30.");
+        inputEl.value = "";
+        inputEl.focus();
+        return;
+      }
+      inputEl.value = formatted;
+    }
+
     function createEmptyDay(dateObj) {
       const y = dateObj.getFullYear();
       const m = dateObj.getMonth();
@@ -1280,6 +1713,7 @@
           { no: 1, diklat: "", cuti: "", csk: "", pembinaan: "", sertifikasi: "" }
         ],
         catatan: "",
+        undDetectedCodes: [],
         penyelia: {
           pagi: { role: "Penyelia Dinas Pagi", nama: "", nipp: "" },
           siang: { role: "Penyelia Dinas Siang", nama: "", nipp: "" },
@@ -1362,6 +1796,108 @@
       return { nama: val, nipp: "" };
     }
 
+    function extractPersonIdentity(rawVal) {
+      const cleaned = String(rawVal || "").replace(/\s*\([^)]*\)/g, "").trim().toUpperCase();
+      if (!cleaned) return { nama: "", nipp: "", key: "" };
+
+      if (cleaned.includes("/")) {
+        const { nama, nipp } = splitCrewString(cleaned);
+        return { nama, nipp, key: (nipp || nama).toUpperCase() };
+      }
+
+      const exactPeg = pegawaiList.find(p =>
+        `${p.nama} ${p.nipp}`.toUpperCase() === cleaned ||
+        `${p.nama}/${p.nipp}`.toUpperCase() === cleaned ||
+        String(p.nipp || "").trim().toUpperCase() === cleaned ||
+        String(p.nama || "").trim().toUpperCase() === cleaned
+      );
+      if (exactPeg) {
+        const nama = String(exactPeg.nama || "").trim().toUpperCase();
+        const nipp = String(exactPeg.nipp || "").trim().toUpperCase();
+        return { nama, nipp, key: nipp || nama };
+      }
+
+      const tailNipp = cleaned.match(/^(.*?)\s+(\d{4,})$/);
+      if (tailNipp) {
+        const nama = tailNipp[1].trim();
+        const nipp = tailNipp[2].trim();
+        return { nama, nipp, key: nipp || nama };
+      }
+
+      return { nama: cleaned, nipp: "", key: cleaned };
+    }
+
+    function getSectionCStatusMapForDay(day) {
+      const statusMap = new Map();
+      if (!day || !Array.isArray(day.diklatCuti)) return statusMap;
+
+      day.diklatCuti.forEach(row => {
+        Object.keys(SEC_C_LABELS).forEach(fieldKey => {
+          const val = String(row[fieldKey] || "").trim();
+          if (!val) return;
+          const idInfo = extractPersonIdentity(val);
+          if (!idInfo.key) return;
+          const statusLabel = SEC_C_LABELS[fieldKey];
+          if (!statusMap.has(idInfo.key)) {
+            statusMap.set(idInfo.key, {
+              statuses: [statusLabel],
+              rawText: val,
+              nama: idInfo.nama,
+              nipp: idInfo.nipp
+            });
+          } else {
+            const entry = statusMap.get(idInfo.key);
+            if (!entry.statuses.includes(statusLabel)) {
+              entry.statuses.push(statusLabel);
+            }
+          }
+        });
+      });
+
+      return statusMap;
+    }
+
+    function checkPersonInSectionC(day, personInput) {
+      const idInfo = extractPersonIdentity(personInput);
+      if (!idInfo.key) return null;
+      const statusMap = getSectionCStatusMapForDay(day);
+      return statusMap.get(idInfo.key) || null;
+    }
+
+    function removePersonFromSectionA(day, personInput) {
+      const targetId = extractPersonIdentity(personInput);
+      if (!targetId.key || !day || !Array.isArray(day.reguler)) return [];
+
+      const removedFrom = [];
+      day.reguler.forEach(r => {
+        const kaLabel = r.libur ? "LIBUR" : `Kode ${r.kode} (${(r.ka || []).join("/")})`;
+
+        const beforeM = (r.masinis || []).length;
+        r.masinis = (r.masinis || []).filter(cStr => extractPersonIdentity(cStr).key !== targetId.key);
+        if (r.masinis.length < beforeM) {
+          removedFrom.push(`${kaLabel} (Masinis)`);
+        }
+
+        const beforeA = (r.asmas || []).length;
+        r.asmas = (r.asmas || []).filter(cStr => extractPersonIdentity(cStr).key !== targetId.key);
+        if (r.asmas.length < beforeA) {
+          removedFrom.push(`${kaLabel} (Asisten Masinis)`);
+        }
+      });
+
+      return removedFrom;
+    }
+
+    function syncRemoveAllSectionCPersonsFromSectionA(day) {
+      const statusMap = getSectionCStatusMapForDay(day);
+      if (statusMap.size === 0 || !day || !Array.isArray(day.reguler)) return;
+
+      day.reguler.forEach(r => {
+        r.masinis = (r.masinis || []).filter(cStr => !statusMap.has(extractPersonIdentity(cStr).key));
+        r.asmas = (r.asmas || []).filter(cStr => !statusMap.has(extractPersonIdentity(cStr).key));
+      });
+    }
+
     function normalizeCrewInputFromDatalist(rawInput) {
       const val = String(rawInput || "").trim().toUpperCase();
       if (!val) return "";
@@ -1388,13 +1924,9 @@
     }
 
     function formatCutiHtml(cutiStr, isInfo = false) {
-      const raw = String(cutiStr || "").trim();
+      const raw = String(cutiStr || "").replace(/\s*\([^)]*\)/g, "").trim();
       if (!raw) return "";
       const boxCls = isInfo ? "cuti-item-box info-box" : "cuti-item-box";
-      const match = raw.match(/^(.*?)\s*(\([^)]+\))\s*$/);
-      if (match) {
-        return `<span class="${boxCls}"><span class="cuti-item-main">${escapeHtml(match[1].trim())}</span><span class="cuti-item-code">${escapeHtml(match[2].trim())}</span></span>`;
-      }
       return `<span class="${boxCls}"><span class="cuti-item-main">${escapeHtml(raw)}</span></span>`;
     }
 
@@ -1484,6 +2016,72 @@
       return null;
     }
 
+    function buildMasterKodeGroups() {
+      const map = new Map();
+      (Array.isArray(masterItems) ? masterItems : []).forEach((item, idx) => {
+        const kode = String(item.kode_dinasan || "").trim().toUpperCase();
+        if (!kode || kode === "LIBUR" || kode.startsWith("LIBUR")) return;
+        if (masterPenyeliaMap.has(kode)) return;
+
+        if (!map.has(kode)) {
+          map.set(kode, {
+            kode,
+            ka: [],
+            lintas: [],
+            mulai: [],
+            habis: [],
+            sortOrder: masterKodeOrder.has(kode) ? masterKodeOrder.get(kode) : (1000 + idx),
+            tieBreaker: idx + 1
+          });
+        }
+        const grp = map.get(kode);
+        grp.ka.push(String(item.nomor_ka || "").trim());
+        grp.lintas.push(String(item.lintas || "").trim());
+        grp.mulai.push(formatJamDisplay(item.mulai_dinas || ""));
+        grp.habis.push(formatJamDisplay(item.habis_dinas || ""));
+      });
+      return map;
+    }
+
+    function finalizeRowsWithExtraLiburAtBottom(baseRows, liburRows) {
+      const masterLiburSlotCount = Array.from(masterKodeOrder.keys())
+        .filter(k => k === "LIBUR" || k.startsWith("LIBUR")).length;
+      const allowedLiburSlots = Math.max(masterLiburSlotCount, 1);
+
+      const anchoredLibur = [];
+      const extraLibur = [];
+
+      liburRows.forEach((row, i) => {
+        if (i < allowedLiburSlots) {
+          anchoredLibur.push({ ...row, isExtraLibur: false });
+        } else {
+          extraLibur.push({ ...row, isExtraLibur: true });
+        }
+      });
+
+      const merged = [...baseRows, ...anchoredLibur];
+      const maxRegularOrder = merged.reduce(
+        (maxOrd, r) => Math.max(maxOrd, Number(r.sortOrder) || 0),
+        0
+      );
+
+      extraLibur.forEach((row, idx) => {
+        merged.push({
+          ...row,
+          sortOrder: maxRegularOrder + 1 + idx,
+          tieBreaker: 9000 + idx * 0.01
+        });
+      });
+
+      merged.sort((a, b) => (a.sortOrder - b.sortOrder) || (a.tieBreaker - b.tieBreaker));
+
+      let seqNo = 1;
+      return merged.map(g => {
+        g.no = seqNo++;
+        return g;
+      });
+    }
+
     function buildSingleDayFromRecords(tgl, rawRecords) {
       const normalized = (Array.isArray(rawRecords) ? rawRecords : []).map(r => ({
         ...r,
@@ -1498,9 +2096,9 @@
       baseDay.docStatus = hasDraft ? "DRAFT" : (hasTerkirim ? "TERKIRIM" : "BELUM TERKIRIM");
 
       const groupMap = new Map();
-      const liburMasinisList = [];
-      const liburAsmasList = [];
-      let liburFallbackMin = Infinity;
+      const matchedMasterKodes = new Set();
+      const rawLiburRows = [];
+      const undetectedCodes = new Set();
       const klbList = [];
       const diklatList = [];
       const cutiList = [];
@@ -1529,27 +2127,46 @@
         }
 
         if (kat === "KA REGULER") {
+          const kodeUpper = String(r.kode_dinasan || "").trim().toUpperCase();
+          const isManualRecord = String(r.id_record || "").includes("_MANUAL");
           const isLibur =
             String(r.nomor_ka || "").trim().toUpperCase() === "LIBUR" ||
-            String(r.kode_dinasan || "").trim().toUpperCase().startsWith("LIBUR");
+            kodeUpper.startsWith("LIBUR");
 
           const mStr = formatCrew(r.masinis_nama, r.masinis_nipp);
           const aStr = formatCrew(r.asisten_nama, r.asisten_nipp);
+          const fbOrder = Number(r.no_urut) || (idx + 1);
 
           if (isLibur) {
-            const ord = Number(r.no_urut) || (idx + 1);
-            if (ord < liburFallbackMin) liburFallbackMin = ord;
-            if (mStr && !liburMasinisList.includes(mStr)) liburMasinisList.push(mStr);
-            if (aStr && !liburAsmasList.includes(aStr)) liburAsmasList.push(aStr);
+            rawLiburRows.push({
+              no: "",
+              kode: "LIBUR",
+              statusKa: "JALAN",
+              ka: ["LIBUR"],
+              lintas: [""],
+              mulai: [""],
+              habis: [""],
+              masinis: mStr ? [mStr] : [],
+              asmas: aStr ? [aStr] : [],
+              libur: true,
+              sortOrder: resolveMasterSortOrder(kodeUpper || "LIBUR", true, rawLiburRows.length, fbOrder),
+              tieBreaker: fbOrder
+            });
             return;
           }
 
+          if (kodeUpper) {
+            if (!isManualRecord && masterKodeOrder.size > 0 && !masterKodeOrder.has(kodeUpper)) {
+              undetectedCodes.add(kodeUpper);
+              return;
+            }
+            matchedMasterKodes.add(kodeUpper);
+          }
+
           const crewToken = `${String(r.masinis_nipp || r.masinis_nama || "").trim().toUpperCase()}_${String(r.asisten_nipp || r.asisten_nama || "").trim().toUpperCase()}`;
-          const kodeUpper = String(r.kode_dinasan || "").trim().toUpperCase();
           const key = `REG_${String(r.no_urut || idx).trim()}_${crewToken}_${kodeUpper}`;
 
           if (!groupMap.has(key)) {
-            const fbOrder = Number(r.no_urut) || (idx + 1);
             groupMap.set(key, {
               no: "",
               kode: r.kode_dinasan || "",
@@ -1561,7 +2178,7 @@
               masinis: [],
               asmas: [],
               libur: false,
-              isManual: String(r.id_record || "").includes("_MANUAL_"),
+              isManual: isManualRecord,
               sortOrder: resolveMasterSortOrder(kodeUpper, false, 0, fbOrder),
               tieBreaker: fbOrder
             });
@@ -1589,15 +2206,16 @@
           const cNama = String(r.masinis_nama || r.asisten_nama || "").trim();
           const cNipp = String(r.masinis_nipp || r.asisten_nipp || "").trim();
           const jenis = String(r.kode_dinasan || "").trim().toUpperCase();
-          const labelCuti = String(r.nomor_ka || "").trim() || `${formatCrew(cNama, cNipp)}${jenis ? ` (${jenis})` : ""}`;
+          const rawLabel = String(r.nomor_ka || "").trim() || formatCrew(cNama, cNipp);
+          const cleanLabel = rawLabel.replace(/\s*\([^)]*\)/g, "").trim();
           if (jenis === "CSK") {
-            const cskLabel = labelCuti.includes("/") ? `${cNama} ${cNipp} (CSK)`.trim() : labelCuti;
+            const cskLabel = cleanLabel.includes("/") ? `${cNama} ${cNipp}`.trim() : cleanLabel;
             if (cskLabel && !cskList.includes(cskLabel)) cskList.push(cskLabel);
           } else {
-            if (labelCuti && !cutiList.includes(labelCuti)) cutiList.push(labelCuti);
+            if (cleanLabel && !cutiList.includes(cleanLabel)) cutiList.push(cleanLabel);
           }
         } else if (kat === "CSK") {
-          const labelCsk = String(r.nomor_ka || "").trim();
+          const labelCsk = String(r.nomor_ka || "").replace(/\s*\([^)]*\)/g, "").trim();
           if (labelCsk && !cskList.includes(labelCsk)) cskList.push(labelCsk);
         } else if (kat === "DIKLAT" || kat === "DIKLAP") {
           const labelDiklat = String(r.nomor_ka || "").trim();
@@ -1614,76 +2232,31 @@
         }
       });
 
-      const totalCrewPairs = Math.max(liburMasinisList.length, liburAsmasList.length);
-      const fbLibur = Number.isFinite(liburFallbackMin) ? liburFallbackMin : 0;
-
-      const masterLiburOrders = Array.from(masterKodeOrder.entries())
-        .filter(([k]) => k === "LIBUR" || k.startsWith("LIBUR"))
-        .map(([, ord]) => ord)
-        .sort((a, b) => a - b);
-
-      const maxRegulerOrder = Array.from(groupMap.values()).reduce(
-        (maxOrd, g) => (g.sortOrder < 1000 ? Math.max(maxOrd, g.sortOrder) : maxOrd),
-        0
-      );
-
-      const midSlots = masterLiburOrders.filter(ord => ord <= maxRegulerOrder);
-      const tailSlots = masterLiburOrders.filter(ord => ord > maxRegulerOrder);
-
-      const pairedLiburRows = [];
-      let crewIdx = 0;
-
-      for (let s = 0; s < midSlots.length && crewIdx < totalCrewPairs; s++) {
-        pairedLiburRows.push({
+      const masterGroups = buildMasterKodeGroups();
+      const emptyMasterRows = [];
+      masterGroups.forEach((mg, kodeUpper) => {
+        if (matchedMasterKodes.has(kodeUpper)) return;
+        emptyMasterRows.push({
           no: "",
-          kode: "LIBUR",
-          statusKa: "JALAN",
-          ka: ["LIBUR"],
-          lintas: [""],
-          mulai: [""],
-          habis: [""],
-          masinis: liburMasinisList[crewIdx] ? [liburMasinisList[crewIdx]] : [],
-          asmas: liburAsmasList[crewIdx] ? [liburAsmasList[crewIdx]] : [],
-          libur: true,
-          sortOrder: midSlots[s],
-          tieBreaker: s * 0.01
+          kode: mg.kode,
+          statusKa: getKodeStatusKa(mg.kode),
+          ka: mg.ka.length > 0 ? mg.ka : [""],
+          lintas: mg.lintas.length > 0 ? mg.lintas : [""],
+          mulai: mg.mulai.length > 0 ? mg.mulai : [""],
+          habis: mg.habis.length > 0 ? mg.habis : [""],
+          masinis: [],
+          asmas: [],
+          libur: false,
+          isManual: false,
+          sortOrder: mg.sortOrder,
+          tieBreaker: mg.tieBreaker
         });
-        crewIdx++;
-      }
-
-      const baseTailOrder = tailSlots.length > 0
-        ? tailSlots[0]
-        : (masterKodeOrder.size > 0 ? masterKodeOrder.size + 1 : 900 + fbLibur);
-
-      let tailIdx = 0;
-      while (crewIdx < totalCrewPairs) {
-        const slotOrd = tailSlots[tailIdx] ?? (baseTailOrder + tailIdx * 0.01);
-        pairedLiburRows.push({
-          no: "",
-          kode: "LIBUR",
-          statusKa: "JALAN",
-          ka: ["LIBUR"],
-          lintas: [""],
-          mulai: [""],
-          habis: [""],
-          masinis: liburMasinisList[crewIdx] ? [liburMasinisList[crewIdx]] : [],
-          asmas: liburAsmasList[crewIdx] ? [liburAsmasList[crewIdx]] : [],
-          libur: true,
-          sortOrder: slotOrd,
-          tieBreaker: 500 + tailIdx * 0.01
-        });
-        crewIdx++;
-        tailIdx++;
-      }
-
-      const combinedRows = [...Array.from(groupMap.values()), ...pairedLiburRows]
-        .sort((a, b) => (a.sortOrder - b.sortOrder) || (a.tieBreaker - b.tieBreaker));
-
-      let seqNo = 1;
-      const reguler = combinedRows.map(g => {
-        g.no = seqNo++;
-        return g;
       });
+
+      const reguler = finalizeRowsWithExtraLiburAtBottom(
+        [...Array.from(groupMap.values()), ...emptyMasterRows],
+        rawLiburRows
+      );
 
       const diklatRowCount = Math.max(
         diklatList.length,
@@ -1702,23 +2275,26 @@
         sertifikasi: sertifikasiList[i] || ""
       }));
 
-      return {
+      const dayModel = {
         ...baseDay,
         reguler,
         klb: klbList,
         diklatCuti,
         catatan: catatanLines.join("\n"),
+        undDetectedCodes: Array.from(undetectedCodes),
         penyelia
       };
+
+      syncRemoveAllSectionCPersonsFromSectionA(dayModel);
+      return dayModel;
     }
 
     function buildDaysFromRecords(rawRecords) {
-      if (!Array.isArray(rawRecords) || rawRecords.length === 0) return getDefaultEmptyDays();
-      const normalized = rawRecords.map(r => ({ ...r, tanggal: normalizeIsoDate(r.tanggal) }));
-      const records = dedupeRecords(normalized);
+      const records = Array.isArray(rawRecords)
+        ? dedupeRecords(rawRecords.map(r => ({ ...r, tanggal: normalizeIsoDate(r.tanggal) })))
+        : [];
 
       const allDates = [...new Set(records.map(r => r.tanggal).filter(Boolean))].sort();
-      if (allDates.length === 0) return getDefaultEmptyDays();
 
       let targetDates;
       if (selectedStartDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedStartDate)) {
@@ -1728,17 +2304,18 @@
         const d1 = `${dt1.getFullYear()}-${String(dt1.getMonth() + 1).padStart(2, "0")}-${String(dt1.getDate()).padStart(2, "0")}`;
         const d2 = `${dt2.getFullYear()}-${String(dt2.getMonth() + 1).padStart(2, "0")}-${String(dt2.getDate()).padStart(2, "0")}`;
         targetDates = [d1, d2];
-      } else {
+      } else if (allDates.length > 0) {
         const now = new Date();
         const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
         const upcoming = allDates.filter(d => d >= todayIso);
         targetDates = upcoming.length >= 2 ? upcoming.slice(0, 2) : allDates.slice(-2);
+      } else {
+        return getDefaultEmptyDays();
       }
 
       return targetDates.map(tgl => buildSingleDayFromRecords(tgl, records));
     }
 
-    /* ================= DETEKSI NAMA GANDA OTOMATIS ================= */
     function showDupNotification(message) {
       const banner = document.getElementById("dupAlertBanner");
       const textEl = document.getElementById("dupAlertText");
@@ -1785,27 +2362,56 @@
 
     function autoSyncDuplicateBanner(showPopupIfNew = false) {
       const allDups = [];
+      const undetectedAlerts = [];
+      const sectionCConflicts = [];
+
       activeDays.forEach(day => {
         findDuplicatesInDay(day).forEach(d => allDups.push(d));
+        if (Array.isArray(day.undDetectedCodes) && day.undDetectedCodes.length > 0) {
+          undetectedAlerts.push(`${day.tanggalIso}: kode dinasan tidak terdeteksi (${day.undDetectedCodes.join(", ")})`);
+        }
+
+        const secCMap = getSectionCStatusMapForDay(day);
+        if (secCMap.size > 0) {
+          day.reguler.forEach(r => {
+            const kaLabel = r.libur ? "LIBUR" : `Kode ${r.kode} (${(r.ka || []).join("/")})`;
+            [...(r.masinis || []), ...(r.asmas || [])].forEach(cStr => {
+              const idInfo = extractPersonIdentity(cStr);
+              if (secCMap.has(idInfo.key)) {
+                const st = secCMap.get(idInfo.key).statuses.join("/");
+                sectionCConflicts.push(`${idInfo.nama}${idInfo.nipp ? ` (${idInfo.nipp})` : ""} berstatus ${st} di Bagian C namun terpasang di [${day.tanggalIso} • ${kaLabel}]`);
+              }
+            });
+          });
+        }
       });
 
-      if (allDups.length === 0) {
+      const messages = [];
+      if (undetectedAlerts.length > 0) {
+        messages.push(`Notifikasi Dinasan Tidak Terdeteksi: ${undetectedAlerts.join(" | ")}`);
+      }
+      if (sectionCConflicts.length > 0) {
+        messages.push(`Konflik Status Bagian C: ${sectionCConflicts.join("; ")}`);
+      }
+      if (allDups.length > 0) {
+        const summary = allDups
+          .map(d => `${d.second.nama}${d.second.nipp ? ` (${d.second.nipp})` : ""} ganda di [${d.second.locLabel}] & [${d.first.locLabel}]`)
+          .join("; ");
+        messages.push(`Nama / NIPP Ganda Terdeteksi: ${summary}`);
+      }
+
+      if (messages.length === 0) {
         dismissDupBanner();
         return false;
       }
 
-      const summary = allDups
-        .map(d => `${d.second.nama}${d.second.nipp ? ` (${d.second.nipp})` : ""} ganda di [${d.second.locLabel}] & [${d.first.locLabel}]`)
-        .join("; ");
-
-      showDupNotification(`Nama / NIPP Ganda Terdeteksi: ${summary}`);
-      if (showPopupIfNew) {
+      showDupNotification(messages.join(" • "));
+      if (showPopupIfNew && allDups.length > 0) {
         alert(`Peringatan Nama / NIPP Ganda:\n\n${allDups.map(d => `• ${d.second.nama}${d.second.nipp ? ` (${d.second.nipp})` : ""} — ${d.second.locLabel} & ${d.first.locLabel}`).join("\n")}`);
       }
-      return true;
+      return allDups.length > 0 || sectionCConflicts.length > 0;
     }
 
-    /* ================= STATUS KA POP-UP (MASTER_DINASAN) ================= */
     function openStatusKaModal() {
       const searchInput = document.getElementById("statusKaSearch");
       if (searchInput) searchInput.value = "";
@@ -1908,13 +2514,13 @@
       }
     }
 
-    /* ================= EDIT ORANG, H-1 REST TIME & PENYELIA ================= */
     function toggleEditOrangMode() {
       isEditOrangMode = !isEditOrangMode;
       const btn = document.getElementById("btnEditOrang");
       if (btn) {
         btn.classList.toggle("active-mode", isEditOrangMode);
-        btn.textContent = isEditOrangMode ? "Selesai Edit" : "Edit Crew";
+        const labelSpan = btn.querySelector("span");
+        if (labelSpan) labelSpan.textContent = isEditOrangMode ? "Selesai Edit" : "Edit Crew";
       }
       renderBoard();
       if (isEditOrangMode) {
@@ -2035,6 +2641,7 @@
       const activeJalanNipp = new Set();
       const serepNipp = new Set();
       const batalCrewMap = new Map();
+      const secCStatusMap = getSectionCStatusMapForDay(day);
 
       day.reguler.forEach(r => {
         const kaText = (r.ka || []).join(" ").toUpperCase();
@@ -2054,7 +2661,7 @@
       const suggestions = [];
       pegawaiList.forEach(peg => {
         const key = String(peg.nipp || peg.nama).trim().toUpperCase();
-        if (!key || activeJalanNipp.has(key)) return;
+        if (!key || activeJalanNipp.has(key) || secCStatusMap.has(key)) return;
 
         const { restHours } = computeRestHoursForCrew(peg, day, targetRowIdx, prevDayObj);
         const isShortRest = typeof restHours === "number" && restHours < 8;
@@ -2141,6 +2748,8 @@
     function renderCrewModalLists() {
       if (!modalContext) return;
       const q = String(document.getElementById("crewSearchInput")?.value || "").trim().toLowerCase();
+      const day = activeDays[modalContext.dayIdx];
+      const secCStatusMap = getSectionCStatusMapForDay(day);
 
       if (modalContext.kind === "penyelia") {
         currentModalSuggestions = [];
@@ -2161,24 +2770,31 @@
               String(peg.jabatan || "").toLowerCase().includes(q)
             );
           })
-          .map(peg => ({ peg, restHours: null }));
+          .map(peg => {
+            const pKey = String(peg.nipp || peg.nama || "").trim().toUpperCase();
+            return { peg, restHours: null, secCInfo: secCStatusMap.get(pKey) || null };
+          });
 
         const allEl = document.getElementById("allCrewList");
         allEl.innerHTML = currentModalAllPool.length > 0
-          ? currentModalAllPool.map((entry, idx) => `
-              <div class="crew-option-item" onclick="selectPersonFromPool('all', ${idx})">
-                <div>
-                  <div class="crew-option-name">${escapeHtml(entry.peg.nama)}</div>
-                  <div class="crew-option-meta">NIPP ${escapeHtml(entry.peg.nipp)} &bull; ${escapeHtml(entry.peg.jabatan || "")}</div>
+          ? currentModalAllPool.map((entry, idx) => {
+              const hasSecC = Boolean(entry.secCInfo);
+              const badgeCls = hasSecC ? "sec-c-warn" : "rest-ok";
+              const badgeTxt = hasSecC ? `Status: ${entry.secCInfo.statuses.join("/")}` : "Pilih";
+              return `
+                <div class="crew-option-item" onclick="selectPersonFromPool('all', ${idx})">
+                  <div>
+                    <div class="crew-option-name">${escapeHtml(entry.peg.nama)}</div>
+                    <div class="crew-option-meta">NIPP ${escapeHtml(entry.peg.nipp)} &bull; ${escapeHtml(entry.peg.jabatan || "")}</div>
+                  </div>
+                  <span class="tag-reason ${badgeCls}">${escapeHtml(badgeTxt)}</span>
                 </div>
-                <span class="tag-reason rest-ok">Pilih</span>
-              </div>
-            `).join("")
+              `;
+            }).join("")
           : `<div class="empty-row-msg">Tidak ada pegawai dengan jabatan PENYELIA INSTRUKTUR, PENYELIA DINAS, atau KUPT CREW KA</div>`;
         return;
       }
 
-      const day = activeDays[modalContext.dayIdx];
       const suggestions = buildCrewSuggestions(modalContext.dayIdx, modalContext.rowIdx, modalContext.prevDayObj);
       currentModalSuggestions = suggestions.filter(item =>
         !q ||
@@ -2196,7 +2812,8 @@
 
       currentModalAllPool = filteredAll.map(peg => {
         const { restHours } = computeRestHoursForCrew(peg, day, modalContext.rowIdx, modalContext.prevDayObj);
-        return { peg, restHours };
+        const pKey = String(peg.nipp || peg.nama || "").trim().toUpperCase();
+        return { peg, restHours, secCInfo: secCStatusMap.get(pKey) || null };
       });
 
       document.getElementById("suggestionCrewList").innerHTML = currentModalSuggestions.length > 0
@@ -2213,9 +2830,17 @@
 
       document.getElementById("allCrewList").innerHTML = currentModalAllPool.length > 0
         ? currentModalAllPool.map((entry, idx) => {
+            const hasSecC = Boolean(entry.secCInfo);
             const isShortRest = typeof entry.restHours === "number" && entry.restHours < 8;
-            const badgeClass = isShortRest ? "rest-warn" : "rest-ok";
-            const badgeText = isShortRest ? `Rest ${entry.restHours}j (< 8j)` : "Pilih";
+            let badgeClass = "rest-ok";
+            let badgeText = "Pilih";
+            if (hasSecC) {
+              badgeClass = "sec-c-warn";
+              badgeText = `Bagian C: ${entry.secCInfo.statuses.join("/")}`;
+            } else if (isShortRest) {
+              badgeClass = "rest-warn";
+              badgeText = `Rest ${entry.restHours}j (< 8j)`;
+            }
             return `
               <div class="crew-option-item" onclick="selectPersonFromPool('all', ${idx})">
                 <div>
@@ -2240,14 +2865,22 @@
       const day = activeDays[modalContext.dayIdx];
       if (!day) return;
 
+      const formatted = formatCrew(nama, nipp);
+      const secCConflict = checkPersonInSectionC(day, formatted);
+      if (secCConflict) {
+        const statusLabel = secCConflict.statuses.join(" / ");
+        alert(
+          `Notifikasi Status Pegawai:\n${nama} (NIPP ${nipp || "-"}) saat ini tercatat di Bagian C dengan status: ${statusLabel} (${secCConflict.rawText}) pada tanggal ${day.tanggalIso}.\n\nPegawai tidak dapat dimasukkan ke kolom dinasan sebelum status di Bagian C dihapus.`
+        );
+        return;
+      }
+
       if (typeof restHours === "number" && restHours < 8) {
         const ok = confirm(
           `Peringatan: Jeda istirahat ${nama} hanya ${restHours} jam (< 8 jam) berdasarkan jadwal H-1/hari ini. Tetap pasang pada dinasan ini?`
         );
         if (!ok) return;
       }
-
-      const formatted = formatCrew(nama, nipp);
 
       if (modalContext.kind === "crew") {
         const row = day.reguler?.[modalContext.rowIdx];
@@ -2288,7 +2921,6 @@
       setStatus(`Slot dikosongkan pada ${day.tanggalIso} (klik Simpan Draft / Kirim Dinasan)`, "warn");
     }
 
-    /* ================= PENAMBAHAN MANUAL BAGIAN A, B (KLB), C, D ================= */
     function renumberReguler(day) {
       let n = 1;
       day.reguler.forEach(r => { r.no = n++; });
@@ -2302,7 +2934,7 @@
     function openManualRegulerModal(dayIdx) {
       manualTargetDayIdx = dayIdx;
       const day = activeDays[dayIdx];
-      document.getElementById("manualRegulerTitle").textContent = `Tambah Dinasan Manual Bagian A — ${day?.tanggalIso || ""}`;
+      document.getElementById("manualRegulerTitle").textContent = `Tambah Dinasan — ${day?.tanggalIso || ""}`;
       document.getElementById("regKodeInput").value = "";
       document.getElementById("regKaInput").value = "";
       document.getElementById("regLintasInput").value = "";
@@ -2325,20 +2957,40 @@
       const kode = String(document.getElementById("regKodeInput").value || "").trim().toUpperCase();
       const ka = String(document.getElementById("regKaInput").value || "").trim().toUpperCase();
       const lintas = String(document.getElementById("regLintasInput").value || "").trim().toUpperCase();
-      const mulai = formatJamDisplay(document.getElementById("regMulaiInput").value || "");
-      const habis = formatJamDisplay(document.getElementById("regHabisInput").value || "");
       const masinis = normalizeCrewInputFromDatalist(document.getElementById("regMasinisInput").value);
       const asmas = normalizeCrewInputFromDatalist(document.getElementById("regAsmasInput").value);
+      const rawMulai = document.getElementById("regMulaiInput").value;
+      const rawHabis = document.getElementById("regHabisInput").value;
+      const mulai = parseTime24(rawMulai);
+      const habis = parseTime24(rawHabis);
 
+      if ((rawMulai.trim() && mulai === null) || (rawHabis.trim() && habis === null)) {
+        alert("Format jam harus 24 jam (00.00 - 23.59), tanpa AM/PM.");
+        return;
+      }
       if (!kode && !ka) {
         alert("Kode Dinasan atau Nomor KA wajib diisi.");
+        return;
+      }
+
+      const secCAlerts = [];
+      if (masinis) {
+        const cM = checkPersonInSectionC(day, masinis);
+        if (cM) secCAlerts.push(`• Masinis ${masinis} berstatus ${cM.statuses.join(" / ")} di Bagian C (${cM.rawText})`);
+      }
+      if (asmas) {
+        const cA = checkPersonInSectionC(day, asmas);
+        if (cA) secCAlerts.push(`• Asisten Masinis ${asmas} berstatus ${cA.statuses.join(" / ")} di Bagian C (${cA.rawText})`);
+      }
+      if (secCAlerts.length > 0) {
+        alert(`Notifikasi Status Pegawai (${day.tanggalIso}):\n\n${secCAlerts.join("\n")}\n\nPegawai yang tercatat di Bagian C tidak dapat dimasukkan ke kolom dinasan.`);
         return;
       }
 
       day.reguler.push({
         no: day.reguler.length + 1,
         kode: kode || "-",
-        statusKa: "JALAN",
+        statusKa: getKodeStatusKa(kode),
         ka: [ka || "-"],
         lintas: [lintas],
         mulai: [mulai],
@@ -2368,7 +3020,7 @@
     function openManualKlbModal(dayIdx) {
       manualTargetDayIdx = dayIdx;
       const day = activeDays[dayIdx];
-      document.getElementById("manualKlbTitle").textContent = `Tambah KLB (Bagian B) — ${day?.tanggalIso || ""}`;
+      document.getElementById("manualKlbTitle").textContent = `Tambah KLB — ${day?.tanggalIso || ""}`;
       document.getElementById("klbKodeInput").value = "";
       document.getElementById("klbKaInput").value = "";
       document.getElementById("klbLintasInput").value = "";
@@ -2391,13 +3043,34 @@
       const kode = String(document.getElementById("klbKodeInput").value || "").trim().toUpperCase();
       const ka = String(document.getElementById("klbKaInput").value || "").trim().toUpperCase();
       const lintas = String(document.getElementById("klbLintasInput").value || "").trim().toUpperCase();
-      const mulai = formatJamDisplay(document.getElementById("klbMulaiInput").value || "");
-      const habis = formatJamDisplay(document.getElementById("klbHabisInput").value || "");
       const masinis = normalizeCrewInputFromDatalist(document.getElementById("klbMasinisInput").value);
       const asmas = normalizeCrewInputFromDatalist(document.getElementById("klbAsmasInput").value);
+      const rawMulai = document.getElementById("klbMulaiInput").value;
+      const rawHabis = document.getElementById("klbHabisInput").value;
+      const mulai = parseTime24(rawMulai);
+      const habis = parseTime24(rawHabis);
+
+      if ((rawMulai.trim() && mulai === null) || (rawHabis.trim() && habis === null)) {
+        alert("Format jam harus 24 jam (00.00 - 23.59), tanpa AM/PM.");
+        return;
+      }
 
       if (!kode && !ka) {
         alert("Kode Dinasan atau Nomor KA KLB wajib diisi.");
+        return;
+      }
+
+      const secCAlerts = [];
+      if (masinis) {
+        const cM = checkPersonInSectionC(day, masinis);
+        if (cM) secCAlerts.push(`• Masinis ${masinis} berstatus ${cM.statuses.join(" / ")} di Bagian C (${cM.rawText})`);
+      }
+      if (asmas) {
+        const cA = checkPersonInSectionC(day, asmas);
+        if (cA) secCAlerts.push(`• Asisten Masinis ${asmas} berstatus ${cA.statuses.join(" / ")} di Bagian C (${cA.rawText})`);
+      }
+      if (secCAlerts.length > 0) {
+        alert(`Notifikasi Status Pegawai (${day.tanggalIso}):\n\n${secCAlerts.join("\n")}\n\nPegawai yang tercatat di Bagian C tidak dapat dimasukkan ke kolom dinasan.`);
         return;
       }
 
@@ -2473,8 +3146,9 @@
         return;
       }
 
-      const formattedValue = ket ? `${basePerson} (${ket})` : basePerson;
-
+      const formattedValue = (ket && fieldKey !== "cuti" && fieldKey !== "csk")
+        ? `${basePerson} (${ket})`
+        : basePerson;
       let targetRow = day.diklatCuti.find(row => !String(row[fieldKey] || "").trim());
       if (!targetRow) {
         targetRow = {
@@ -2489,9 +3163,20 @@
       }
       targetRow[fieldKey] = formattedValue;
 
+      const removedSlots = removePersonFromSectionA(day, basePerson);
+
       closeManualSectionCModal();
       renderBoard();
-      setStatus(`Data ${fieldKey.toUpperCase()} ditambahkan pada ${day.tanggalIso} (klik Simpan Draft / Kirim Dinasan)`, "warn");
+
+      if (removedSlots.length > 0) {
+        const kategoriLabel = SEC_C_LABELS[fieldKey] || fieldKey.toUpperCase();
+        alert(
+          `Info Penyesuaian Jadwal:\n${basePerson} telah dimasukkan ke kolom ${kategoriLabel} (Bagian C) dan otomatis dihapus dari dinasan Bagian A:\n• ${removedSlots.join("\n• ")}`
+        );
+        setStatus(`Data ${kategoriLabel} ditambahkan & nama dihapus dari Bagian A pada ${day.tanggalIso}`, "warn");
+      } else {
+        setStatus(`Data ${fieldKey.toUpperCase()} ditambahkan pada ${day.tanggalIso} (klik Simpan Draft / Kirim Dinasan)`, "warn");
+      }
     }
 
     function deleteSectionCItem(dayIdx, rowIdx, fieldKey) {
@@ -2517,7 +3202,6 @@
       if (printEl) printEl.textContent = val;
     }
 
-    /* ================= SIMPAN DRAFT & SIMPAN/KIRIM DINASAN ================= */
     function serializeDayToRecords(day, statusLabel) {
       const records = [];
       day.reguler.forEach((r, idx) => {
@@ -2568,7 +3252,6 @@
         }
       });
 
-      // Bagian B: KLB
       day.klb.forEach((k, idx) => {
         const hasAny = k.kode || k.ka || k.lintas || k.mulai || k.habis || k.masinis || k.asmas;
         if (!hasAny) return;
@@ -2592,7 +3275,6 @@
         });
       });
 
-      // Bagian C: Diklat, Cuti, CSK, Pembinaan, Sertifikasi
       const secCMap = [
         { key: "diklat", kategori: "DIKLAT", kode: "DIKLAT" },
         { key: "cuti", kategori: "CUTI", kode: "CUTI" },
@@ -2624,7 +3306,6 @@
         });
       });
 
-      // Bagian D: Catatan Penting Lainnya
       const catatanVal = String(day.catatan || "").trim();
       if (catatanVal) {
         records.push({
@@ -2645,7 +3326,6 @@
         });
       }
 
-      // Penyelia Pagi / Siang / Malam
       ["pagi", "siang", "malam"].forEach((slotKey, sIdx) => {
         const p = day.penyelia?.[slotKey];
         if (!p || (!p.nama && !p.nipp)) return;
@@ -2695,7 +3375,8 @@
         const btnEdit = document.getElementById("btnEditOrang");
         if (btnEdit) {
           btnEdit.classList.remove("active-mode");
-          btnEdit.textContent = "Edit Crew";
+          const labelSpan = btnEdit.querySelector("span");
+          if (labelSpan) labelSpan.textContent = "Edit Crew";
         }
         renderBoard();
         setStatus("Draft tersimpan", "warn");
@@ -2713,7 +3394,7 @@
 
       const hasDup = autoSyncDuplicateBanner(true);
       if (hasDup) {
-        const proceed = confirm("Terdapat nama / NIPP ganda pada jadwal. Tetap simpan & kirim dinasan?");
+        const proceed = confirm("Terdapat nama / NIPP ganda atau konflik status pada jadwal. Tetap simpan & kirim dinasan?");
         if (!proceed) return;
       }
 
@@ -2741,7 +3422,8 @@
         const btnEdit = document.getElementById("btnEditOrang");
         if (btnEdit) {
           btnEdit.classList.remove("active-mode");
-          btnEdit.textContent = "Edit Crew";
+          const labelSpan = btnEdit.querySelector("span");
+          if (labelSpan) labelSpan.textContent = "Edit Crew";
         }
         renderBoard();
         setStatus(`Dinasan terkirim untuk tanggal ${tanggalList}`, "ok");
@@ -2758,8 +3440,7 @@
         `../assets/tanda_tangan/${encodeURIComponent(nipp)}.jpeg`,
         `../assets/tanda_tangan/${encodeURIComponent(nipp)}.webp`,
         `../assets/tanda_tangan/${encodeURIComponent(nipp)}.PNG`,
-        `../assets/tanda_tangan/${encodeURIComponent(nipp)}.JPG`,
-        `../assets/tanda_tangan/${encodeURIComponent(nipp)}.jg`
+        `../assets/tanda_tangan/${encodeURIComponent(nipp)}.JPG`
       ];
       if (step < candidates.length) {
         img.dataset.step = String(step + 1);
@@ -2817,15 +3498,17 @@
       const liburCrewCount = day.reguler.filter(r => r.libur).reduce((acc, r) => acc + r.masinis.length + r.asmas.length, 0);
       const cutiCount = day.diklatCuti.filter(d => String(d.cuti || "").trim() !== "" || String(d.csk || "").trim() !== "").length;
       const panelBadge = dayIdx === 0 ? "HARI INI" : "ESOK HARI";
-      const tanggalLabel = isoToHariTanggalBulanTahun(day.tanggalIso);
 
       const regulerRows = day.reguler.length > 0
         ? day.reguler.map((r, rIdx) => {
             if (r.libur) {
+              const delLiburBtn = r.isManual
+                ? `<button type="button" class="btn-del-mini" title="Hapus libur" onclick="deleteManualRegulerRow(${dayIdx}, ${rIdx})">&times;</button>`
+                : "";
               return `
                 <tr class="row-libur">
                   <td class="col-no">${escapeHtml(r.no)}</td>
-                  <td colspan="5">LIBUR</td>
+                  <td colspan="5">LIBUR${delLiburBtn}</td>
                   <td class="col-crew">${renderCrewCell(dayIdx, rIdx, "masinis", r.masinis)}</td>
                   <td class="col-crew">${renderCrewCell(dayIdx, rIdx, "asmas", r.asmas)}</td>
                 </tr>
@@ -2932,7 +3615,8 @@
                 ${regulerRows}
                 <tr class="manual-add-row">
                   <td colspan="8">
-                    <button type="button" class="btn-add-manual" onclick="openManualRegulerModal(${dayIdx})">+ Tambah Dinasan Manual (Bagian A)</button>
+                    <button type="button" class="btn-add-manual" onclick="openManualRegulerModal(${dayIdx})">+ Tambah Dinasan</button>
+                    <button type="button" class="btn-add-manual" style="margin-left:6px;background:#fff7ed;border-color:#f97316;color:#9a3412;" onclick="openManualLiburModal(${dayIdx})">+ Tambah Libur</button>
                   </td>
                 </tr>
 
@@ -2940,7 +3624,7 @@
                 ${klbRows}
                 <tr class="manual-add-row">
                   <td colspan="8">
-                    <button type="button" class="btn-add-manual" onclick="openManualKlbModal(${dayIdx})">+ Tambah KLB Manual (Bagian B)</button>
+                    <button type="button" class="btn-add-manual" onclick="openManualKlbModal(${dayIdx})">+ Tambah KLB</button>
                   </td>
                 </tr>
 
@@ -3072,6 +3756,7 @@
       if (!m) return "";
       return `${m[3]} ${m[2]} ${m[1]}`;
     }
+
     function isoToHariTanggalBulanTahun(isoStr) {
       const norm = normalizeIsoDate(isoStr);
       const m = norm.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -3098,16 +3783,6 @@
       const dt = new Date(year, month - 1, day);
       if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) return "";
       return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    }
-
-    function openNativeDatePicker() {
-      const hiddenInput = document.getElementById("pickerTanggal");
-      if (!hiddenInput) return;
-      if (typeof hiddenInput.showPicker === "function") {
-        hiddenInput.showPicker();
-      } else {
-        hiddenInput.click();
-      }
     }
 
     async function commitDateTextInput(val) {
@@ -3191,79 +3866,78 @@
 
         if (Array.isArray(json.data) && json.data.length > 0) {
           mergeRecordsIntoCache(json.data);
-          activeDays = buildDaysFromRecords(cachedRecords);
-          renderBoard();
-          const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-          const hasMatch = !selectedStartDate || activeDays.some(day => day.reguler.length > 0 || day.penyelia.pagi.nama || day.penyelia.siang.nama || day.penyelia.malam.nama);
-          setStatus(hasMatch ? `Tersinkron (${jam})` : `Tidak ada jadwal untuk ${selectedStartDate}`, hasMatch ? "ok" : "");
-        } else {
-          renderBoard();
-          setStatus(selectedStartDate ? `Tidak ada data pada ${selectedStartDate}` : "Belum ada data jadwal", "ok");
         }
+        activeDays = buildDaysFromRecords(cachedRecords);
+        renderBoard();
+        const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+        setStatus(`Tersinkron (${jam})`, "ok");
       } catch (err) {
+        activeDays = buildDaysFromRecords(cachedRecords);
+        renderBoard();
         setStatus("Mode offline (" + err.message + ")", "err");
       }
     }
+
     let calViewYear = new Date().getFullYear();
-let calViewMonth = new Date().getMonth();
+    let calViewMonth = new Date().getMonth();
 
-function toggleCustomCalendar(e) {
-  if (e) e.stopPropagation();
-  const pop = document.getElementById("customCalPopover");
-  if (!pop) return;
-  const willOpen = !pop.classList.contains("open");
-  if (willOpen) {
-    const refIso = selectedStartDate || normalizeIsoDate(new Date());
-    const [y, m] = refIso.split("-").map(Number);
-    calViewYear = y || new Date().getFullYear();
-    calViewMonth = (m ? m - 1 : new Date().getMonth());
-    renderCustomCalendar();
-    pop.classList.add("open");
-  } else {
-    pop.classList.remove("open");
-  }
-}
+    function toggleCustomCalendar(e) {
+      if (e) e.stopPropagation();
+      const pop = document.getElementById("customCalPopover");
+      if (!pop) return;
+      const willOpen = !pop.classList.contains("open");
+      if (willOpen) {
+        const refIso = selectedStartDate || normalizeIsoDate(new Date());
+        const [y, m] = refIso.split("-").map(Number);
+        calViewYear = y || new Date().getFullYear();
+        calViewMonth = (m ? m - 1 : new Date().getMonth());
+        renderCustomCalendar();
+        pop.classList.add("open");
+      } else {
+        pop.classList.remove("open");
+      }
+    }
 
-function shiftCalMonth(delta) {
-  const dt = new Date(calViewYear, calViewMonth + delta, 1);
-  calViewYear = dt.getFullYear();
-  calViewMonth = dt.getMonth();
-  renderCustomCalendar();
-}
+    function shiftCalMonth(delta) {
+      const dt = new Date(calViewYear, calViewMonth + delta, 1);
+      calViewYear = dt.getFullYear();
+      calViewMonth = dt.getMonth();
+      renderCustomCalendar();
+    }
 
-function renderCustomCalendar() {
-  const labelEl = document.getElementById("calMonthYearLabel");
-  const gridEl = document.getElementById("calGrid");
-  if (!labelEl || !gridEl) return;
+    function renderCustomCalendar() {
+      const labelEl = document.getElementById("calMonthYearLabel");
+      const gridEl = document.getElementById("calGrid");
+      if (!labelEl || !gridEl) return;
 
-  labelEl.textContent = `${BULAN_PARAM[calViewMonth]} ${calViewYear}`;
+      labelEl.textContent = `${BULAN_PARAM[calViewMonth]} ${calViewYear}`;
 
-  const dows = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
-  const firstDayOfMonth = new Date(calViewYear, calViewMonth, 1);
-  const startDow = firstDayOfMonth.getDay();
-  const gridStart = new Date(calViewYear, calViewMonth, 1 - startDow);
+      const dows = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+      const firstDayOfMonth = new Date(calViewYear, calViewMonth, 1);
+      const startDow = firstDayOfMonth.getDay();
+      const gridStart = new Date(calViewYear, calViewMonth, 1 - startDow);
 
-  const todayIso = normalizeIsoDate(new Date());
-  const activeIso = selectedStartDate || "";
+      const todayIso = normalizeIsoDate(new Date());
+      const activeIso = selectedStartDate || "";
 
-  let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join("");
+      let html = dows.map(d => `<div class="cal-dow">${d}</div>`).join("");
 
-  for (let i = 0; i < 42; i++) {
-    const cellDt = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
-    const cellIso = normalizeIsoDate(cellDt);
-    const isOtherMonth = cellDt.getMonth() !== calViewMonth;
-    const isToday = cellIso === todayIso;
-    const isSelected = cellIso === activeIso;
+      for (let i = 0; i < 42; i++) {
+        const cellDt = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+        const cellIso = normalizeIsoDate(cellDt);
+        const isOtherMonth = cellDt.getMonth() !== calViewMonth;
+        const isToday = cellIso === todayIso;
+        const isSelected = cellIso === activeIso;
 
-    const cls = [
-      "cal-day-btn",
-      isOtherMonth ? "is-muted" : "",
-      isToday ? "is-today" : "",
-      isSelected ? "is-selected" : ""
-    ].filter(Boolean).join(" ");
+        const cls = [
+          "cal-day-btn",
+          isOtherMonth ? "is-muted" : "",
+          isToday ? "is-today" : "",
+          isSelected ? "is-selected" : ""
+        ].filter(Boolean).join(" ");
 
-    html += `<button type="button" class="${cls}" onclick="selectDateFromCal('${cellIso}')">${cellDt.getDate()}</button>`;
-  }
+        html += `<button type="button" class="${cls}" onclick="selectDateFromCal('${cellIso}')">${cellDt.getDate()}</button>`;
+      }
 
       gridEl.innerHTML = html;
     }
@@ -3290,6 +3964,70 @@ function renderCustomCalendar() {
         pop.classList.remove("open");
       }
     });
+
+    function openManualLiburModal(dayIdx) {
+      manualTargetDayIdx = dayIdx;
+      const day = activeDays[dayIdx];
+      document.getElementById("manualLiburTitle").textContent = `Tambah Libur Manual — ${day?.tanggalIso || ""}`;
+      document.getElementById("liburMasinisInput").value = "";
+      document.getElementById("liburAsmasInput").value = "";
+      document.getElementById("manualLiburModal").classList.add("open");
+      document.getElementById("liburMasinisInput").focus();
+    }
+
+    function closeManualLiburModal() {
+      document.getElementById("manualLiburModal").classList.remove("open");
+    }
+
+    function submitManualLibur() {
+      const day = activeDays[manualTargetDayIdx];
+      if (!day) return;
+
+      const masinis = normalizeCrewInputFromDatalist(document.getElementById("liburMasinisInput").value);
+      const asmas = normalizeCrewInputFromDatalist(document.getElementById("liburAsmasInput").value);
+
+      if (!masinis && !asmas) {
+        alert("Isi minimal nama/NIPP Masinis atau Asisten Masinis yang libur.");
+        return;
+      }
+
+      const secCAlerts = [];
+      if (masinis) {
+        const cM = checkPersonInSectionC(day, masinis);
+        if (cM) secCAlerts.push(`• Masinis ${masinis} berstatus ${cM.statuses.join(" / ")} di Bagian C (${cM.rawText})`);
+      }
+      if (asmas) {
+        const cA = checkPersonInSectionC(day, asmas);
+        if (cA) secCAlerts.push(`• Asisten Masinis ${asmas} berstatus ${cA.statuses.join(" / ")} di Bagian C (${cA.rawText})`);
+      }
+      if (secCAlerts.length > 0) {
+        alert(`Notifikasi Status Pegawai (${day.tanggalIso}):\n\n${secCAlerts.join("\n")}\n\nPegawai yang tercatat di Bagian C tidak dapat dimasukkan ke jadwal.`);
+        return;
+      }
+
+      const maxOrd = day.reguler.reduce((m, r) => Math.max(m, Number(r.sortOrder) || 0), 0);
+      day.reguler.push({
+        no: day.reguler.length + 1,
+        kode: "LIBUR",
+        statusKa: "JALAN",
+        ka: ["LIBUR"],
+        lintas: [""],
+        mulai: [""],
+        habis: [""],
+        masinis: masinis ? [masinis] : [],
+        asmas: asmas ? [asmas] : [],
+        libur: true,
+        isManual: true,
+        isExtraLibur: true,
+        sortOrder: maxOrd + 1,
+        tieBreaker: 9000 + day.reguler.length
+      });
+
+      renumberReguler(day);
+      closeManualLiburModal();
+      renderBoard();
+      setStatus(`Jadwal libur manual ditambahkan pada ${day.tanggalIso} (klik Simpan Draft / Kirim Dinasan)`, "warn");
+    }
 
     async function triggerSyncAndLoad() {
       const btn = document.getElementById("btnSyncNow");
@@ -3324,7 +4062,72 @@ function renderCustomCalendar() {
       }
     }
 
-    window.addEventListener("DOMContentLoaded", loadJadwalFromApi);
+    const loggedInNama = localStorage.getItem("loggedInUserNama");
+    const loggedInNipp = localStorage.getItem("loggedInUserNipp");
+    const loggedInJabatan = localStorage.getItem("loggedInUserJabatan");
+
+    function requireNippLogin() {
+      if (!loggedInNama || !loggedInNipp) {
+        Swal.fire({
+          title: "Akses Ditolak!",
+          text: "Login terlebih dahulu menggunakan NIPP.",
+          icon: "warning",
+          confirmButtonColor: "#1C2A5F",
+          allowOutsideClick: false
+        }).then(() => {
+          window.location.href = "login.html";
+        });
+        return false;
+      }
+      return true;
+    }
+
+    function initUserProfileHeader() {
+      const namaEl = document.getElementById("penyeliaNama");
+      const nippEl = document.getElementById("penyeliaNipp");
+      const jabEl = document.getElementById("penyeliaJabatan");
+      const imgEl = document.getElementById("penyeliaFoto");
+
+      if (namaEl) namaEl.textContent = loggedInNama || "--";
+      if (nippEl) nippEl.textContent = "NIPP. " + (loggedInNipp || "--");
+      if (jabEl) jabEl.textContent = loggedInJabatan || "PENYELIA";
+
+      if (imgEl && loggedInNipp) {
+        const cleanNipp = String(loggedInNipp).trim();
+        imgEl.src = `../assets/struktur-organisasi/${cleanNipp}.jpg`;
+        imgEl.onerror = function () {
+          if (this.src.endsWith(".jpg")) {
+            this.src = `../assets/struktur-organisasi/${cleanNipp}.png`;
+          } else {
+            this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(loggedInNama || "User")}&background=1C2A5F&color=fff`;
+          }
+        };
+      }
+    }
+
+    function handleLogout() {
+      Swal.fire({
+        title: "Konfirmasi Logout",
+        text: "Yakin ingin keluar dari sistem?",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonColor: "#ef4444",
+        cancelButtonColor: "#64748b",
+        confirmButtonText: "Ya, Logout",
+        cancelButtonText: "Batal"
+      }).then((result) => {
+        if (result.isConfirmed) {
+          localStorage.clear();
+          window.location.href = "login.html";
+        }
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (!requireNippLogin()) return;
+      initUserProfileHeader();
+      loadJadwalFromApi();
+    });
   </script>
 </body>
 </html>
