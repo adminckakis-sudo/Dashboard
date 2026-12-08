@@ -381,21 +381,113 @@
     /* Alert Banner */
     .dup-alert-banner {
       display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: #fef2f2;
-      border: 1px solid #f87171;
-      border-left: 4px solid #dc2626;
-      color: #7f1d1d;
-      border-radius: var(--radius-md);
-      padding: 10px 14px;
-      font-size: 12px;
-      font-weight: 600;
-      box-shadow: var(--shadow-sm);
+      flex-direction: column;
+      gap: 10px;
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-left: 4px solid #d97706;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      color: #78350f;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
     }
 
     .dup-alert-banner.visible { display: flex; }
+    .dup-alert-banner.has-critical {
+      background: #fef2f2;
+      border-color: #f87171;
+      border-left-color: #dc2626;
+      color: #7f1d1d;
+    }
+    .dup-alert-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .dup-alert-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .dup-alert-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-alert-sub {
+      background: #ffffff;
+      border: 1px solid rgba(120, 53, 15, 0.25);
+      color: inherit;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-alert-sub:hover {
+      background: rgba(255, 255, 255, 0.7);
+    }
+    .alert-group-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .alert-day-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(180, 83, 9, 0.22);
+      font-size: 0.8rem;
+    }
+    .alert-day-badge {
+      flex-shrink: 0;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      font-weight: 700;
+      font-size: 0.73rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+      min-width: 195px;
+    }
+    .alert-day-badge.critical {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+    .alert-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .crew-chip {
+      display: inline-flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid #fde68a;
+      color: #451a03;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    .crew-chip.critical {
+      border-color: #fecaca;
+      color: #7f1d1d;
+    }
+    .alert-collapsed .alert-group-list {
+      display: none;
+    }
     .dup-alert-content {
       display: flex;
       align-items: flex-start;
@@ -1501,16 +1593,22 @@
             </div>
           </header>
 
-          <div class="dup-alert-banner" id="dupAlertBanner" role="alert">
-            <div class="dup-alert-content">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                <line x1="12" y1="9" x2="12" y2="13" />
-                <line x1="12" y1="17" x2="12.01" y2="17" />
-              </svg>
-              <span id="dupAlertText"></span>
+          <div id="dupAlertBanner" class="dup-alert-banner" role="alert">
+            <div class="dup-alert-header">
+              <div class="dup-alert-title-wrap">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                <span id="dupAlertSummaryTitle">Peringatan Jadwal Dinasan</span>
+              </div>
+              <div class="dup-alert-actions">
+                <button type="button" id="btnToggleAlertDetail" class="btn-alert-sub" onclick="toggleDupBannerDetail()">Ringkas</button>
+                <button type="button" class="btn-alert-sub" onclick="dismissDupBanner()">Tutup</button>
+              </div>
             </div>
-            <button type="button" class="dup-alert-close" onclick="dismissDupBanner()">Tutup</button>
+            <div id="dupAlertBody" class="alert-group-list"></div>
           </div>
 
           <div class="board-scroll-stage">
@@ -2595,12 +2693,7 @@
       return targetDates.map(tgl => buildSingleDayFromRecords(tgl, records));
     }
 
-    function showDupNotification(message) {
-      const banner = document.getElementById("dupAlertBanner");
-      const textEl = document.getElementById("dupAlertText");
-      if (textEl) textEl.textContent = message;
-      if (banner) banner.classList.add("visible");
-    }
+    
 
     function dismissDupBanner() {
       const banner = document.getElementById("dupAlertBanner");
@@ -2639,6 +2732,62 @@
       return duplicates;
     }
 
+    function getUninputtedPegawaiByDay(day) {
+      if (!day || !Array.isArray(pegawaiList) || pegawaiList.length === 0) return [];
+
+      const presentKeys = new Set();
+
+      (day.reguler || []).forEach(r => {
+        [...(r.masinis || []), ...(r.asmas || [])].forEach(cStr => {
+          const idInfo = extractPersonIdentity(cStr);
+          if (idInfo.key) presentKeys.add(idInfo.key);
+        });
+      });
+
+      (day.klb || []).forEach(k => {
+        [k.masinis, k.asmas].forEach(cStr => {
+          const idInfo = extractPersonIdentity(cStr);
+          if (idInfo.key) presentKeys.add(idInfo.key);
+        });
+      });
+
+      (day.diklatCuti || []).forEach(row => {
+        Object.keys(SEC_C_LABELS).forEach(fieldKey => {
+          const val = String(row[fieldKey] || "").trim();
+          if (!val) return;
+          const idInfo = extractPersonIdentity(val);
+          if (idInfo.key) presentKeys.add(idInfo.key);
+        });
+      });
+
+      ["pagi", "siang", "malam", "kupt"].forEach(slotKey => {
+        const p = day.penyelia?.[slotKey];
+        if (!p || (!p.nama && !p.nipp)) return;
+        const idInfo = extractPersonIdentity(formatCrew(p.nama, p.nipp));
+        if (idInfo.key) presentKeys.add(idInfo.key);
+      });
+
+      return pegawaiList.filter(peg => {
+        const nama = String(peg.nama || "").trim().toUpperCase();
+        const nipp = String(peg.nipp || "").trim().toUpperCase();
+        const key = nipp || nama;
+        return key && !presentKeys.has(key);
+      });
+    }
+
+    function collectUninputtedByHari() {
+      const items = [];
+      activeDays.forEach(day => {
+        const missing = getUninputtedPegawaiByDay(day);
+        if (missing.length > 0) {
+          const hariLabel = isoToHariTanggalBulanTahun(day.tanggalIso);
+          const names = missing.map(p => String(p.nama || p.nipp || "").trim()).filter(Boolean);
+          items.push({ hariLabel, tanggalIso: day.tanggalIso, names });
+        }
+      });
+      return items;
+    }
+
     function autoSyncDuplicateBanner(showPopupIfNew = false) {
       const allDups = [];
       const undetectedAlerts = [];
@@ -2665,6 +2814,8 @@
         }
       });
 
+      const uninputtedByHari = collectUninputtedByHari();
+
       const messages = [];
       if (undetectedAlerts.length > 0) {
         messages.push(`Notifikasi Dinasan Tidak Terdeteksi: ${undetectedAlerts.join(" | ")}`);
@@ -2678,20 +2829,19 @@
           .join("; ");
         messages.push(`Nama / NIPP Ganda Terdeteksi: ${summary}`);
       }
+      if (uninputtedByHari.length > 0) {
+        const uninputtedSummary = uninputtedByHari
+          .map(u => `${u.hariLabel}: ${u.names.join(", ")}`)
+          .join(" | ");
+        messages.push(`Belum Terinput: ${uninputtedSummary}`);
+      }
 
       if (messages.length === 0) {
         dismissDupBanner();
         return false;
       }
 
-      showDupNotification(messages.join(" • "));
-      if (showPopupIfNew && allDups.length > 0) {
-        const listHtml = `<ul style="text-align:left;padding-left:18px;margin:0;font-size:0.85rem;line-height:1.5;">${
-          allDups.map(d => `<li><b>${escapeHtml(d.second.nama)}</b>${d.second.nipp ? ` (${escapeHtml(d.second.nipp)})` : ""} — ${escapeHtml(d.second.locLabel)} &amp; ${escapeHtml(d.first.locLabel)}</li>`).join("")
-        }</ul>`;
-        notifyHtmlAlert("Peringatan Nama / NIPP Ganda", listHtml, "warning");
-      }
-      return allDups.length > 0 || sectionCConflicts.length > 0;
+      
     }
 
     function openStatusKaModal() {
@@ -3694,6 +3844,117 @@
       }
     }
 
+    let isDupBannerCollapsed = false;
+
+function toggleDupBannerDetail() {
+  isDupBannerCollapsed = !isDupBannerCollapsed;
+  const banner = document.getElementById("dupAlertBanner");
+  const btn = document.getElementById("btnToggleAlertDetail");
+  if (banner) banner.classList.toggle("alert-collapsed", isDupBannerCollapsed);
+  if (btn) btn.textContent = isDupBannerCollapsed ? "Lihat Detail" : "Ringkas";
+}
+
+function renderStructuredAlertBanner({ criticalItems, uninputtedByHari }) {
+  const banner = document.getElementById("dupAlertBanner");
+  const titleEl = document.getElementById("dupAlertSummaryTitle");
+  const bodyEl = document.getElementById("dupAlertBody");
+  if (!banner || !titleEl || !bodyEl) return;
+
+  const totalCritical = criticalItems.length;
+  const totalUninputted = uninputtedByHari.reduce((sum, u) => sum + u.names.length, 0);
+
+  if (totalCritical === 0 && totalUninputted === 0) {
+    dismissDupBanner();
+    return;
+  }
+
+  banner.classList.toggle("has-critical", totalCritical > 0);
+
+  const summaryParts = [];
+  if (totalCritical > 0) summaryParts.push(`${totalCritical} Konflik / Ganda`);
+  if (totalUninputted > 0) summaryParts.push(`${totalUninputted} Slot Pegawai Belum Terinput`);
+  titleEl.textContent = `Perhatian Jadwal: ${summaryParts.join(" • ")}`;
+
+  let html = "";
+
+  criticalItems.forEach(item => {
+    html += `
+      <div class="alert-day-row">
+        <span class="alert-day-badge critical">${escapeHtml(item.label)}</span>
+        <div class="alert-chips-wrap">
+          <span class="crew-chip critical">${escapeHtml(item.detail)}</span>
+        </div>
+      </div>
+    `;
+  });
+
+  uninputtedByHari.forEach(u => {
+    const chipsHtml = u.names
+      .map(name => `<span class="crew-chip">${escapeHtml(name)}</span>`)
+      .join("");
+    html += `
+      <div class="alert-day-row">
+        <span class="alert-day-badge">Belum Terinput • ${escapeHtml(u.hariLabel)} (${u.names.length})</span>
+        <div class="alert-chips-wrap">${chipsHtml}</div>
+      </div>
+    `;
+  });
+
+  bodyEl.innerHTML = html;
+  banner.classList.add("visible");
+}
+
+function autoSyncDuplicateBanner(showPopupIfNew = false) {
+  const allDups = [];
+  const criticalItems = [];
+
+  activeDays.forEach(day => {
+    findDuplicatesInDay(day).forEach(d => {
+      allDups.push(d);
+      criticalItems.push({
+        label: `Nama / NIPP Ganda • ${day.tanggalIso}`,
+        detail: `${d.second.nama}${d.second.nipp ? ` (${d.second.nipp})` : ""} di [${d.second.locLabel}] & [${d.first.locLabel}]`
+      });
+    });
+
+    if (Array.isArray(day.undDetectedCodes) && day.undDetectedCodes.length > 0) {
+      criticalItems.push({
+        label: `Kode Tidak Terdeteksi • ${day.tanggalIso}`,
+        detail: day.undDetectedCodes.join(", ")
+      });
+    }
+
+    const secCMap = getSectionCStatusMapForDay(day);
+    if (secCMap.size > 0) {
+      day.reguler.forEach(r => {
+        const kaLabel = r.libur ? "LIBUR" : `Kode ${r.kode} (${(r.ka || []).join("/")})`;
+        [...(r.masinis || []), ...(r.asmas || [])].forEach(cStr => {
+          const idInfo = extractPersonIdentity(cStr);
+          if (secCMap.has(idInfo.key)) {
+            const st = secCMap.get(idInfo.key).statuses.join("/");
+            criticalItems.push({
+              label: `Konflik Bagian C • ${day.tanggalIso}`,
+              detail: `${idInfo.nama}${idInfo.nipp ? ` (${idInfo.nipp})` : ""} berstatus ${st} namun terpasang di ${kaLabel}`
+            });
+          }
+        });
+      });
+    }
+  });
+
+  const uninputtedByHari = collectUninputtedByHari();
+  renderStructuredAlertBanner({ criticalItems, uninputtedByHari });
+
+  if (showPopupIfNew && allDups.length > 0) {
+    const listHtml = `<ul style="text-align:left;padding-left:18px;margin:0;font-size:0.85rem;line-height:1.5;">${
+      allDups.map(d => `<li><b>${escapeHtml(d.second.nama)}</b>${d.second.nipp ? ` (${escapeHtml(d.second.nipp)})` : ""} — ${escapeHtml(d.second.locLabel)} &amp; ${escapeHtml(d.first.locLabel)}</li>`).join("")
+    }</ul>`;
+    notifyHtmlAlert("Peringatan Nama / NIPP Ganda", listHtml, "warning");
+  }
+
+  return criticalItems.length > 0;
+}
+
     async function kirimDinasanAllDays() {
       const targetDays = Array.isArray(activeDays) ? activeDays.filter(d => d && d.tanggalIso) : [];
       if (targetDays.length === 0) {
@@ -3710,6 +3971,42 @@
           "warning"
         );
         if (!proceed) return;
+      }
+
+      const uninputtedByHari = collectUninputtedByHari();
+      if (uninputtedByHari.length > 0) {
+        const uninputtedHtml = `
+          <div style="text-align:left;font-size:0.84rem;color:#334155;">
+            <p style="margin:0 0 10px;">Terdapat pegawai di database yang belum terpasang di jadwal berikut:</p>
+            <div style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;padding-right:4px;">
+              ${uninputtedByHari.map(u => `
+                <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px 10px;">
+                  <div style="font-weight:700;font-size:0.78rem;color:#92400e;margin-bottom:5px;">
+                    ${escapeHtml(u.hariLabel)} (${u.names.length} Pegawai)
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                    ${u.names.map(name => `<span style="background:#ffffff;border:1px solid #fde68a;color:#451a03;padding:2px 7px;border-radius:9999px;font-size:0.72rem;font-weight:600;">${escapeHtml(name)}</span>`).join("")}
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+
+        if (typeof Swal !== "undefined") {
+          const res = await Swal.fire({
+            title: "Pegawai Belum Terinput",
+            html: uninputtedHtml,
+            icon: "warning",
+            width: 580,
+            showCancelButton: true,
+            confirmButtonColor: "#1C2A5F",
+            cancelButtonColor: "#64748b",
+            confirmButtonText: "Tetap Kirim",
+            cancelButtonText: "Periksa Dulu"
+          });
+          if (!res.isConfirmed) return;
+        }
       }
 
       const tanggalList = targetDays.map(d => d.tanggalIso).join(" & ");
