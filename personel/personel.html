@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Personel UPT Crew KA Kelas C Kisaran</title>
+    <link rel="stylesheet" href="../css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
@@ -126,117 +127,10 @@
         /* ==========================================================================
            3. LAYOUT & SIDEBAR
            ========================================================================== */
-        .app-layout-wrapper {
-            display: flex;
-            width: 100%;
-            margin-top: 45px;
-            min-height: calc(100vh - 45px);
-        }
-
-        .app-sidebar {
-            width: 260px;
-            background-color: var(--kai-blue-dark);
-            color: #fff;
-            padding: 24px 16px;
-            border-right: 1px solid rgba(255, 255, 255, 0.08);
-            flex-shrink: 0;
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            display: flex;
-            flex-direction: column;
-            position: fixed;
-            top: 45px;
-            left: 0;
-            bottom: 0;
-            height: calc(100vh - 45px);
-            overflow-y: auto;
-            z-index: 99;
-        }
-
-        .app-main-content {
-            flex-grow: 1;
-            margin-left: 260px;
-            width: calc(100% - 260px);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .app-sidebar.collapsed {
-            transform: translateX(-100%);
-        }
-
         .app-sidebar.collapsed + .app-main-content {
             margin-left: 0;
             width: 100%;
         }
-
-        .sidebar-section-title {
-            font-size: 0.72rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            color: var(--kai-orange);
-            letter-spacing: 1px;
-            margin-bottom: 14px;
-            padding-left: 4px;
-        }
-
-        .sidebar-nav {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .sidebar-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 11px 14px;
-            color: #cbd5e1;
-            text-decoration: none;
-            border-radius: var(--radius-sm);
-            font-weight: 600;
-            font-size: 0.86rem;
-            transition: background 0.15s ease, color 0.15s ease;
-        }
-
-        .sidebar-item:hover {
-            color: #ffffff;
-            background-color: rgba(255, 255, 255, 0.08);
-        }
-
-        .sidebar-item.active {
-            color: #ffffff;
-            background: rgba(240, 100, 0, 0.25);
-            border: 1px solid rgba(240, 100, 0, 0.45);
-        }
-
-        .sidebar-sub-menu {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-            padding-left: 16px;
-            margin-top: 2px;
-            border-left: 2px solid rgba(240, 100, 0, 0.3);
-        }
-
-        .sidebar-sub-item {
-            color: #cbd5e1;
-            text-decoration: none;
-            padding: 6px 10px;
-            font-size: 0.8rem;
-            font-weight: 500;
-            border-radius: 4px;
-            transition: all 0.2s ease;
-        }
-
-        .sidebar-sub-item:hover {
-            color: #ffffff;
-            background-color: rgba(255, 255, 255, 0.08);
-        }
-
-        .sidebar-sub-item.active {
-            color: var(--kai-orange);
-            font-weight: 700;
-        }
-
         /* ==========================================================================
            4. HALAMAN DATA & TUPOKSI PERSONEL
            ========================================================================== */
@@ -711,7 +605,7 @@
                          <a href="./ibpr.html" class="sidebar-sub-item" style="color:#cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px; transition: all 0.2s ease;">
                             <span class="sidebar-text">IBPR</span>
                         </a>    
-                        <a href="./jadwal-dinasan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px; transition: all 0.2s ease;">
+                        <a href="../jadwal-dinasan/jadwal-dinas-viewer.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px; transition: all 0.2s ease;">
                             <span class="sidebar-text">O.241</span>
                         </a> 
                         <a href="./struktur-organisasi.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px; transition: all 0.2s ease;">
