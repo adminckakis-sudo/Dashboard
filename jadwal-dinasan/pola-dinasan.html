@@ -6,53 +6,90 @@
   <title>Pola Dinasan - UPT Crew KA Kisaran</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+  <link rel="shortcut icon" href="../favicon.ico" />
+  <link rel="apple-touch-icon" href="../favicon.ico" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <style>
     :root {
-      --navy: #1c2a5f;
-      --navy-hover: #131d42;
-      --navy-soft: #eef2ff;
-      --subhead-bg: #dbe4f3;
+      --kai-navy: #1c2a5f;
+      --kai-navy-dark: #121d42;
+      --kai-navy-light: #eef2ff;
+      --kai-orange: #f06400;
+      --kai-orange-dark: #c95100;
+
+      --bg-canvas: #e8edf4;
       --surface: #ffffff;
-      --subtle: #f8fafc;
-      --page-bg: #eef2f6;
-      --border: #cbd5e1;
-      --border-strong: #94a3b8;
+      --surface-subtle: #f8fafc;
+      --border-ui: #cbd5e1;
+      --border-ui-strong: #94a3b8;
+
       --grid-border: #1e293b;
-      --text: #0f172a;
-      --muted: #475569;
+      --subhead-bg: #dbe4f3;
+      --section-bg: #cdd8ec;
+      --row-zebra: #f8fafc;
+      --row-hover: #f1f5f9;
+
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+
+      --status-ok-bg: #dcfce7;
+      --status-ok-border: #16a34a;
+      --status-ok-text: #14532d;
+
+      --status-warn-bg: #fef3c7;
+      --status-warn-border: #d97706;
+      --status-warn-text: #92400e;
+
+      --status-err-bg: #fee2e2;
+      --status-err-border: #dc2626;
+      --status-err-text: #7f1d1d;
+
       --libur-bg: #ea580c;
       --libur-row-bg: #fff7ed;
       --libur-text: #c2410c;
-      --success: #15803d;
-      --success-hover: #166534;
-      --success-soft: #dcfce7;
-      --danger: #b91c1c;
-      --danger-soft: #fef2f2;
-      --warn-bg: #fef3c7;
-      --warn-border: #d97706;
-      --warn-text: #92400e;
       --drop-accent: #2563eb;
+
       --radius-sm: 6px;
-      --radius-md: 8px;
+      --radius-md: 10px;
       --radius-lg: 12px;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 6px 18px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --shadow-sheet: 0 10px 28px -6px rgba(15, 23, 42, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
+      --focus-ring: 0 0 0 3px rgba(240, 100, 0, 0.18);
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
     }
 
     body {
       margin: 0;
-      padding: 16px;
-      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 0;
+      font-family: "Inter", "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 13px;
       line-height: 1.45;
-      color: var(--text);
-      background: var(--page-bg);
+      color: var(--text-primary);
+      background-image: linear-gradient(135deg, rgba(18, 29, 66, 0.9) 0%, rgba(28, 42, 95, 0.85) 100%), url('../assets/images/assesment.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
       -webkit-font-smoothing: antialiased;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    .drag-handle:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
     }
 
     .mono {
@@ -60,46 +97,200 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .page-wrapper {
-      max-width: 1380px;
-      margin: 0 auto;
-      background: var(--surface);
-      padding: 18px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-md);
+    /* ================= TOPBAR & SIDEBAR SHELL (SELARAS JADWAL-DINASAN) ================= */
+    .topbar-profile-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-left: 16px;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
     }
 
-    /* ================= TOP BAR ================= */
-    .top-bar {
+    .topbar-profile-info {
+      display: flex;
+      flex-direction: column;
+      text-align: right;
+      line-height: 1.25;
+    }
+
+    .topbar-penyelia-nama {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+
+    .topbar-penyelia-meta {
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 600;
+    }
+
+    .topbar-penyelia-jabatan {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #ff9d5c;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .topbar-penyelia-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--kai-orange);
+      background-color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .btn-topbar-logout {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fecaca;
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      margin-left: 4px;
+      white-space: nowrap;
+    }
+
+    .btn-topbar-logout:hover {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+
+    .pola-page-container {
+      max-width: 1560px;
+      margin: 20px auto 28px;
+      padding: 0 16px;
+    }
+
+    .app-shell {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* ================= COMMAND BAR ================= */
+    .command-bar {
       position: sticky;
-      top: 12px;
-      z-index: 30;
+      top: 10px;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-ui);
+      border-top: 3px solid var(--kai-navy);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 12px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      padding: 12px 16px;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      margin-bottom: 16px;
       flex-wrap: wrap;
-      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-text-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
 
     .brand-title {
+      font-size: 14.5px;
       font-weight: 800;
-      font-size: 15px;
-      color: var(--navy);
+      color: var(--kai-navy);
       letter-spacing: -0.015em;
+      line-height: 1.2;
     }
 
-    .brand-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
+    .brand-subtitle {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 11px;
+      border-radius: 9999px;
+      border: 1px solid var(--border-ui);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .sync-pill.loading .sync-dot {
+      background: #2563eb;
+      animation: pulseDot 1s infinite ease-in-out;
+    }
+
+    .sync-pill.ok {
+      background: var(--status-ok-bg);
+      border-color: var(--status-ok-border);
+      color: var(--status-ok-text);
+    }
+
+    .sync-pill.ok .sync-dot {
+      background: #16a34a;
+    }
+
+    .sync-pill.dirty,
+    .sync-pill.warn {
+      background: var(--status-warn-bg);
+      border-color: var(--status-warn-border);
+      color: var(--status-warn-text);
+    }
+
+    .sync-pill.dirty .sync-dot,
+    .sync-pill.warn .sync-dot {
+      background: #d97706;
+    }
+
+    .sync-pill.err {
+      background: var(--status-err-bg);
+      border-color: var(--status-err-border);
+      color: var(--status-err-text);
+    }
+
+    .sync-pill.err .sync-dot {
+      background: #dc2626;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
     }
 
     .toolbar-actions {
@@ -109,42 +300,10 @@
       flex-wrap: wrap;
     }
 
-    .status-badge {
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 9999px;
-      border: 1px solid var(--border);
-      background: #f1f5f9;
-      color: #334155;
-      white-space: nowrap;
-    }
-
-    .status-badge.ok {
-      background: var(--success-soft);
-      border-color: #16a34a;
-      color: #14532d;
-    }
-
-    .status-badge.dirty {
-      background: var(--warn-bg);
-      border-color: var(--warn-border);
-      color: var(--warn-text);
-    }
-
-    .status-badge.err {
-      background: #fee2e2;
-      border-color: var(--danger);
-      color: #7f1d1d;
-    }
-
     /* ================= BUTTONS ================= */
     .btn {
-      min-height: 36px;
-      border: 1px solid var(--border-strong);
-      background: #ffffff;
-      color: var(--text);
-      padding: 0 12px;
+      height: 36px;
+      padding: 0 13px;
       border-radius: var(--radius-sm);
       font-size: 12px;
       font-weight: 700;
@@ -155,71 +314,81 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
       white-space: nowrap;
-      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      user-select: none;
     }
 
-    .btn:hover:not(:disabled) {
-      background: #f1f5f9;
-      border-color: var(--navy);
-      color: var(--navy);
-    }
-
-    .btn:focus-visible,
-    .btn-sm:focus-visible,
-    .btn-danger-sm:focus-visible,
-    .btn-move-sm:focus-visible,
-    .between-insert-btn:focus-visible,
-    .drag-handle:focus-visible,
-    .form-control:focus-visible,
-    .asp-select:focus-visible {
-      outline: 2px solid var(--navy);
-      outline-offset: 2px;
+    .btn:active:not(:disabled) {
+      transform: translateY(0.5px);
     }
 
     .btn:disabled {
-      opacity: 0.45;
+      opacity: 0.55;
       cursor: not-allowed;
     }
 
+    .btn-secondary {
+      background: #ffffff;
+      border-color: var(--border-ui);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: var(--border-ui-strong);
+      color: var(--kai-navy);
+    }
+
+    .btn-outline-navy {
+      background: var(--kai-navy-light);
+      border-color: #c7d2fe;
+      color: var(--kai-navy);
+    }
+
+    .btn-outline-navy:hover:not(:disabled) {
+      background: #e0e7ff;
+      border-color: #a5b4fc;
+    }
+
     .btn-primary {
-      background: var(--navy);
-      border-color: var(--navy);
+      background: var(--kai-navy);
+      border-color: var(--kai-navy);
       color: #ffffff;
+      box-shadow: var(--shadow-sm);
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: var(--navy-hover);
-      border-color: var(--navy-hover);
-      color: #ffffff;
+      background: var(--kai-navy-dark);
     }
 
     .btn-success {
-      background: var(--success);
-      border-color: var(--success);
+      background: #15803d;
+      border-color: #166534;
       color: #ffffff;
+      box-shadow: var(--shadow-sm);
     }
 
     .btn-success:hover:not(:disabled) {
-      background: var(--success-hover);
-      border-color: var(--success-hover);
-      color: #ffffff;
+      background: #166534;
     }
 
     .btn-sm {
-      min-height: 30px;
+      height: 30px;
       padding: 0 10px;
       font-size: 11.5px;
       border-radius: 5px;
     }
 
     .btn-danger-sm {
-      min-height: 28px;
+      height: 28px;
       padding: 0 9px;
       font-size: 11.5px;
       border: 1px solid #fca5a5;
       background: #ffffff;
-      color: var(--danger);
+      color: #b91c1c;
       border-radius: 5px;
       font-weight: 700;
       font-family: inherit;
@@ -233,8 +402,8 @@
     }
 
     .btn-danger-sm:hover:not(:disabled) {
-      background: var(--danger-soft);
-      border-color: var(--danger);
+      background: #fef2f2;
+      border-color: #dc2626;
     }
 
     .btn-danger-sm:disabled {
@@ -246,9 +415,9 @@
       width: 28px;
       height: 28px;
       padding: 0;
-      border: 1px solid var(--border-strong);
+      border: 1px solid var(--border-ui-strong);
       background: #ffffff;
-      color: var(--text);
+      color: var(--text-primary);
       border-radius: 5px;
       font-family: inherit;
       cursor: pointer;
@@ -259,9 +428,9 @@
     }
 
     .btn-move-sm:hover:not(:disabled) {
-      background: var(--navy-soft);
-      border-color: var(--navy);
-      color: var(--navy);
+      background: var(--kai-navy-light);
+      border-color: var(--kai-navy);
+      color: var(--kai-navy);
     }
 
     .btn-move-sm:disabled {
@@ -269,15 +438,23 @@
       cursor: not-allowed;
     }
 
-    /* ================= LAYOUT GRID ================= */
+    .spin-icon {
+      animation: spin360 0.85s linear infinite;
+    }
+
+    @keyframes spin360 {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ================= LAYOUT GRID & CARDS ================= */
     .editor-grid {
       display: grid;
-      grid-template-columns: 376px minmax(0, 1fr);
+      grid-template-columns: 390px minmax(0, 1fr);
       gap: 16px;
       align-items: start;
     }
 
-    @media (max-width: 1060px) {
+    @media (max-width: 1080px) {
       .editor-grid {
         grid-template-columns: 1fr;
       }
@@ -285,19 +462,21 @@
 
     .card {
       min-width: 0;
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      background: var(--surface);
-      overflow: hidden;
-      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border-ui);
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.98);
+      overflow: visible;
+      box-shadow: var(--shadow-sheet);
     }
 
     .card-header {
-      background: var(--subhead-bg);
-      border-bottom: 1px solid var(--grid-border);
-      padding: 10px 14px;
+      background: var(--kai-navy);
+      color: #ffffff;
+      border-bottom: 2px solid var(--kai-orange);
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      padding: 11px 16px;
       font-weight: 800;
-      font-size: 12px;
+      font-size: 12.5px;
       text-transform: uppercase;
       letter-spacing: 0.025em;
       display: flex;
@@ -306,50 +485,143 @@
       gap: 8px;
     }
 
+    .card-header .btn-header-reset {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+      height: 28px;
+      padding: 0 10px;
+      font-size: 11px;
+      border-radius: 5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+
+    .card-header .btn-header-reset:hover {
+      background: rgba(255, 255, 255, 0.26);
+    }
+
     .card-body {
-      padding: 14px;
+      padding: 16px;
       min-width: 0;
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
     }
 
     .form-group {
-      margin-bottom: 12px;
+      margin-bottom: 13px;
       min-width: 0;
     }
 
     .form-group label {
       display: block;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       margin-bottom: 5px;
-      color: var(--text);
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
     }
 
     .form-control {
       width: 100%;
       min-width: 0;
-      min-height: 36px;
-      padding: 6px 10px;
-      border: 1px solid var(--border-strong);
+      height: 38px;
+      padding: 0 11px;
+      border: 1px solid var(--border-ui-strong);
       border-radius: var(--radius-sm);
       font-family: inherit;
       font-size: 12.5px;
-      color: var(--text);
+      color: var(--text-primary);
       background: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-control:hover {
+      border-color: var(--kai-navy);
     }
 
     .form-control:focus {
-      border-color: var(--navy);
+      outline: none;
+      border-color: var(--kai-orange);
+      box-shadow: var(--focus-ring);
     }
 
-    /* ================= ASP CONNECTOR (CONSTRAINED & CLEAN) ================= */
+    /* ================= TOMSELECT & LOADING DOTS (SELARAS GAMBAR REFERENSI) ================= */
+    .ts-wrapper {
+      width: 100%;
+    }
+
+    .ts-wrapper .ts-control {
+      padding: 5px 10px !important;
+      border-radius: var(--radius-sm) !important;
+      min-height: 38px !important;
+      font-size: 12.5px !important;
+      font-family: inherit !important;
+      border-color: var(--border-ui-strong) !important;
+      background: #ffffff !important;
+      box-shadow: none !important;
+    }
+
+    .ts-wrapper:hover .ts-control {
+      border-color: var(--kai-navy) !important;
+    }
+
+    .ts-wrapper.focus .ts-control {
+      border-color: var(--kai-orange) !important;
+      box-shadow: var(--focus-ring) !important;
+    }
+
+    .ts-dropdown {
+      border-radius: var(--radius-sm) !important;
+      border-color: var(--border-ui-strong) !important;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16) !important;
+      font-size: 12.5px !important;
+      z-index: 350 !important;
+    }
+
+    .ts-dropdown .option {
+      padding: 8px 12px !important;
+      line-height: 1.35;
+    }
+
+    .ts-dropdown .option.active,
+    .ts-dropdown .option:hover {
+      background-color: var(--kai-navy-light) !important;
+      color: var(--kai-navy) !important;
+      font-weight: 600;
+    }
+
+    .select-loading-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .select-loading-wrap .bouncing-dots {
+      position: absolute;
+      right: 34px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--kai-orange);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .ts-wrapper.disabled .ts-control {
+      background-color: #f8fafc !important;
+      color: #64748b !important;
+      opacity: 1 !important;
+      cursor: wait !important;
+    }
+
+    /* ================= ASP CONNECTOR BOX ================= */
     .asp-connect-box {
-      border: 1px solid #93c5fd;
+      border: 1px solid #bfdbfe;
       background: #f8fbff;
-      border-radius: var(--radius-sm);
-      padding: 10px;
-      margin-bottom: 12px;
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      margin-bottom: 13px;
       min-width: 0;
-      overflow: hidden;
     }
 
     .asp-connect-top {
@@ -363,7 +635,7 @@
     .asp-connect-title {
       font-size: 11px;
       font-weight: 800;
-      color: var(--navy);
+      color: var(--kai-navy);
       text-transform: uppercase;
       letter-spacing: 0.02em;
     }
@@ -371,7 +643,7 @@
     .asp-badge {
       font-size: 10.5px;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 9999px;
       background: #dbeafe;
       color: #1e3a8a;
@@ -379,36 +651,22 @@
     }
 
     .asp-badge.matched {
-      background: var(--success-soft);
-      color: #14532d;
+      background: var(--status-ok-bg);
+      color: var(--status-ok-text);
+      border: 1px solid #86efac;
     }
 
     .asp-select-row {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
-      gap: 6px;
+      gap: 7px;
       align-items: center;
       width: 100%;
     }
 
-    .asp-select {
-      width: 100%;
-      min-width: 0;
-      max-width: 100%;
-      height: 34px;
-      padding: 4px 8px;
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      background: #ffffff;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 12px;
-      text-overflow: ellipsis;
-    }
-
     .hint-text {
       font-size: 11px;
-      color: var(--muted);
+      color: var(--text-muted);
       margin-top: 6px;
       line-height: 1.4;
       overflow-wrap: anywhere;
@@ -434,10 +692,10 @@
     }
 
     .trip-box {
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-sm);
-      background: var(--subtle);
-      padding: 10px;
+      border: 1px solid var(--border-ui-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      padding: 11px;
       margin-bottom: 10px;
       min-width: 0;
     }
@@ -453,7 +711,8 @@
     .trip-badge {
       font-weight: 800;
       font-size: 11.5px;
-      color: var(--navy);
+      color: var(--kai-navy);
+      text-transform: uppercase;
     }
 
     .trip-fields {
@@ -467,20 +726,36 @@
       font-size: 10.5px;
       font-weight: 700;
       margin-bottom: 3px;
-      color: #334155;
+      color: var(--text-secondary);
+      text-transform: none;
     }
 
     .trip-fields .form-control {
-      min-height: 32px;
+      height: 34px;
       font-size: 12px;
-      padding: 4px 8px;
+      padding: 0 9px;
     }
 
     .form-actions-stack {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin-top: 4px;
+      margin-top: 8px;
+    }
+
+    /* ================= SKELETON LOADING EFFECT ================= */
+    @keyframes skeletonShimmer {
+      0% { background-position: -240px 0; }
+      100% { background-position: 240px 0; }
+    }
+
+    .skeleton-bar {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 480px 100%;
+      animation: skeletonShimmer 1.35s infinite linear;
+      border-radius: 5px;
+      height: 22px;
+      width: 100%;
     }
 
     /* ================= RIGHT PANEL & TABLE ================= */
@@ -494,7 +769,7 @@
     }
 
     .filter-bar .form-control {
-      flex: 1 1 240px;
+      flex: 1 1 250px;
     }
 
     .legend-pair {
@@ -503,10 +778,10 @@
       gap: 6px;
       font-size: 11px;
       font-weight: 700;
-      color: var(--navy);
-      background: var(--navy-soft);
-      border: 1px solid #93c5fd;
-      padding: 6px 10px;
+      color: var(--kai-navy);
+      background: var(--kai-navy-light);
+      border: 1px solid #c7d2fe;
+      padding: 7px 11px;
       border-radius: var(--radius-sm);
       white-space: nowrap;
     }
@@ -548,6 +823,7 @@
       top: 0;
       z-index: 5;
       padding: 8px 6px;
+      color: var(--text-primary);
     }
 
     /* ================= DRAG HANDLE & DRAG STATES ================= */
@@ -568,9 +844,9 @@
     }
 
     .drag-handle:hover:not(.disabled) {
-      background: var(--navy-soft);
+      background: var(--kai-navy-light);
       border-color: #93c5fd;
-      color: var(--navy);
+      color: var(--kai-navy);
     }
 
     .drag-handle:active:not(.disabled) {
@@ -580,11 +856,6 @@
     .drag-handle.disabled {
       opacity: 0.3;
       cursor: not-allowed;
-    }
-
-    table.master-table tbody tr.is-dragging td {
-      opacity: 0.42;
-      background: #e2e8f0 !important;
     }
 
     /* ================= UNIT & PASANGAN BORDERS ================= */
@@ -603,24 +874,24 @@
     }
 
     table.master-table tbody tr.pair-start td {
-      border-top: 2px solid var(--navy);
+      border-top: 2px solid var(--kai-navy);
     }
 
     table.master-table tbody tr.pair-end td {
-      border-bottom: 2px solid var(--navy);
+      border-bottom: 2px solid var(--kai-navy);
     }
 
     table.master-table tbody tr.pair-row td:first-child {
-      border-left: 3px solid var(--navy);
+      border-left: 3px solid var(--kai-navy);
     }
 
     table.master-table tbody tr.pair-row td:last-child {
-      border-right: 3px solid var(--navy);
+      border-right: 3px solid var(--kai-navy);
     }
 
     table.master-table tbody td.pair-span-cell {
-      border-top: 2px solid var(--navy) !important;
-      border-bottom: 2px solid var(--navy) !important;
+      border-top: 2px solid var(--kai-navy) !important;
+      border-bottom: 2px solid var(--kai-navy) !important;
       background: #f3f6ff !important;
     }
 
@@ -628,7 +899,7 @@
       border-bottom: 1px dashed #93a3c8;
     }
 
-    /* ================= COMPACT BETWEEN INSERT & DROP ZONE ================= */
+    /* ================= COMPACT BETWEEN INSERT ================= */
     table.master-table tbody tr.between-row td {
       padding: 0;
       border: none;
@@ -654,14 +925,6 @@
       background: #eff6ff;
     }
 
-    .between-strip.is-drop-over {
-      min-height: 34px;
-      padding: 4px 8px;
-      background: #dbeafe !important;
-      border-top: 2px solid var(--drop-accent) !important;
-      border-bottom: 2px solid var(--drop-accent) !important;
-    }
-
     .between-line {
       flex: 1;
       height: 1px;
@@ -673,33 +936,6 @@
     .between-strip:focus-within .between-line,
     .between-strip.is-target .between-line {
       background: #93c5fd;
-    }
-
-    .between-strip.is-drop-over .between-line {
-      height: 2.5px;
-      background: var(--drop-accent);
-      border-radius: 9999px;
-    }
-
-    .drop-hint-pill {
-      display: none;
-      font-size: 11px;
-      font-weight: 800;
-      color: #ffffff;
-      background: var(--drop-accent);
-      padding: 2px 10px;
-      border-radius: 9999px;
-      white-space: nowrap;
-    }
-
-    .between-strip.is-drop-over .drop-hint-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .between-strip.is-drop-over .between-actions {
-      display: none;
     }
 
     .between-actions {
@@ -735,8 +971,8 @@
     }
 
     .between-insert-btn:hover:not(:disabled) {
-      background: var(--navy);
-      border-color: var(--navy);
+      background: var(--kai-navy);
+      border-color: var(--kai-navy);
       color: #ffffff;
     }
 
@@ -778,7 +1014,7 @@
 
     .kode-pill {
       display: inline-block;
-      background: var(--navy);
+      background: var(--kai-navy);
       color: #ffffff;
       font-weight: 800;
       padding: 3px 9px;
@@ -803,14 +1039,14 @@
 
     .trip-pill.roundtrip {
       background: #dbeafe;
-      color: var(--navy);
+      color: var(--kai-navy);
       border: 1px solid #93c5fd;
     }
 
     .pair-subnote {
       font-size: 10.5px;
       font-weight: 700;
-      color: var(--navy);
+      color: var(--kai-navy);
       margin-top: 2px;
     }
 
@@ -818,14 +1054,13 @@
       display: inline-block;
       font-size: 10px;
       font-weight: 700;
-      color: var(--muted);
+      color: var(--text-muted);
       background: #e2e8f0;
       padding: 1px 5px;
       border-radius: 4px;
       margin-right: 5px;
     }
 
-    /* Single-row compact action group so Hapus never wraps onto a second line */
     .action-group {
       display: inline-flex;
       gap: 4px;
@@ -837,156 +1072,299 @@
     .empty-state {
       text-align: center;
       padding: 28px 16px;
-      color: var(--muted);
+      color: var(--text-muted);
       font-size: 12px;
     }
+
     .floating-drag-ghost {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 9999;
-  pointer-events: none;
-  background: #ffffff;
-  border: 2px solid var(--navy);
-  border-radius: var(--radius-md);
-  box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(28, 42, 95, 0.12);
-  transform: translate3d(0, 0, 0) scale(1.02) rotate(-0.4deg);
-  overflow: hidden;
-  font-variant-numeric: tabular-nums;
-}
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 9999;
+      pointer-events: none;
+      background: #ffffff;
+      border: 2px solid var(--kai-navy);
+      border-radius: var(--radius-md);
+      box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(28, 42, 95, 0.12);
+      transform: translate3d(0, 0, 0) scale(1.02) rotate(-0.4deg);
+      overflow: hidden;
+      font-variant-numeric: tabular-nums;
+    }
 
-.floating-drag-ghost table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
+    .floating-drag-ghost table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
 
-.floating-drag-ghost td {
-  padding: 6px 8px;
-  border-right: 1px solid #cbd5e1;
-  border-bottom: 1px dashed #cbd5e1;
-  background: #f8fbff;
-  vertical-align: middle;
-}
+    .floating-drag-ghost td {
+      padding: 6px 8px;
+      border-right: 1px solid #cbd5e1;
+      border-bottom: 1px dashed #cbd5e1;
+      background: #f8fbff;
+      vertical-align: middle;
+    }
 
-.floating-drag-ghost tr:last-child td {
-  border-bottom: none;
-}
+    .floating-drag-ghost tr:last-child td {
+      border-bottom: none;
+    }
 
-.floating-drag-ghost td:last-child {
-  border-right: none;
-}
+    .floating-drag-ghost td:last-child {
+      border-right: none;
+    }
 
-table.master-table tbody tr.is-drag-source td {
-  opacity: 0.28;
-  background: #eef2ff !important;
-}
+    table.master-table tbody tr.is-drag-source td {
+      opacity: 0.28;
+      background: #eef2ff !important;
+    }
+
+    @media (max-width: 768px) {
+      .pola-page-container { padding: 0 10px; margin: 14px auto 24px; }
+      .topbar-profile-container { padding-left: 8px; gap: 8px; }
+      .topbar-penyelia-avatar { width: 34px; height: 34px; }
+      .trip-fields { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <div class="page-wrapper">
-    <div class="top-bar">
+  <header class="top-header" role="banner">
+    <div class="top-header-inner" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+      <div class="header-left-group" style="display: flex; align-items: center; gap: 14px;">
+        <button type="button" onclick="toggleSidebar()" aria-label="Buka atau tutup sidebar" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+        <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
+      </div>
+
+      <div class="topbar-right" style="display: flex; align-items: center; gap: 12px;">
+        <div class="topbar-profile-container">
+          <div class="topbar-profile-info">
+            <span id="penyeliaNama" class="topbar-penyelia-nama">--</span>
+            <span id="penyeliaNipp" class="topbar-penyelia-meta">NIPP. --</span>
+            <span id="penyeliaJabatan" class="topbar-penyelia-jabatan">--</span>
+          </div>
+          <img id="penyeliaFoto" src="https://ui-avatars.com/api/?name=User&background=1C2A5F&color=fff" alt="Foto Profil" class="topbar-penyelia-avatar" />
+          <button type="button" class="btn-topbar-logout" onclick="handleLogout()">Keluar</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-layout-wrapper">
+    <aside class="app-sidebar collapsed no-print" id="app-sidebar" aria-label="Sidebar Navigasi">
       <div>
-        <div class="brand-title">PENGATURAN POLA DINASAN (MASTER_DINASAN)</div>
-        <div class="brand-sub">UPT Crew KA Kelas C Kisaran &bull; Terhubung ke DATABASE_DINASAN_ASP &bull; Seret &#8942;&#8942; untuk geser unit/pasangan</div>
-      </div>
-      <div class="toolbar-actions">
-        <span class="status-badge" id="statusBadge" role="status" aria-live="polite">Memuat pola...</span>
-        <button type="button" class="btn btn-success" id="btnSaveAll" onclick="saveAllChangesToSpreadsheet()">Simpan Semua Perubahan</button>
-        <button type="button" class="btn" id="btnReloadPola" onclick="loadPolaFromApi()">Muat Ulang</button>
-        <a href="./jadwal-dinas.html" class="btn btn-primary">Buka Jadwal Dinasan</a>
-      </div>
-    </div>
+        <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange, #F06400); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
 
-    <div class="editor-grid">
-      <div class="card">
-        <div class="card-header">
-          <span id="formTitle">Tambah / Edit Kode Dinasan</span>
-          <button type="button" class="btn btn-sm" onclick="resetForm()">Reset</button>
-        </div>
-        <div class="card-body">
-          <div class="insert-banner" id="insertBanner">
-            <span id="insertBannerText">Mode sisip aktif</span>
-            <button type="button" class="btn btn-sm" onclick="cancelInsertPosition()">Batal</button>
-          </div>
+        <nav style="display: flex; flex-direction: column; gap: 12px;">
+          <a href="../index.html" class="sidebar-item" title="Homepage">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            <span class="sidebar-text">Homepage</span>
+          </a>
 
-          <div class="asp-connect-box">
-            <div class="asp-connect-top">
-              <span class="asp-connect-title">Referensi Database Dinasan ASP</span>
-              <span class="asp-badge" id="aspStatusBadge">Memuat...</span>
+          <a href="../jadwal-dinasan/jadwal-dinas.html" class="sidebar-item active" title="Jadwal Dinasan">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span class="sidebar-text">Jadwal Dinasan</span>
+          </a>
+
+          
+          <a href="../penyelia-dinas/assesment.html" class="sidebar-item" title="Laporan Dinas">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1" fill="#1C2A5F" stroke="#1C2A5F"></rect>
+              <path d="M9 14l2 2 4-4" stroke="#F06400" stroke-width="2.5"></path>
+            </svg>
+            <span class="sidebar-text">Laporan Dinas</span>
+          </a>
+
+          <a href="../penyelia-dinas/cetak.html" class="sidebar-item" title="Cetak Laporan Dinas">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span class="sidebar-text">Cetak Laporan Dinas</span>
+          </a>
+
+          <a href="../penyelia-dinas/edit-premi.html" class="sidebar-item" title="Report G43A">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+              <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+              <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
+            </svg>
+            <span class="sidebar-text">Report G43A</span>
+          </a>
+
+          <a href="../penyelia-dinas/premi.html" class="sidebar-item" title="Cetak Report G43A">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span class="sidebar-text">Cetak Report G43A</span>
+          </a>
+
+          <a href="../penyelia-dinas/pantauan.html" class="sidebar-item" title="Papan Pantauan">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            <span class="sidebar-text">Papan Pantauan</span>
+          </a>
+
+          <a href="../penyelia-dinas/rekap-pegawai.html" class="sidebar-item" title="Rekapitulasi Pegawai">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+              <path d="M13 13h4"></path>
+              <path d="M13 17h4"></path>
+            </svg>
+            <span class="sidebar-text">Rekapitulasi Pegawai</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="app-main-content">
+      <div class="pola-page-container">
+        <div class="app-shell">
+          <header class="command-bar">
+            <div class="brand-cluster">
+              <div class="brand-text-block">
+                <div class="brand-title">PENGATURAN POLA DINASAN (MASTER O.241 &amp; O.20)</div>
+                <div class="brand-subtitle">UPT Crew KA Kelas C Kisaran &bull; Seret &#8942;&#8942; untuk menggeser urutan unit atau pasangan</div>
+              </div>
+              <span class="sync-pill loading" id="statusBadge" role="status" aria-live="polite">
+                <span class="sync-dot"></span>
+                <span id="statusBadgeText">Memuat pola dinasan...</span>
+              </span>
             </div>
-            <div class="asp-select-row">
-              <select id="selectAspKode" class="asp-select" aria-label="Pilih Kode Dinasan dari Database Dinasan ASP" onchange="onSelectAspKode(this.value)">
-                <option value="">-- Pilih kode dari DATABASE_DINASAN_ASP --</option>
-              </select>
-              <button type="button" class="btn btn-sm" id="btnPullAsp" onclick="pullCurrentKodeFromAsp(true)" title="Isi otomatis form dari DATABASE_DINASAN_ASP">Tarik</button>
+
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-success" id="btnSaveAll" onclick="saveAllChangesToSpreadsheet()">
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                  <polyline points="17 21 17 13 7 13 7 21" />
+                  <polyline points="7 3 7 8 15 8" />
+                </svg>
+                <span>Simpan Semua Perubahan</span>
+              </button>
+
+              <button type="button" class="btn btn-outline-navy" id="btnReloadPola" onclick="loadPolaFromApi()">
+                <svg id="iconReloadPola" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                  <path d="M16 16h5v5" />
+                </svg>
+                <span>Muat Ulang</span>
+              </button>
+
+              <a href="./jadwal-dinasan.html" class="btn btn-primary">
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span>Buka Jadwal Dinasan</span>
+              </a>
             </div>
-            <div class="hint-text" id="aspHelperText">Pilih kode di atas atau ketik Kode Dinasan di bawah untuk mengisi jadwal secara otomatis.</div>
-          </div>
+          </header>
 
-          <div class="form-group">
-            <label for="inputKodeDinasan">Kode Dinasan</label>
-            <input
-              type="text"
-              id="inputKodeDinasan"
-              list="aspKodeDatalist"
-              class="form-control mono"
-              placeholder="Contoh: 1A, 7, 18"
-              oninput="onKodeDinasanInput(this.value)"
-            />
-            <datalist id="aspKodeDatalist"></datalist>
-            <div class="hint-text">Format waktu 24 jam (<code>06.15</code>, <code>17.08</code>). Arahkan kursor di celah baris tabel untuk menyisipkan dinasan atau libur.</div>
-          </div>
+          <div class="editor-grid">
+            <!-- PANEL KIRI: FORM TAMBAH / EDIT & REFERENSI DATABASE ASP -->
+            <div class="card">
+              <div class="card-header">
+                <span id="formTitle">Tambah / Edit Kode Dinasan</span>
+                <button type="button" class="btn-header-reset" onclick="resetForm()">Reset</button>
+              </div>
+              <div class="card-body">
+                <div class="insert-banner" id="insertBanner">
+                  <span id="insertBannerText">Mode sisip aktif</span>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="cancelInsertPosition()">Batal</button>
+                </div>
 
-          <div id="tripsContainer"></div>
+                <div class="asp-connect-box">
+                  <div class="asp-connect-top">
+                    <span class="asp-connect-title">Referensi Database Dinasan ASP</span>
+                    <span class="asp-badge" id="aspStatusBadge">Memuat...</span>
+                  </div>
+                  <div class="asp-select-row">
+                    <select id="selectAspKode" aria-label="Pilih Kode Dinasan dari Database Dinasan ASP" placeholder="Memuat daftar database ASP..."></select>
+                    <button type="button" class="btn btn-outline-navy btn-sm" style="height:38px;padding:0 12px;" id="btnPullAsp" onclick="pullCurrentKodeFromAsp(true)" title="Isi otomatis form dari DATABASE_DINASAN_ASP">Tarik</button>
+                  </div>
+                  <div class="hint-text" id="aspHelperText">Pilih atau cari kode ASP di atas untuk menarik detail jadwal perjalanan secara otomatis.</div>
+                </div>
 
-          <div class="form-actions-stack">
-            <button type="button" class="btn" onclick="addTripRow()">+ Tambah Pasangan / Baris KA</button>
-            <button type="button" class="btn btn-primary" onclick="applyFormToDraftList()">Terapkan ke Daftar</button>
+                <div class="form-group">
+                  <label for="inputKodeDinasan">Kode Dinasan</label>
+                  <select id="inputKodeDinasan" placeholder="Memuat kode dinasan..."></select>
+                  <div class="hint-text">Format waktu 24 jam (<code>06.15</code>, <code>17.08</code>). Arahkan kursor di celah baris tabel untuk menyisipkan dinasan atau libur.</div>
+                </div>
+
+                <div id="tripsContainer"></div>
+
+                <div class="form-actions-stack">
+                  <button type="button" class="btn btn-secondary" onclick="addTripRow()">+ Tambah Pasangan / Baris KA</button>
+                  <button type="button" class="btn btn-outline-navy" id="btnTambahO20" onclick="simpanKeDatabaseO20()">Tambah / Update O.20</button>
+                  <button type="button" class="btn btn-primary" onclick="applyFormToDraftList()">Terapkan ke Daftar</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- PANEL KANAN: DAFTAR POLA DINASAN TERSIMPAN -->
+            <div class="card">
+              <div class="card-header">
+                <span>Daftar Pola Dinasan Tersimpan</span>
+                <span id="totalKodeCount" class="mono" style="font-size:11.5px;color:#ff9d5c;">0 kode</span>
+              </div>
+              <div class="card-body">
+                <div class="filter-bar">
+                  <input
+                    type="text"
+                    id="searchKode"
+                    class="form-control"
+                    placeholder="Cari kode dinasan tersimpan, nomor KA, LIBUR, lintas, atau jam..."
+                    oninput="renderMasterTable()"
+                  />
+                  <span class="legend-pair">Bingkai Biru = 1 Pasang &bull; &#8942;&#8942; = Geser</span>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="master-table" id="masterTable">
+                    <thead>
+                      <tr>
+                        <th style="width:40px;" title="Angkat & Letakkan">Geser</th>
+                        <th style="width:68px;">Kode</th>
+                        <th style="width:136px;">Pola Perjalanan</th>
+                        <th>Nomor KA</th>
+                        <th>Lintas</th>
+                        <th style="width:72px;">Mulai</th>
+                        <th style="width:72px;">Habis</th>
+                        <th style="width:142px;">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="masterTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-
-      <div class="card">
-        <div class="card-header">
-          <span>Daftar Pola Dinasan Tersimpan</span>
-          <span id="totalKodeCount" class="mono">0 kode</span>
-        </div>
-        <div class="card-body">
-          <div class="filter-bar">
-            <input
-              type="text"
-              id="searchKode"
-              class="form-control"
-              placeholder="Cari kode dinasan tersimpan, nomor KA, LIBUR, lintas, atau jam..."
-              oninput="renderMasterTable()"
-            />
-            <span class="legend-pair">Bingkai Biru = 1 Pasang &bull; &#8942;&#8942; = Geser</span>
-          </div>
-
-          <div class="table-responsive">
-            <table class="master-table" id="masterTable">
-              <thead>
-                <tr>
-                  <th style="width:40px;" title="Angkat & Letakkan">Geser</th>
-                  <th style="width:68px;">Kode</th>
-                  <th style="width:136px;">Pola Perjalanan</th>
-                  <th>Nomor KA</th>
-                  <th>Lintas</th>
-                  <th style="width:72px;">Mulai</th>
-                  <th style="width:72px;">Habis</th>
-                  <th style="width:142px;">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="masterTableBody">
-                <tr><td colspan="8" class="empty-state">Memuat data...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
+    </main>
   </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
 
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4GQW0v95OHPM5UZ7vL-zT6F6UnZzw3kSTQ7lmYrbDbo7_C3a-JwAMa3qQBHTu0DcV/exec";
@@ -996,14 +1374,55 @@ table.master-table tbody tr.is-drag-source td {
     let aspByKode = new Map();
     let hasUnsavedChanges = false;
     let isSaving = false;
+    let isTableSkeletonLoading = true;
     let pendingInsertAfterIndex = null;
-    let draggedUnitIndex = null;
     let lastAutoFilledKode = "";
 
+    let aspSelectInstance = null;
+    let kodeDinasanSelectInstance = null;
+
+    /* ================= SIDEBAR & SWEETALERT HELPERS ================= */
+    function toggleSidebar() {
+      const sidebar = document.getElementById("app-sidebar");
+      if (sidebar) sidebar.classList.toggle("collapsed");
+    }
+
+    function notifyAlert(title, text, icon = "info") {
+      if (typeof Swal !== "undefined") {
+        return Swal.fire({
+          title,
+          text,
+          icon,
+          confirmButtonColor: "#1C2A5F",
+          confirmButtonText: "Mengerti"
+        });
+      }
+      alert(text || title);
+      return Promise.resolve();
+    }
+
+    async function notifyConfirm(title, text, confirmText = "Ya, Lanjutkan", icon = "warning") {
+      if (typeof Swal !== "undefined") {
+        const res = await Swal.fire({
+          title,
+          text,
+          icon,
+          showCancelButton: true,
+          confirmButtonColor: "#1C2A5F",
+          cancelButtonColor: "#64748b",
+          confirmButtonText: confirmText,
+          cancelButtonText: "Batal"
+        });
+        return Boolean(res.isConfirmed);
+      }
+      return confirm(text || title);
+    }
+
     function setStatus(text, type = "") {
-      const el = document.getElementById("statusBadge");
-      el.textContent = text;
-      el.className = "status-badge" + (type ? " " + type : "");
+      const pill = document.getElementById("statusBadge");
+      const label = document.getElementById("statusBadgeText");
+      if (label) label.textContent = text;
+      if (pill) pill.className = "sync-pill" + (type ? " " + type : "");
     }
 
     function markDirty(msg = "Ada perubahan belum disimpan ke spreadsheet") {
@@ -1069,6 +1488,94 @@ table.master-table tbody tr.is-drag-source td {
              String(item?.kode_dinasan || "").trim().toUpperCase().startsWith("LIBUR");
     }
 
+    /* ================= TOMSELECT INITIALIZATION (ASP & KODE DINASAN) ================= */
+    function attachSelectLoadingDots(el) {
+      if (!el || el.parentNode?.classList.contains("select-loading-wrap")) return;
+      const wrapper = document.createElement("div");
+      wrapper.className = "select-loading-wrap";
+      el.parentNode.insertBefore(wrapper, el);
+      wrapper.appendChild(el);
+      wrapper.insertAdjacentHTML(
+        "beforeend",
+        `<span class="bouncing-dots asp-loader"><span></span><span></span><span></span></span>`
+      );
+    }
+
+    function initPolaTomSelects() {
+      if (typeof TomSelect === "undefined") return;
+
+      const aspEl = document.getElementById("selectAspKode");
+      if (aspEl && !aspSelectInstance) {
+        attachSelectLoadingDots(aspEl);
+        aspSelectInstance = new TomSelect(aspEl, {
+          options: [],
+          maxOptions: 500,
+          create: false,
+          placeholder: "Memuat database ASP...",
+          onChange: function(val) {
+            onSelectAspKode(val);
+          }
+        });
+        aspSelectInstance.disable();
+      }
+
+      const kodeEl = document.getElementById("inputKodeDinasan");
+      if (kodeEl && !kodeDinasanSelectInstance) {
+        attachSelectLoadingDots(kodeEl);
+        kodeDinasanSelectInstance = new TomSelect(kodeEl, {
+          options: [],
+          maxOptions: 500,
+          create: function(input) {
+            const cleanInput = String(input || "").trim().toUpperCase();
+            return cleanInput ? { value: cleanInput, text: cleanInput } : false;
+          },
+          createOnBlur: true,
+          placeholder: "Memuat kode dinasan...",
+          onChange: function(val) {
+            onKodeDinasanInput(val);
+          }
+        });
+        kodeDinasanSelectInstance.disable();
+      }
+    }
+
+    function getKodeDinasanValue() {
+      if (kodeDinasanSelectInstance) {
+        const v = kodeDinasanSelectInstance.getValue();
+        return String(Array.isArray(v) ? v[0] : v || "").trim().toUpperCase();
+      }
+      return String(document.getElementById("inputKodeDinasan")?.value || "").trim().toUpperCase();
+    }
+
+    function setKodeDinasanValue(val, silent = true) {
+      const clean = String(val || "").trim().toUpperCase();
+      if (!kodeDinasanSelectInstance) {
+        const el = document.getElementById("inputKodeDinasan");
+        if (el) el.value = clean;
+        return;
+      }
+      kodeDinasanSelectInstance.clear(true);
+      if (clean) {
+        if (!kodeDinasanSelectInstance.options[clean]) {
+          kodeDinasanSelectInstance.addOption({ value: clean, text: clean });
+        }
+        kodeDinasanSelectInstance.setValue(clean, silent);
+      }
+    }
+
+    function setAspSelectValue(val, silent = true) {
+      const clean = String(val || "").trim().toUpperCase();
+      if (!aspSelectInstance) {
+        const el = document.getElementById("selectAspKode");
+        if (el) el.value = clean;
+        return;
+      }
+      aspSelectInstance.clear(true);
+      if (clean && aspSelectInstance.options[clean]) {
+        aspSelectInstance.setValue(clean, silent);
+      }
+    }
+
     /* ================= DATABASE_DINASAN_ASP INTEGRATION ================= */
     function rebuildAspIndex(rows) {
       aspRows = Array.isArray(rows) ? rows : [];
@@ -1093,60 +1600,179 @@ table.master-table tbody tr.is-drag-source td {
         list.sort((a, b) => a.urutan_leg - b.urutan_leg);
       });
 
-      populateAspControls();
+      populateAspControls(true);
     }
 
-    function populateAspControls() {
+    function populateAspControls(loadedOk = true) {
       const badge = document.getElementById("aspStatusBadge");
-      const selectEl = document.getElementById("selectAspKode");
-      const datalistEl = document.getElementById("aspKodeDatalist");
-      const currentKode = String(document.getElementById("inputKodeDinasan")?.value || "").trim().toUpperCase();
-
+      const currentKode = getKodeDinasanValue();
       const codes = Array.from(aspByKode.keys());
+
       if (badge) {
-        badge.textContent = codes.length > 0 ? `${codes.length} kode ASP` : "0 kode ASP";
+        badge.textContent = loadedOk
+          ? (codes.length > 0 ? `${codes.length} kode ASP` : "0 kode ASP")
+          : "ASP Offline";
       }
 
-      if (selectEl) {
-        const optionsHtml = [
-          `<option value="">-- Pilih kode (${codes.length} tersedia) --</option>`,
-          ...codes.map(kode => {
-            const list = aspByKode.get(kode) || [];
-            const kaRingkas = list.map(item => item.nomor_ka).filter(Boolean).join("/");
-            const lintasRingkas = list[0]?.lintas || "";
-            const detail = [kaRingkas, lintasRingkas].filter(Boolean).join(" • ");
-            const selectedAttr = kode === currentKode ? "selected" : "";
-            return `<option value="${escapeHtml(kode)}" ${selectedAttr}>${escapeHtml(kode)}${detail ? ` (${escapeHtml(detail)})` : ""}</option>`;
-          })
-        ];
-        selectEl.innerHTML = optionsHtml.join("");
+      const aspOptions = codes.map(kode => {
+        const list = aspByKode.get(kode) || [];
+        const kaRingkas = list.map(item => item.nomor_ka).filter(Boolean).join("/");
+        const lintasRingkas = list[0]?.lintas || "";
+        const detail = [kaRingkas, lintasRingkas].filter(Boolean).join(" • ");
+        return {
+          value: kode,
+          text: detail ? `${kode} — ${detail}` : kode
+        };
+      });
+
+      const kodeOptions = codes.map(kode => ({
+        value: kode,
+        text: kode
+      }));
+
+      if (aspSelectInstance) {
+        aspSelectInstance.clear(true);
+        aspSelectInstance.clearOptions();
+        aspSelectInstance.addOptions(aspOptions);
+        aspSelectInstance.settings.placeholder = loadedOk
+          ? `Cari atau Pilih Kode ASP (${codes.length} tersedia)...`
+          : "Database ASP offline...";
+        aspSelectInstance.inputState();
+        aspSelectInstance.enable();
       }
 
-      if (datalistEl) {
-        datalistEl.innerHTML = codes
-          .map(kode => `<option value="${escapeHtml(kode)}"></option>`)
-          .join("");
+      if (kodeDinasanSelectInstance) {
+        kodeDinasanSelectInstance.clear(true);
+        kodeDinasanSelectInstance.clearOptions();
+        kodeDinasanSelectInstance.addOptions(kodeOptions);
+        kodeDinasanSelectInstance.settings.placeholder = loadedOk
+          ? "Cari atau Ketik Kode (1A, 7, 18)..."
+          : "Ketik Kode Dinasan manual...";
+        kodeDinasanSelectInstance.inputState();
+        kodeDinasanSelectInstance.enable();
       }
 
+      document.querySelectorAll(".asp-loader").forEach(el => el.remove());
+
+      if (currentKode) {
+        setKodeDinasanValue(currentKode, true);
+        setAspSelectValue(aspByKode.has(currentKode) ? currentKode : "", true);
+      }
       updateAspHelperState(currentKode);
+    }
+
+    function bacaPayloadFormDinasan_() {
+      const kode_dinasan = getKodeDinasanValue();
+      const boxes = Array.from(document.querySelectorAll("#tripsContainer .trip-box"));
+
+      const legs = boxes.map((box, idx) => ({
+        urutan_leg: idx + 1,
+        nomor_ka: String(box.querySelector(".trip-ka")?.value || "").trim().toUpperCase(),
+        lintas: String(box.querySelector(".trip-lintas")?.value || "").trim().toUpperCase(),
+        mulai_dinas: formatJam24(box.querySelector(".trip-mulai")?.value),
+        habis_dinas: formatJam24(box.querySelector(".trip-habis")?.value)
+      })).filter(l => l.nomor_ka || l.lintas || l.mulai_dinas || l.habis_dinas);
+
+      return { kode_dinasan, legs };
+    }
+
+    async function simpanKeDatabaseO20() {
+      if (isSaving) return;
+
+      const { kode_dinasan, legs } = bacaPayloadFormDinasan_();
+
+      if (!kode_dinasan) {
+        await notifyAlert("Kode Dinasan Kosong", "Kode Dinasan wajib diisi sebelum menyimpan ke Database O.20.", "warning");
+        kodeDinasanSelectInstance?.focus();
+        return;
+      }
+
+      if (legs.length === 0) {
+        await notifyAlert("Baris Perjalanan Kosong", "Isi minimal 1 Bagian Pasangan / Baris KA.", "warning");
+        return;
+      }
+
+      const legTidakLengkap = legs.find(
+        l => !l.nomor_ka || (l.nomor_ka !== "LIBUR" && (!l.lintas || !l.mulai_dinas || !l.habis_dinas))
+      );
+      if (legTidakLengkap) {
+        await notifyAlert(
+          "Data Belum Lengkap",
+          `Lengkapi Nomor KA, Lintas, Mulai Dinas, dan Habis Dinas pada Bagian Pasangan #${legTidakLengkap.urutan_leg}.`,
+          "warning"
+        );
+        return;
+      }
+
+      const isUpdate = aspByKode.has(kode_dinasan);
+      const konfirmasiPesan = isUpdate
+        ? `Update Database O.20 untuk kode "${kode_dinasan}"? Data lama di DATABASE_DINASAN_ASP akan diganti dengan ${legs.length} baris perjalanan terbaru.`
+        : `Tambahkan kode "${kode_dinasan}" (${legs.length} baris perjalanan) ke Database O.20 (DATABASE_DINASAN_ASP)?`;
+
+      const ok = await notifyConfirm(
+        isUpdate ? "Konfirmasi Update O.20" : "Konfirmasi Tambah O.20",
+        konfirmasiPesan,
+        isUpdate ? "Ya, Update O.20" : "Ya, Tambahkan",
+        "question"
+      );
+      if (!ok) return;
+
+      const btn = document.getElementById("btnTambahO20");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = isUpdate ? "Mengupdate O.20..." : "Menyimpan O.20...";
+      }
+      setStatus(isUpdate ? `Mengupdate O.20 (${kode_dinasan})...` : `Menyimpan O.20 (${kode_dinasan})...`, "loading");
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "save_database_dinasan",
+            kode_dinasan,
+            legs
+          })
+        });
+        const json = await res.json();
+        if (json.status !== "ok") {
+          throw new Error(json.message || "Gagal menyimpan ke DATABASE_DINASAN_ASP");
+        }
+
+        await loadAspDatabaseFromApi();
+        setKodeDinasanValue(kode_dinasan, true);
+        updateAspHelperState(kode_dinasan);
+        const msgOk = isUpdate
+          ? `Database O.20 (${kode_dinasan}) berhasil diperbarui`
+          : `Kode ${kode_dinasan} berhasil ditambahkan ke Database O.20`;
+        setStatus(msgOk, "ok");
+        if (typeof Swal !== "undefined") {
+          Swal.fire({ title: "Berhasil", text: msgOk, icon: "success", confirmButtonColor: "#1C2A5F", timer: 1600, showConfirmButton: false });
+        }
+      } catch (err) {
+        setStatus("Gagal simpan O.20: " + err.message, "err");
+        notifyAlert("Gagal Menyimpan O.20", err.message, "error");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Tambah / Update O.20";
+        }
+      }
     }
 
     function updateAspHelperState(kodeRaw) {
       const kode = String(kodeRaw || "").trim().toUpperCase();
       const badge = document.getElementById("aspStatusBadge");
       const helper = document.getElementById("aspHelperText");
-      const selectEl = document.getElementById("selectAspKode");
 
-      if (selectEl && selectEl.value !== kode) {
-        selectEl.value = aspByKode.has(kode) ? kode : "";
-      }
+      setAspSelectValue(aspByKode.has(kode) ? kode : "", true);
 
       if (!badge || !helper) return;
 
       if (!kode) {
         badge.className = "asp-badge";
         badge.textContent = aspByKode.size > 0 ? `${aspByKode.size} kode ASP` : "0 kode ASP";
-        helper.textContent = "Pilih kode di atas atau ketik Kode Dinasan di bawah untuk mengisi jadwal secara otomatis.";
+        helper.textContent = "Pilih atau cari kode ASP di atas untuk menarik detail jadwal perjalanan secara otomatis.";
         return;
       }
 
@@ -1164,7 +1790,7 @@ table.master-table tbody tr.is-drag-source td {
     }
 
     function fillFormWithRows(kode, rows) {
-      document.getElementById("inputKodeDinasan").value = kode;
+      setKodeDinasanValue(kode, true);
       const container = document.getElementById("tripsContainer");
       container.innerHTML = "";
       rows.forEach(r => {
@@ -1189,7 +1815,7 @@ table.master-table tbody tr.is-drag-source td {
       if (matched && matched.length > 0) {
         fillFormWithRows(cleanKode, matched);
       } else {
-        document.getElementById("inputKodeDinasan").value = cleanKode;
+        setKodeDinasanValue(cleanKode, true);
         updateAspHelperState(cleanKode);
       }
     }
@@ -1210,14 +1836,14 @@ table.master-table tbody tr.is-drag-source td {
     }
 
     function pullCurrentKodeFromAsp(showAlertIfMissing = false) {
-      const cleanKode = String(document.getElementById("inputKodeDinasan").value || "").trim().toUpperCase();
+      const cleanKode = getKodeDinasanValue();
       if (!cleanKode) {
-        if (showAlertIfMissing) alert("Pilih atau isi Kode Dinasan terlebih dahulu.");
+        if (showAlertIfMissing) notifyAlert("Pilih Kode", "Pilih atau isi Kode Dinasan terlebih dahulu.", "info");
         return;
       }
       const matched = aspByKode.get(cleanKode);
       if (!matched || matched.length === 0) {
-        if (showAlertIfMissing) alert(`Kode dinasan "${cleanKode}" tidak ditemukan di DATABASE_DINASAN_ASP.`);
+        if (showAlertIfMissing) notifyAlert("Tidak Ditemukan", `Kode dinasan "${cleanKode}" tidak ditemukan di DATABASE_DINASAN_ASP.`, "warning");
         return;
       }
       fillFormWithRows(cleanKode, matched);
@@ -1227,18 +1853,15 @@ table.master-table tbody tr.is-drag-source td {
       const badge = document.getElementById("aspStatusBadge");
       if (badge) badge.textContent = "Memuat ASP...";
       try {
-        const res = await fetch(`${APPS_SCRIPT_URL}?action=get_database_dinasan`);
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=get_database_dinasan&_t=${Date.now()}`);
         const json = await res.json();
         if (json.status === "ok" && Array.isArray(json.data)) {
           rebuildAspIndex(json.data);
         } else {
-          throw new Error(json.message || "Gagal memuat DATABASE_DINASAN_ASP");
+          throw new Error(json.message || "Gagal memuat Database");
         }
       } catch (err) {
-        if (badge) {
-          badge.className = "asp-badge";
-          badge.textContent = "ASP Offline";
-        }
+        populateAspControls(false);
         const helper = document.getElementById("aspHelperText");
         if (helper) {
           helper.textContent = `Gagal memuat ASP (${err.message}). Form tetap bisa diisi manual.`;
@@ -1404,7 +2027,8 @@ table.master-table tbody tr.is-drag-source td {
 
     function resetForm(items = [{}], keepInsertPos = false) {
       lastAutoFilledKode = "";
-      document.getElementById("inputKodeDinasan").value = "";
+      setKodeDinasanValue("", true);
+      setAspSelectValue("", true);
       document.getElementById("formTitle").textContent = "Tambah / Edit Kode Dinasan";
       if (!keepInsertPos) {
         pendingInsertAfterIndex = null;
@@ -1420,7 +2044,8 @@ table.master-table tbody tr.is-drag-source td {
       if (isSaving) return;
       pendingInsertAfterIndex = Math.max(-1, Math.min(Number(afterIdx), draftRows.length - 1));
       lastAutoFilledKode = "";
-      document.getElementById("inputKodeDinasan").value = "";
+      setKodeDinasanValue("", true);
+      setAspSelectValue("", true);
       document.getElementById("formTitle").textContent = "Sisipkan Dinasan Baru";
       updateAspHelperState("");
       const container = document.getElementById("tripsContainer");
@@ -1428,7 +2053,7 @@ table.master-table tbody tr.is-drag-source td {
       addTripRow({});
       syncInsertBanner();
       renderMasterTable();
-      document.getElementById("inputKodeDinasan").focus();
+      kodeDinasanSelectInstance?.focus();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -1443,7 +2068,7 @@ table.master-table tbody tr.is-drag-source td {
       pendingInsertAfterIndex = null;
       syncInsertBanner();
       lastAutoFilledKode = upperKode;
-      document.getElementById("inputKodeDinasan").value = matches[0].kode_dinasan;
+      setKodeDinasanValue(matches[0].kode_dinasan, true);
       document.getElementById("formTitle").textContent = `Edit Pasangan Kode: ${matches[0].kode_dinasan}`;
       updateAspHelperState(upperKode);
       const container = document.getElementById("tripsContainer");
@@ -1453,11 +2078,12 @@ table.master-table tbody tr.is-drag-source td {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function applyFormToDraftList() {
+    async function applyFormToDraftList() {
       if (isSaving) return;
-      const kodeDinasan = String(document.getElementById("inputKodeDinasan").value || "").trim().toUpperCase();
+      const kodeDinasan = getKodeDinasanValue();
       if (!kodeDinasan) {
-        alert("Kode Dinasan wajib diisi.");
+        await notifyAlert("Kode Dinasan Kosong", "Kode Dinasan wajib diisi.", "warning");
+        kodeDinasanSelectInstance?.focus();
         return;
       }
 
@@ -1472,7 +2098,7 @@ table.master-table tbody tr.is-drag-source td {
       })).filter(l => l.nomor_ka || l.lintas || l.mulai_dinas || l.habis_dinas);
 
       if (entries.length === 0) {
-        alert("Isi minimal 1 baris perjalanan KA.");
+        await notifyAlert("Baris Perjalanan Kosong", "Isi minimal 1 baris perjalanan KA.", "warning");
         return;
       }
 
@@ -1516,26 +2142,6 @@ table.master-table tbody tr.is-drag-source td {
       markDirty("Urutan dinasan diubah di daftar (klik Simpan Semua Perubahan)");
     }
 
-    function reorderUnitToSlot(fromUnitIdx, targetUnitSlot) {
-      if (isSaving) return;
-      const units = buildUnitsFromDraftRows();
-      if (fromUnitIdx === null || fromUnitIdx < 0 || fromUnitIdx >= units.length) return;
-      if (targetUnitSlot < 0 || targetUnitSlot > units.length) return;
-      if (targetUnitSlot === fromUnitIdx || targetUnitSlot === fromUnitIdx + 1) return;
-
-      const [movedUnit] = units.splice(fromUnitIdx, 1);
-      const adjustedSlot = targetUnitSlot > fromUnitIdx ? targetUnitSlot - 1 : targetUnitSlot;
-      units.splice(adjustedSlot, 0, movedUnit);
-
-      draftRows = units.flatMap(u => u.rows);
-      pendingInsertAfterIndex = null;
-      syncInsertBanner();
-      renderMasterTable();
-
-      const label = movedUnit.type === "LIBUR" ? "LIBUR" : `Kode ${movedUnit.kode}`;
-      markDirty(`Urutan ${label} dipindahkan (klik Simpan Semua Perubahan)`);
-    }
-
     function insertLiburBetween(afterIdx) {
       if (isSaving) return;
       const liburKode = `LIBUR_${Date.now().toString(36).toUpperCase()}`;
@@ -1554,7 +2160,7 @@ table.master-table tbody tr.is-drag-source td {
       markDirty("LIBUR disisipkan di daftar (klik Simpan Semua Perubahan)");
     }
 
-    function deleteUnit(unitIndex) {
+    async function deleteUnit(unitIndex) {
       if (isSaving) return;
       const units = buildUnitsFromDraftRows();
       const targetUnit = units[unitIndex];
@@ -1570,8 +2176,11 @@ table.master-table tbody tr.is-drag-source td {
       }
 
       if (targetUnit.rows.length > 1) {
-        const ok = confirm(
-          `Kode dinasan "${targetUnit.kode}" terdiri dari ${targetUnit.rows.length} baris (1 pasang). Menghapusnya akan menghapus seluruh pasangan tersebut. Lanjutkan?`
+        const ok = await notifyConfirm(
+          "Hapus Pasangan Dinasan?",
+          `Kode dinasan "${targetUnit.kode}" terdiri dari ${targetUnit.rows.length} baris (1 pasang). Menghapusnya akan menghapus seluruh pasangan tersebut.`,
+          "Ya, Hapus Pasangan",
+          "warning"
         );
         if (!ok) return;
       }
@@ -1585,228 +2194,249 @@ table.master-table tbody tr.is-drag-source td {
       markDirty(`Kode ${targetUnit.kode} dihapus dari daftar (klik Simpan Semua Perubahan)`);
     }
 
+    /* ================= POINTER DRAG & DROP ================= */
     let pointerDragState = null;
 
-function getUnitCenterY_(unitIndex) {
-  const rows = Array.from(document.querySelectorAll(`#masterTableBody tr[data-unit-index="${unitIndex}"]`));
-  if (rows.length === 0) return null;
-  const firstRect = rows[0].getBoundingClientRect();
-  const lastRect = rows[rows.length - 1].getBoundingClientRect();
-  return (firstRect.top + lastRect.bottom) / 2;
-}
-
-function createFloatingGhost_(unit, widthPx) {
-  const ghost = document.createElement("div");
-  ghost.className = "floating-drag-ghost";
-  ghost.style.width = `${Math.min(Math.max(widthPx, 480), window.innerWidth - 32)}px`;
-
-  const summary = unit.type === "LIBUR" ? null : getKodePatternSummary(unit.rows);
-  const bodyHtml = unit.type === "LIBUR"
-    ? `
-      <tr>
-        <td style="text-align:center;width:68px;"><span class="kode-pill mono">LIBUR</span></td>
-        <td colspan="4" style="text-align:center;"><span class="libur-banner">LIBUR</span></td>
-      </tr>
-    `
-    : unit.rows.map((row, idx) => `
-      <tr>
-        ${idx === 0 ? `
-          <td rowspan="${unit.rows.length}" style="text-align:center;width:68px;background:#eef2ff;font-weight:800;">
-            <span class="kode-pill mono">${escapeHtml(unit.kode)}</span>
-          </td>
-          <td rowspan="${unit.rows.length}" style="text-align:center;width:130px;background:#eef2ff;">
-            <span class="trip-pill ${summary.cssClass}">${escapeHtml(summary.label)}</span>
-          </td>
-        ` : ""}
-        <td class="mono" style="text-align:center;font-weight:700;">
-          ${unit.rows.length > 1 ? `<span class="seq-chip">#${idx + 1}</span>` : ""}${escapeHtml(row.nomor_ka)}
-        </td>
-        <td class="mono" style="text-align:center;">${escapeHtml(row.lintas)}</td>
-        <td class="mono" style="text-align:center;white-space:nowrap;">${escapeHtml(formatJam24(row.mulai_dinas))} – ${escapeHtml(formatJam24(row.habis_dinas))}</td>
-      </tr>
-    `).join("");
-
-  ghost.innerHTML = `<table><tbody>${bodyHtml}</tbody></table>`;
-  document.body.appendChild(ghost);
-  return ghost;
-}
-
-function positionGhost_(ghost, clientX, clientY, offsetX, offsetY) {
-  const rect = ghost.getBoundingClientRect();
-  const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
-  const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
-  const left = Math.min(Math.max(8, clientX - offsetX), maxLeft);
-  const top = Math.min(Math.max(8, clientY - offsetY), maxTop);
-  ghost.style.transform = `translate3d(${left}px, ${top}px, 0) scale(1.02) rotate(-0.4deg)`;
-}
-
-function handlePointerDragStart(e, unitIndex) {
-  if (isSaving || e.button !== 0) return;
-  const handleEl = e.currentTarget;
-  if (handleEl.classList.contains("disabled")) return;
-
-  const units = buildUnitsFromDraftRows();
-  const unit = units[unitIndex];
-  if (!unit) return;
-
-  e.preventDefault();
-
-  const tableEl = document.getElementById("masterTable");
-  const tableWidth = tableEl ? tableEl.getBoundingClientRect().width : 680;
-  const unitLabel = unit.type === "LIBUR" ? "LIBUR" : `Kode ${unit.kode}`;
-
-  pointerDragState = {
-    startX: e.clientX,
-    startY: e.clientY,
-    offsetX: 24,
-    offsetY: 20,
-    activeIndex: unitIndex,
-    initialIndex: unitIndex,
-    unitLabel,
-    tableWidth,
-    moved: false,
-    ghost: null
-  };
-
-  window.addEventListener("pointermove", handlePointerDragMove);
-  window.addEventListener("pointerup", handlePointerDragEnd);
-  window.addEventListener("pointercancel", handlePointerDragEnd);
-}
-
-function handlePointerDragMove(e) {
-  if (!pointerDragState) return;
-
-  const dx = e.clientX - pointerDragState.startX;
-  const dy = e.clientY - pointerDragState.startY;
-
-  if (!pointerDragState.moved) {
-    if (Math.hypot(dx, dy) < 5) return;
-    pointerDragState.moved = true;
-
-    const units = buildUnitsFromDraftRows();
-    const currentUnit = units[pointerDragState.activeIndex];
-    if (!currentUnit) return;
-
-    pointerDragState.ghost = createFloatingGhost_(currentUnit, pointerDragState.tableWidth);
-    document.body.style.cursor = "grabbing";
-    document.querySelectorAll(`#masterTableBody tr[data-unit-index="${pointerDragState.activeIndex}"]`).forEach(tr => {
-      tr.classList.add("is-drag-source");
-    });
-  }
-
-  if (pointerDragState.ghost) {
-    positionGhost_(
-      pointerDragState.ghost,
-      e.clientX,
-      e.clientY,
-      pointerDragState.offsetX,
-      pointerDragState.offsetY
-    );
-  }
-
-  const units = buildUnitsFromDraftRows();
-  const currIdx = pointerDragState.activeIndex;
-
-  // Geser ke atas jika kursor melewati tengah unit di atasnya
-  if (currIdx > 0) {
-    const prevCenterY = getUnitCenterY_(currIdx - 1);
-    if (prevCenterY !== null && e.clientY < prevCenterY) {
-      const [movedUnit] = units.splice(currIdx, 1);
-      units.splice(currIdx - 1, 0, movedUnit);
-      draftRows = units.flatMap(u => u.rows);
-      pointerDragState.activeIndex = currIdx - 1;
-      renderMasterTable();
-      document.querySelectorAll(`#masterTableBody tr[data-unit-index="${pointerDragState.activeIndex}"]`).forEach(tr => {
-        tr.classList.add("is-drag-source");
-      });
-      return;
+    function getUnitCenterY_(unitIndex) {
+      const rows = Array.from(document.querySelectorAll(`#masterTableBody tr[data-unit-index="${unitIndex}"]`));
+      if (rows.length === 0) return null;
+      const firstRect = rows[0].getBoundingClientRect();
+      const lastRect = rows[rows.length - 1].getBoundingClientRect();
+      return (firstRect.top + lastRect.bottom) / 2;
     }
-  }
 
-  // Geser ke bawah jika kursor melewati tengah unit di bawahnya
-  if (currIdx < units.length - 1) {
-    const nextCenterY = getUnitCenterY_(currIdx + 1);
-    if (nextCenterY !== null && e.clientY > nextCenterY) {
-      const [movedUnit] = units.splice(currIdx, 1);
-      units.splice(currIdx + 1, 0, movedUnit);
-      draftRows = units.flatMap(u => u.rows);
-      pointerDragState.activeIndex = currIdx + 1;
-      renderMasterTable();
-      document.querySelectorAll(`#masterTableBody tr[data-unit-index="${pointerDragState.activeIndex}"]`).forEach(tr => {
-        tr.classList.add("is-drag-source");
-      });
+    function createFloatingGhost_(unit, widthPx) {
+      const ghost = document.createElement("div");
+      ghost.className = "floating-drag-ghost";
+      ghost.style.width = `${Math.min(Math.max(widthPx, 480), window.innerWidth - 32)}px`;
+
+      const summary = unit.type === "LIBUR" ? null : getKodePatternSummary(unit.rows);
+      const bodyHtml = unit.type === "LIBUR"
+        ? `
+          <tr>
+            <td style="text-align:center;width:68px;"><span class="kode-pill mono">LIBUR</span></td>
+            <td colspan="4" style="text-align:center;"><span class="libur-banner">LIBUR</span></td>
+          </tr>
+        `
+        : unit.rows.map((row, idx) => `
+          <tr>
+            ${idx === 0 ? `
+              <td rowspan="${unit.rows.length}" style="text-align:center;width:68px;background:#eef2ff;font-weight:800;">
+                <span class="kode-pill mono">${escapeHtml(unit.kode)}</span>
+              </td>
+              <td rowspan="${unit.rows.length}" style="text-align:center;width:130px;background:#eef2ff;">
+                <span class="trip-pill ${summary.cssClass}">${escapeHtml(summary.label)}</span>
+              </td>
+            ` : ""}
+            <td class="mono" style="text-align:center;font-weight:700;">
+              ${unit.rows.length > 1 ? `<span class="seq-chip">#${idx + 1}</span>` : ""}${escapeHtml(row.nomor_ka)}
+            </td>
+            <td class="mono" style="text-align:center;">${escapeHtml(row.lintas)}</td>
+            <td class="mono" style="text-align:center;white-space:nowrap;">${escapeHtml(formatJam24(row.mulai_dinas))} – ${escapeHtml(formatJam24(row.habis_dinas))}</td>
+          </tr>
+        `).join("");
+
+      ghost.innerHTML = `<table><tbody>${bodyHtml}</tbody></table>`;
+      document.body.appendChild(ghost);
+      return ghost;
     }
-  }
-}
 
-function handlePointerDragEnd() {
-  window.removeEventListener("pointermove", handlePointerDragMove);
-  window.removeEventListener("pointerup", handlePointerDragEnd);
-  window.removeEventListener("pointercancel", handlePointerDragEnd);
-  document.body.style.cursor = "";
+    function positionGhost_(ghost, clientX, clientY, offsetX, offsetY) {
+      const rect = ghost.getBoundingClientRect();
+      const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+      const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+      const left = Math.min(Math.max(8, clientX - offsetX), maxLeft);
+      const top = Math.min(Math.max(8, clientY - offsetY), maxTop);
+      ghost.style.transform = `translate3d(${left}px, ${top}px, 0) scale(1.02) rotate(-0.4deg)`;
+    }
 
-  if (!pointerDragState) return;
+    function handlePointerDragStart(e, unitIndex) {
+      if (isSaving || e.button !== 0) return;
+      const handleEl = e.currentTarget;
+      if (handleEl.classList.contains("disabled")) return;
 
-  const { moved, initialIndex, activeIndex, unitLabel, ghost } = pointerDragState;
-  if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
-  pointerDragState = null;
+      const units = buildUnitsFromDraftRows();
+      const unit = units[unitIndex];
+      if (!unit) return;
 
-  renderMasterTable();
+      e.preventDefault();
 
-  if (moved && initialIndex !== activeIndex) {
-    pendingInsertAfterIndex = null;
-    syncInsertBanner();
-    markDirty(`Urutan ${unitLabel} dipindahkan (klik Simpan Semua Perubahan)`);
-  }
-}
+      const tableEl = document.getElementById("masterTable");
+      const tableWidth = tableEl ? tableEl.getBoundingClientRect().width : 680;
+      const unitLabel = unit.type === "LIBUR" ? "LIBUR" : `Kode ${unit.kode}`;
 
-function buildBetweenInsertRowHtml(afterIdx, _slotIndex, disabledAttr) {
-  const isSelectedTarget = pendingInsertAfterIndex === afterIdx;
-  return `
-    <tr class="between-row">
-      <td colspan="8">
-        <div class="between-strip ${isSelectedTarget ? "is-target" : ""}">
-          <span class="between-line"></span>
-          <div class="between-actions">
-            <button type="button" class="between-insert-btn" ${disabledAttr} onclick="startInsertBetween(${afterIdx})">
-              + Dinasan
-            </button>
-            <button type="button" class="between-insert-btn libur" ${disabledAttr} onclick="insertLiburBetween(${afterIdx})">
-              + Libur
-            </button>
-          </div>
-          <span class="between-line"></span>
-        </div>
-      </td>
-    </tr>
-  `;
-}
+      pointerDragState = {
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: 24,
+        offsetY: 20,
+        activeIndex: unitIndex,
+        initialIndex: unitIndex,
+        unitLabel,
+        tableWidth,
+        moved: false,
+        ghost: null
+      };
 
-function buildDragHandleHtml(unitIndex, canDrag, labelText) {
-  return `
-    <span
-      class="drag-handle ${canDrag ? "" : "disabled"}"
-      tabindex="${canDrag ? "0" : "-1"}"
-      role="button"
-      aria-label="Angkat dan letakkan ${escapeHtml(labelText)}"
-      title="${canDrag ? "Tahan & seret untuk menggeser" : "Nonaktifkan filter pencarian untuk menggeser"}"
-      ${canDrag ? `onpointerdown="handlePointerDragStart(event, ${unitIndex})"` : ""}
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <circle cx="9" cy="6" r="1.75"></circle>
-        <circle cx="15" cy="6" r="1.75"></circle>
-        <circle cx="9" cy="12" r="1.75"></circle>
-        <circle cx="15" cy="12" r="1.75"></circle>
-        <circle cx="9" cy="18" r="1.75"></circle>
-        <circle cx="15" cy="18" r="1.75"></circle>
-      </svg>
-    </span>
-  `;
-}
- 
+      window.addEventListener("pointermove", handlePointerDragMove);
+      window.addEventListener("pointerup", handlePointerDragEnd);
+      window.addEventListener("pointercancel", handlePointerDragEnd);
+    }
+
+    function handlePointerDragMove(e) {
+      if (!pointerDragState) return;
+
+      const dx = e.clientX - pointerDragState.startX;
+      const dy = e.clientY - pointerDragState.startY;
+
+      if (!pointerDragState.moved) {
+        if (Math.hypot(dx, dy) < 5) return;
+        pointerDragState.moved = true;
+
+        const units = buildUnitsFromDraftRows();
+        const currentUnit = units[pointerDragState.activeIndex];
+        if (!currentUnit) return;
+
+        pointerDragState.ghost = createFloatingGhost_(currentUnit, pointerDragState.tableWidth);
+        document.body.style.cursor = "grabbing";
+        document.querySelectorAll(`#masterTableBody tr[data-unit-index="${pointerDragState.activeIndex}"]`).forEach(tr => {
+          tr.classList.add("is-drag-source");
+        });
+      }
+
+      if (pointerDragState.ghost) {
+        positionGhost_(
+          pointerDragState.ghost,
+          e.clientX,
+          e.clientY,
+          pointerDragState.offsetX,
+          pointerDragState.offsetY
+        );
+      }
+
+      const units = buildUnitsFromDraftRows();
+      const currIdx = pointerDragState.activeIndex;
+
+      if (currIdx > 0) {
+        const prevCenterY = getUnitCenterY_(currIdx - 1);
+        if (prevCenterY !== null && e.clientY < prevCenterY) {
+          const [movedUnit] = units.splice(currIdx, 1);
+          units.splice(currIdx - 1, 0, movedUnit);
+          draftRows = units.flatMap(u => u.rows);
+          pointerDragState.activeIndex = currIdx - 1;
+          renderMasterTable();
+          document.querySelectorAll(`#masterTableBody tr[data-unit-index="${pointerDragState.activeIndex}"]`).forEach(tr => {
+            tr.classList.add("is-drag-source");
+          });
+          return;
+        }
+      }
+
+      if (currIdx < units.length - 1) {
+        const nextCenterY = getUnitCenterY_(currIdx + 1);
+        if (nextCenterY !== null && e.clientY > nextCenterY) {
+          const [movedUnit] = units.splice(currIdx, 1);
+          units.splice(currIdx + 1, 0, movedUnit);
+          draftRows = units.flatMap(u => u.rows);
+          pointerDragState.activeIndex = currIdx + 1;
+          renderMasterTable();
+          document.querySelectorAll(`#masterTableBody tr[data-unit-index="${pointerDragState.activeIndex}"]`).forEach(tr => {
+            tr.classList.add("is-drag-source");
+          });
+        }
+      }
+    }
+
+    function handlePointerDragEnd() {
+      window.removeEventListener("pointermove", handlePointerDragMove);
+      window.removeEventListener("pointerup", handlePointerDragEnd);
+      window.removeEventListener("pointercancel", handlePointerDragEnd);
+      document.body.style.cursor = "";
+
+      if (!pointerDragState) return;
+
+      const { moved, initialIndex, activeIndex, unitLabel, ghost } = pointerDragState;
+      if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+      pointerDragState = null;
+
+      renderMasterTable();
+
+      if (moved && initialIndex !== activeIndex) {
+        pendingInsertAfterIndex = null;
+        syncInsertBanner();
+        markDirty(`Urutan ${unitLabel} dipindahkan (klik Simpan Semua Perubahan)`);
+      }
+    }
+
+    function buildBetweenInsertRowHtml(afterIdx, _slotIndex, disabledAttr) {
+      const isSelectedTarget = pendingInsertAfterIndex === afterIdx;
+      return `
+        <tr class="between-row">
+          <td colspan="8">
+            <div class="between-strip ${isSelectedTarget ? "is-target" : ""}">
+              <span class="between-line"></span>
+              <div class="between-actions">
+                <button type="button" class="between-insert-btn" ${disabledAttr} onclick="startInsertBetween(${afterIdx})">
+                  + Dinasan
+                </button>
+                <button type="button" class="between-insert-btn libur" ${disabledAttr} onclick="insertLiburBetween(${afterIdx})">
+                  + Libur
+                </button>
+              </div>
+              <span class="between-line"></span>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    function buildDragHandleHtml(unitIndex, canDrag, labelText) {
+      return `
+        <span
+          class="drag-handle ${canDrag ? "" : "disabled"}"
+          tabindex="${canDrag ? "0" : "-1"}"
+          role="button"
+          aria-label="Angkat dan letakkan ${escapeHtml(labelText)}"
+          title="${canDrag ? "Tahan & seret untuk menggeser" : "Nonaktifkan filter pencarian untuk menggeser"}"
+          ${canDrag ? `onpointerdown="handlePointerDragStart(event, ${unitIndex})"` : ""}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="9" cy="6" r="1.75"></circle>
+            <circle cx="15" cy="6" r="1.75"></circle>
+            <circle cx="9" cy="12" r="1.75"></circle>
+            <circle cx="15" cy="12" r="1.75"></circle>
+            <circle cx="9" cy="18" r="1.75"></circle>
+            <circle cx="15" cy="18" r="1.75"></circle>
+          </svg>
+        </span>
+      `;
+    }
+
+    function renderSkeletonRows() {
+      return Array.from({ length: 8 }, () => `
+        <tr class="unit-single">
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+        </tr>
+      `).join("");
+    }
+
     function renderMasterTable() {
-      const q = String(document.getElementById("searchKode").value || "").trim().toLowerCase();
       const tbody = document.getElementById("masterTableBody");
+      if (!tbody) return;
+
+      if (isTableSkeletonLoading) {
+        tbody.innerHTML = renderSkeletonRows();
+        return;
+      }
+
+      const q = String(document.getElementById("searchKode").value || "").trim().toLowerCase();
       const units = buildUnitsFromDraftRows();
 
       const filteredUnits = units
@@ -1893,7 +2523,7 @@ function buildDragHandleHtml(unitIndex, canDrag, labelText) {
           const sharedActionHtml = `
             <div class="action-group">
               ${moveButtons}
-              <button type="button" class="btn btn-sm" ${dis} onclick="editKode('${kodeEsc}')">Edit</button>
+              <button type="button" class="btn btn-secondary btn-sm" ${dis} onclick="editKode('${kodeEsc}')">Edit</button>
               <button type="button" class="btn-danger-sm" ${dis} onclick="deleteUnit(${unitIndex})">Hapus</button>
             </div>
           `;
@@ -1944,13 +2574,25 @@ function buildDragHandleHtml(unitIndex, canDrag, labelText) {
     }
 
     async function loadPolaFromApi() {
-      if (hasUnsavedChanges && !confirm("Ada perubahan yang belum disimpan ke spreadsheet. Muat ulang dan abaikan perubahan lokal?")) {
-        return;
+      if (hasUnsavedChanges) {
+        const ok = await notifyConfirm(
+          "Abaikan Perubahan Lokal?",
+          "Ada perubahan yang belum disimpan ke spreadsheet. Muat ulang dan abaikan perubahan lokal?",
+          "Ya, Muat Ulang",
+          "warning"
+        );
+        if (!ok) return;
       }
 
-      setStatus("Memuat MASTER_DINASAN...");
+      const iconReload = document.getElementById("iconReloadPola");
+      if (iconReload) iconReload.classList.add("spin-icon");
+
+      isTableSkeletonLoading = true;
+      renderMasterTable();
+      setStatus("Memuat Dinasan...", "loading");
+
       try {
-        const res = await fetch(`${APPS_SCRIPT_URL}?action=get_master`);
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=get_master&_t=${Date.now()}`);
         const json = await res.json();
         if (json.status === "ok" && Array.isArray(json.data)) {
           draftRows = json.data.map(row => ({
@@ -1960,6 +2602,7 @@ function buildDragHandleHtml(unitIndex, canDrag, labelText) {
           }));
           hasUnsavedChanges = false;
           pendingInsertAfterIndex = null;
+          isTableSkeletonLoading = false;
           syncInsertBanner();
           renderMasterTable();
           setStatus(`Tersimpan ${draftRows.filter(i => !isLiburRecord(i)).length} baris pola`, "ok");
@@ -1967,14 +2610,18 @@ function buildDragHandleHtml(unitIndex, canDrag, labelText) {
           throw new Error(json.message || "Gagal memuat pola");
         }
       } catch (err) {
+        isTableSkeletonLoading = false;
+        renderMasterTable();
         setStatus("Gagal memuat: " + err.message, "err");
+      } finally {
+        if (iconReload) iconReload.classList.remove("spin-icon");
       }
     }
 
     async function saveAllChangesToSpreadsheet() {
       if (isSaving) return;
 
-      const pendingKode = String(document.getElementById("inputKodeDinasan").value || "").trim().toUpperCase();
+      const pendingKode = getKodeDinasanValue();
       if (pendingKode) {
         const boxes = Array.from(document.querySelectorAll("#tripsContainer .trip-box"));
         const pendingEntries = boxes.map((box, idx) => ({
@@ -2008,7 +2655,7 @@ function buildDragHandleHtml(unitIndex, canDrag, labelText) {
       isSaving = true;
       btn.disabled = true;
       renderMasterTable();
-      setStatus("Menyimpan semua perubahan ke MASTER_DINASAN...");
+      setStatus("Menyimpan semua perubahan ke MASTER_DINASAN...", "loading");
 
       try {
         const groups = [];
@@ -2065,8 +2712,12 @@ function buildDragHandleHtml(unitIndex, canDrag, labelText) {
         resetForm();
         await loadPolaFromApi();
         setStatus("Semua perubahan tersimpan ke spreadsheet", "ok");
+        if (typeof Swal !== "undefined") {
+          Swal.fire({ title: "Tersimpan", text: "Semua perubahan pola dinasan berhasil disimpan ke spreadsheet.", icon: "success", confirmButtonColor: "#1C2A5F", timer: 1600, showConfirmButton: false });
+        }
       } catch (err) {
         setStatus("Gagal simpan: " + err.message, "err");
+        notifyAlert("Gagal Menyimpan", err.message, "error");
       } finally {
         isSaving = false;
         btn.disabled = false;
@@ -2074,7 +2725,82 @@ function buildDragHandleHtml(unitIndex, canDrag, labelText) {
       }
     }
 
+    /* ================= AUTENTIKASI & PROFIL TOPBAR ================= */
+    const loggedInNama = localStorage.getItem("loggedInUserNama");
+    const loggedInNipp = localStorage.getItem("loggedInUserNipp");
+    const loggedInJabatan = localStorage.getItem("loggedInUserJabatan");
+
+    function requireNippLogin() {
+      if (!loggedInNama || !loggedInNipp) {
+        if (typeof Swal !== "undefined") {
+          Swal.fire({
+            title: "Akses Ditolak!",
+            text: "Login terlebih dahulu menggunakan NIPP.",
+            icon: "warning",
+            confirmButtonColor: "#1C2A5F",
+            allowOutsideClick: false
+          }).then(() => {
+            window.location.href = "../penyelia-dinas/login.html";
+          });
+        } else {
+          alert("Login terlebih dahulu menggunakan NIPP.");
+          window.location.href = "../penyelia-dinas/login.html";
+        }
+        return false;
+      }
+      return true;
+    }
+
+    function initUserProfileHeader() {
+      const namaEl = document.getElementById("penyeliaNama");
+      const nippEl = document.getElementById("penyeliaNipp");
+      const jabEl = document.getElementById("penyeliaJabatan");
+      const imgEl = document.getElementById("penyeliaFoto");
+
+      if (namaEl) namaEl.textContent = loggedInNama || "--";
+      if (nippEl) nippEl.textContent = "NIPP. " + (loggedInNipp || "--");
+      if (jabEl) jabEl.textContent = loggedInJabatan || "PENYELIA";
+
+      if (imgEl && loggedInNipp) {
+        const cleanNipp = String(loggedInNipp).trim();
+        imgEl.src = `../assets/struktur-organisasi/${cleanNipp}.jpg`;
+        imgEl.onerror = function () {
+          if (this.src.endsWith(".jpg")) {
+            this.src = `../assets/struktur-organisasi/${cleanNipp}.png`;
+          } else {
+            this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(loggedInNama || "User")}&background=1C2A5F&color=fff`;
+          }
+        };
+      }
+    }
+
+    function handleLogout() {
+      if (typeof Swal !== "undefined") {
+        Swal.fire({
+          title: "Konfirmasi Logout",
+          text: "Yakin ingin keluar dari sistem?",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: "#ef4444",
+          cancelButtonColor: "#64748b",
+          confirmButtonText: "Ya, Logout",
+          cancelButtonText: "Batal"
+        }).then((result) => {
+          if (result.isConfirmed) {
+            localStorage.clear();
+            window.location.href = "../penyelia-dinas/login.html";
+          }
+        });
+      } else if (confirm("Yakin ingin keluar dari sistem?")) {
+        localStorage.clear();
+        window.location.href = "../penyelia-dinas/login.html";
+      }
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
+      if (!requireNippLogin()) return;
+      initUserProfileHeader();
+      initPolaTomSelects();
       resetForm();
       loadAspDatabaseFromApi();
       loadPolaFromApi();
