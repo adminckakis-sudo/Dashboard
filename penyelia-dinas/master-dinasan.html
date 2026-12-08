@@ -1,150 +1,727 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Master Template Dinasan & Tarif Premi - UPT Crew KA Kisaran</title>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Template Dinasan &amp; Tarif Premi - UPT Crew KA Kisaran</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://npmcdn.com/flatpickr/dist/l10n/id.js"></script>
   <style>
+    :root {
+      --kai-navy: #1c2a5f;
+      --kai-navy-dark: #121d42;
+      --kai-navy-light: #eef2ff;
+      --kai-orange: #f06400;
+      --kai-orange-dark: #c95100;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border-ui: #cbd5e1;
+      --border-ui-strong: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+      --shadow-md: 0 8px 20px rgba(15, 23, 42, 0.14);
+      --shadow-sheet: 0 12px 28px rgba(15, 23, 42, 0.2);
+      --focus-ring: 0 0 0 3px rgba(240, 100, 0, 0.18);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
     body {
+      margin: 0;
+      padding: 0;
       background-image: linear-gradient(135deg, rgba(18, 29, 66, 0.92) 0%, rgba(28, 42, 95, 0.88) 100%), url('../assets/images/assesment.jpg');
-      background-size: cover; background-position: center; background-attachment: fixed;
-      font-family: 'Montserrat', sans-serif; color: #0f172a; margin: 0;
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+      font-family: 'Montserrat', 'Inter', sans-serif;
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
     }
-    .page-container { max-width: 1450px; margin: 24px auto; padding: 0 16px; }
-    .page-title { font-size: 1.45rem; font-weight: 800; color: #fff; text-align: center; margin-bottom: 16px; }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    .drag-handle:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= TOPBAR PROFIL & LOGOUT ================= */
+    .topbar-profile-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-left: 16px;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .topbar-profile-info {
+      display: flex;
+      flex-direction: column;
+      text-align: right;
+      line-height: 1.25;
+    }
+
+    .topbar-penyelia-nama {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+
+    .topbar-penyelia-meta {
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+    }
+
+    .topbar-penyelia-jabatan {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #ff9d5c;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .topbar-penyelia-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--kai-orange);
+      background-color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .btn-topbar-logout {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fecaca;
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      margin-left: 4px;
+      white-space: nowrap;
+    }
+
+    .btn-topbar-logout:hover {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+
+    .page-container {
+      max-width: 1450px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    .page-header-block {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .page-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0 0 4px;
+      letter-spacing: -0.015em;
+    }
+
+    .page-subtitle {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin: 0;
+    }
+
     .toolbar-card {
-      background: #fff; border-radius: 12px; padding: 16px 20px; margin-bottom: 18px;
-      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+      background: rgba(255, 255, 255, 0.98);
+      border: 1px solid var(--border-ui);
+      border-top: 3px solid var(--kai-navy);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-md);
     }
-    .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .ctrl-input, .ctrl-select {
-      padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: inherit; font-size: 0.84rem;
+
+    .toolbar-left,
+    .toolbar-right {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
     }
+
+    .ctrl-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      display: block;
+      margin-bottom: 4px;
+      color: var(--text-secondary);
+    }
+
+    .ctrl-input,
+    .ctrl-select {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border-ui-strong);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.84rem;
+      color: var(--text-primary);
+      background: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .ctrl-input:hover,
+    .ctrl-select:hover {
+      border-color: var(--kai-navy);
+    }
+
+    .ctrl-input:focus,
+    .ctrl-select:focus {
+      outline: none;
+      border-color: var(--kai-orange);
+      box-shadow: var(--focus-ring);
+    }
+
     .btn {
-      border: none; padding: 9px 15px; border-radius: 8px; font-weight: 700; font-size: 0.82rem;
-      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: inherit;
+      height: 38px;
+      border: none;
+      padding: 0 15px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      text-decoration: none;
+      transition: all 0.15s ease;
+      white-space: nowrap;
     }
-    .btn-primary { background: #1C2A5F; color: #fff; }
-    .btn-primary:hover { background: #121d42; }
-    .btn-orange { background: #F06400; color: #fff; }
-    .btn-orange:hover { background: #d95800; }
-    .btn-green { background: #059669; color: #fff; }
-    .btn-green:hover { background: #047857; }
-    .btn-outline { background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; }
-    .btn-sm { padding: 5px 9px; font-size: 0.75rem; border-radius: 6px; }
-    .btn-danger { background: #fee2e2; color: #b91c1c; }
-    .btn-danger:hover { background: #fecaca; }
 
-    .table-card { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 12px 28px rgba(0,0,0,0.2); overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th { background: #1C2A5F; color: #fff; padding: 10px 8px; text-align: center; font-size: 0.75rem; text-transform: uppercase; }
-    td { border-bottom: 1px solid #e2e8f0; padding: 9px 8px; text-align: center; vertical-align: middle; }
-    tr:hover td { background: #f8fafc; }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
-    .badge-awal { background: #dbeafe; color: #1e40af; }
-    .badge-akhir { background: #fef3c7; color: #92400e; }
-    .badge-ganda { background: #f3e8ff; color: #6b21a8; margin-left: 4px; }
-    .money { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+    .btn-primary {
+      background: var(--kai-navy);
+      color: #ffffff;
+    }
 
-    /* Modal */
+    .btn-primary:hover:not(:disabled) {
+      background: var(--kai-navy-dark);
+    }
+
+    .btn-orange {
+      background: var(--kai-orange);
+      color: #ffffff;
+    }
+
+    .btn-orange:hover:not(:disabled) {
+      background: var(--kai-orange-dark);
+    }
+
+    .btn-green {
+      background: #059669;
+      color: #ffffff;
+    }
+
+    .btn-green:hover:not(:disabled) {
+      background: #047857;
+    }
+
+    .btn-outline {
+      background: #f8fafc;
+      color: var(--text-secondary);
+      border: 1px solid var(--border-ui);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: #f1f5f9;
+      border-color: var(--border-ui-strong);
+      color: var(--kai-navy);
+    }
+
+    .btn-sm {
+      height: 30px;
+      padding: 0 9px;
+      font-size: 0.75rem;
+      border-radius: 5px;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #fecaca;
+      border-color: #dc2626;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* ================= SKELETON LOADING EFFECT ================= */
+    @keyframes skeletonShimmer {
+      0% { background-position: -240px 0; }
+      100% { background-position: 240px 0; }
+    }
+
+    .skeleton-bar {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 480px 100%;
+      animation: skeletonShimmer 1.35s infinite linear;
+      border-radius: 5px;
+      height: 22px;
+      width: 100%;
+    }
+
+    .table-card {
+      background: rgba(255, 255, 255, 0.98);
+      border: 1px solid var(--border-ui);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-sheet);
+      overflow-x: auto;
+    }
+
+    table.master-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    table.master-table th {
+      background: var(--kai-navy);
+      color: #ffffff;
+      border-bottom: 2px solid var(--kai-orange);
+      padding: 10px 8px;
+      text-align: center;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    table.master-table td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 9px 8px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    table.master-table tbody tr:hover td {
+      background: var(--surface-subtle);
+    }
+
+    /* ================= DRAG HANDLE & DRAG STATES ================= */
+    .drag-handle {
+      width: 28px;
+      height: 30px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #475569;
+      border-radius: 5px;
+      cursor: grab;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    .drag-handle:hover:not(.disabled) {
+      background: var(--kai-navy-light);
+      border-color: #93c5fd;
+      color: var(--kai-navy);
+    }
+
+    .drag-handle:active:not(.disabled) {
+      cursor: grabbing;
+    }
+
+    .drag-handle.disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    table.master-table tbody tr.is-drag-source td {
+      opacity: 0.28;
+      background: #eef2ff !important;
+    }
+
+    .floating-drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 9999;
+      pointer-events: none;
+      background: #ffffff;
+      border: 2px solid var(--kai-navy);
+      border-radius: var(--radius-md);
+      box-shadow: 0 18px 36px -8px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(28, 42, 95, 0.12);
+      transform: translate3d(0, 0, 0) scale(1.02) rotate(-0.4deg);
+      overflow: hidden;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .floating-drag-ghost table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .floating-drag-ghost td {
+      padding: 8px;
+      border-right: 1px solid #cbd5e1;
+      background: #f8fbff;
+      vertical-align: middle;
+      text-align: center;
+    }
+
+    .floating-drag-ghost td:last-child {
+      border-right: none;
+    }
+
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    .badge-awal {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .badge-akhir {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .badge-ganda {
+      background: #f3e8ff;
+      color: #6b21a8;
+      margin-left: 4px;
+    }
+
+    .money {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      text-align: right !important;
+    }
+
+    /* ================= MODAL ================= */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none;
-      align-items: center; justify-content: center; z-index: 999; padding: 16px;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
     }
-    .modal-backdrop.open { display: flex; }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
     .modal-box {
-      background: #fff; border-radius: 14px; max-width: 760px; width: 100%; max-height: 90vh;
-      overflow-y: auto; padding: 22px 24px; box-shadow: 0 20px 45px rgba(0,0,0,0.3);
+      background: #ffffff;
+      border: 1px solid var(--border-ui);
+      border-radius: 14px;
+      max-width: 760px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
     }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px; }
-    .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .form-group { display: flex; flex-direction: column; gap: 5px; }
-    .form-group label { font-size: 0.76rem; font-weight: 700; color: #334155; }
-    .leg-card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; background: #f8fafc; margin-top: 12px; }
-    .leg-title { font-size: 0.8rem; font-weight: 800; color: #1C2A5F; margin-bottom: 10px; display: flex; justify-content: space-between; }
-    @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .leg-card {
+      border: 1px solid var(--border-ui);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      background: var(--surface-subtle);
+      margin-top: 12px;
+    }
+
+    .leg-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--kai-navy);
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    @media (max-width: 768px) {
+      .topbar-profile-container { padding-left: 8px; gap: 8px; }
+      .topbar-penyelia-avatar { width: 34px; height: 34px; }
+      .form-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <div class="page-container">
-    <h1 class="page-title">Pengaturan Master Template Dinasan & Tarif Premi</h1>
-
-    <div class="toolbar-card">
-      <div class="toolbar-left">
-        <a href="./edit-premi.html" class="btn btn-outline">&larr; Kembali ke Edit Premi</a>
-        <div>
-          <label style="font-size:0.75rem; font-weight:700; display:block; color:#475569;">Versi Tanggal Aktif:</label>
-          <select id="selectVersion" class="ctrl-select" onchange="renderMasterTable()"></select>
-        </div>
-        <div>
-          <label style="font-size:0.75rem; font-weight:700; display:block; color:#475569;">Cari Kode / No KA / Relasi:</label>
-          <input type="text" id="searchInput" class="ctrl-input" placeholder="Ketik misal: 24 A, U56, KIS-MDN..." oninput="renderMasterTable()">
-        </div>
+  <header class="top-header" role="banner">
+    <div class="top-header-inner" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+      <div class="header-left-group" style="display: flex; align-items: center; gap: 14px;">
+        <button type="button" onclick="toggleSidebar()" aria-label="Buka atau tutup sidebar" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+        <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
       </div>
 
-      <div class="toolbar-right">
-        <button type="button" class="btn btn-green" onclick="openDuplicateModal()">Salin ke Tanggal Aktif Baru</button>
-        <button type="button" class="btn btn-orange" onclick="openEditorModal()">+ Tambah Dinasan</button>
+      <div class="topbar-right" style="display: flex; align-items: center; gap: 12px;">
+        <div class="topbar-profile-container">
+          <div class="topbar-profile-info">
+            <span id="penyeliaNama" class="topbar-penyelia-nama">--</span>
+            <span id="penyeliaNipp" class="topbar-penyelia-meta">NIPP. --</span>
+            <span id="penyeliaJabatan" class="topbar-penyelia-jabatan">--</span>
+          </div>
+          <img id="penyeliaFoto" src="https://ui-avatars.com/api/?name=User&background=1C2A5F&color=fff" alt="Foto Profil" class="topbar-penyelia-avatar" />
+          <button type="button" class="btn-topbar-logout" onclick="handleLogout()">Keluar</button>
+        </div>
       </div>
     </div>
+  </header>
 
-    <div class="table-card">
-      <table>
-        <thead>
-          <tr>
-            <th style="width:7%;">Urutan</th>
-            <th style="width:11%;">Kode Dinasan</th>
-            <th style="width:10%;">Sumber Laporan Dinas</th>
-            <th style="width:15%;">No KA (Mas / Asmas)</th>
-            <th style="width:14%;">Relasi</th>
-            <th style="width:13%;">Premi Masinis</th>
-            <th style="width:13%;">Premi Asmas</th>
-            <th style="width:17%;">Aksi</th>
-          </tr>
-        </thead>
-        <tbody id="masterTableBody">
-          <tr><td colspan="8" style="padding:24px; color:#64748b;">Memuat data master template...</td></tr>
-        </tbody>
-      </table>
-    </div>
+  <div class="app-layout-wrapper">
+    <aside class="app-sidebar collapsed no-print" id="app-sidebar" aria-label="Sidebar Navigasi">
+      <div>
+        <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange, #F06400); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
+
+        <nav style="display: flex; flex-direction: column; gap: 12px;">
+          <a href="../index.html" class="sidebar-item" title="Homepage">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            <span class="sidebar-text">Homepage</span>
+          </a>
+
+          <a href="../penjadwalan/jadwal-dinasan.html" class="sidebar-item" title="Jadwal Dinasan">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span class="sidebar-text">Jadwal Dinasan</span>
+          </a>
+
+          <a href="../penjadwalan/pola-dinasan.html" class="sidebar-item" title="Pola Dinasan">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            <span class="sidebar-text">Pola Dinasan</span>
+          </a>
+
+          <a href="./assesment.html" class="sidebar-item" title="Laporan Dinas">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1" fill="#1C2A5F" stroke="#1C2A5F"></rect>
+              <path d="M9 14l2 2 4-4" stroke="#F06400" stroke-width="2.5"></path>
+            </svg>
+            <span class="sidebar-text">Laporan Dinas</span>
+          </a>
+
+          <a href="./cetak.html" class="sidebar-item" title="Cetak Laporan Dinas">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span class="sidebar-text">Cetak Laporan Dinas</span>
+          </a>
+
+          <a href="./edit-premi.html" class="sidebar-item active" title="Report G43A">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+              <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+              <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
+            </svg>
+            <span class="sidebar-text">Report G43A</span>
+          </a>
+
+          <a href="./premi.html" class="sidebar-item" title="Cetak Report G43A">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span class="sidebar-text">Cetak Report G43A</span>
+          </a>
+
+          <a href="./pantauan.html" class="sidebar-item" title="Papan Pantauan">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            <span class="sidebar-text">Papan Pantauan</span>
+          </a>
+
+          <a href="./rekap-pegawai.html" class="sidebar-item" title="Rekapitulasi Pegawai">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+              <path d="M13 13h4"></path>
+              <path d="M13 17h4"></path>
+            </svg>
+            <span class="sidebar-text">Rekapitulasi Pegawai</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="app-main-content">
+      <div class="page-container">
+        <div class="page-header-block">
+          <h1 class="page-title">Pengaturan Master Template Dinasan &amp; Tarif Premi</h1>
+        </div>
+
+        <div class="toolbar-card">
+          <div class="toolbar-left">
+            <div>
+              <label for="selectVersion" class="ctrl-label">Versi Tanggal Aktif</label>
+              <select id="selectVersion" class="ctrl-select" onchange="renderMasterTable()"></select>
+            </div>
+            <div>
+              <label for="searchInput" class="ctrl-label">Cari Kode / No KA / Relasi</label>
+              <input type="text" id="searchInput" class="ctrl-input" placeholder="Ketik misal: 24 A, U56, KIS-MDN..." oninput="renderMasterTable()" />
+            </div>
+          </div>
+
+          <div class="toolbar-right">
+            <button type="button" class="btn btn-green" onclick="openDuplicateModal()">Salin ke Tanggal Aktif Baru</button>
+            <button type="button" class="btn btn-orange" onclick="openEditorModal()">+ Tambah Dinasan</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <table class="master-table" id="masterTable">
+            <thead>
+              <tr>
+                <th style="width:52px;" title="Angkat &amp; Letakkan">Geser</th>
+                <th style="width:12%;">Kode Dinasan</th>
+                <th style="width:10%;">Sumber Laporan Dinas</th>
+                <th style="width:15%;">No KA (Mas / Asmas)</th>
+                <th style="width:14%;">Relasi</th>
+                <th style="width:13%;">Premi Masinis</th>
+                <th style="width:13%;">Premi Asmas</th>
+                <th style="width:15%;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="masterTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
   </div>
 
   <!-- MODAL TAMBAH / EDIT DINASAN -->
-  <div class="modal-backdrop" id="editorModal">
+  <div class="modal-backdrop" id="editorModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-box">
       <div class="modal-header">
-        <h3 id="modalTitle" style="margin:0; font-size:1.05rem; font-weight:800; color:#f7f7f7;">Tambah Master Dinasan</h3>
+        <h3 id="modalTitle" style="margin:0; font-size:1.05rem; font-weight:800; color:#1C2A5F;">Tambah Master Dinasan</h3>
         <button type="button" class="btn btn-outline btn-sm" onclick="closeEditorModal()">Tutup</button>
       </div>
 
-      <input type="hidden" id="editRowIndices">
-      <input type="hidden" id="editUrutan">
+      <input type="hidden" id="editRowIndices" />
+      <input type="hidden" id="editUrutan" />
 
       <div class="form-grid">
         <div class="form-group">
-          <label>Kode Dinasan  *</label>
-          <input type="text" id="inpNoDinasan" class="ctrl-input" placeholder="Contoh: 24 A, 5, LD">
+          <label for="inpNoDinasan">Kode Dinasan *</label>
+          <input type="text" id="inpNoDinasan" class="ctrl-input" placeholder="Contoh: 24 A, 5, LD" />
         </div>
         <div class="form-group">
-          <label>Sumber Laporan Dinas  *</label>
+          <label for="inpLaporanDinas">Sumber Laporan Dinas *</label>
           <select id="inpLaporanDinas" class="ctrl-select">
             <option value="AWAL">AWAL (Form Awal Dinas)</option>
             <option value="AKHIR">AKHIR (Form Akhir Dinas)</option>
           </select>
         </div>
         <div class="form-group">
-          <label>Tanggal Aktif Berlaku </label>
-          <input type="text" id="inpTanggalAktif" class="ctrl-input" placeholder="Kosongkan jika versi default">
+          <label for="inpTanggalAktif">Tanggal Aktif Berlaku</label>
+          <input type="text" id="inpTanggalAktif" class="ctrl-input" placeholder="Kosongkan jika versi default" />
         </div>
         <div class="form-group">
-          <label>Tipe Perjalanan</label>
+          <label for="inpTipeLeg">Tipe Perjalanan</label>
           <select id="inpTipeLeg" class="ctrl-select" onchange="toggleSecondLeg()">
             <option value="1">1 Single Trip</option>
             <option value="2">2 Perjalanan PP</option>
@@ -157,28 +734,28 @@
         <div class="leg-title"><span>PERJALANAN 1 (UTAMA / BERANGKAT)</span></div>
         <div class="form-grid">
           <div class="form-group">
-            <label>No KA Masinis  *</label>
-            <input type="text" id="leg1KaMas" class="ctrl-input" placeholder="Contoh: U56" oninput="syncAsmasAuto(1)">
+            <label for="leg1KaMas">No KA Masinis *</label>
+            <input type="text" id="leg1KaMas" class="ctrl-input mono" placeholder="Contoh: U56" oninput="syncAsmasAuto(1)" />
           </div>
           <div class="form-group">
-            <label>Relasi Masinis  *</label>
-            <input type="text" id="leg1RelMas" class="ctrl-input" placeholder="Contoh: KIS-RAP" oninput="syncAsmasAuto(1)">
+            <label for="leg1RelMas">Relasi Masinis *</label>
+            <input type="text" id="leg1RelMas" class="ctrl-input mono" placeholder="Contoh: KIS-RAP" oninput="syncAsmasAuto(1)" />
           </div>
           <div class="form-group">
-            <label> Premi Masinis Rp  *</label>
-            <input type="number" id="leg1RateMas" class="ctrl-input" placeholder="Contoh: 99200">
+            <label for="leg1RateMas">Premi Masinis Rp *</label>
+            <input type="number" id="leg1RateMas" class="ctrl-input mono" placeholder="Contoh: 99200" />
           </div>
           <div class="form-group">
-            <label> Premi Asmas Rp  *</label>
-            <input type="number" id="leg1RateAsmas" class="ctrl-input" placeholder="Contoh: 85300">
+            <label for="leg1RateAsmas">Premi Asmas Rp *</label>
+            <input type="number" id="leg1RateAsmas" class="ctrl-input mono" placeholder="Contoh: 85300" />
           </div>
           <div class="form-group">
-            <label>No KA Asmas (Otomatis sama dengan Masinis)</label>
-            <input type="text" id="leg1KaAsmas" class="ctrl-input">
+            <label for="leg1KaAsmas">No KA Asmas (Otomatis sama dengan Masinis)</label>
+            <input type="text" id="leg1KaAsmas" class="ctrl-input mono" />
           </div>
           <div class="form-group">
-            <label>Relasi Asmas (Otomatis sama dengan Masinis)</label>
-            <input type="text" id="leg1RelAsmas" class="ctrl-input">
+            <label for="leg1RelAsmas">Relasi Asmas (Otomatis sama dengan Masinis)</label>
+            <input type="text" id="leg1RelAsmas" class="ctrl-input mono" />
           </div>
         </div>
       </div>
@@ -188,28 +765,28 @@
         <div class="leg-title"><span>PERJALANAN 2 (LANJUTAN / KEMBALI)</span></div>
         <div class="form-grid">
           <div class="form-group">
-            <label>No KA Masinis 2 *</label>
-            <input type="text" id="leg2KaMas" class="ctrl-input" placeholder="Contoh: U57F" oninput="syncAsmasAuto(2)">
+            <label for="leg2KaMas">No KA Masinis 2 *</label>
+            <input type="text" id="leg2KaMas" class="ctrl-input mono" placeholder="Contoh: U57F" oninput="syncAsmasAuto(2)" />
           </div>
           <div class="form-group">
-            <label>Relasi Masinis 2 *</label>
-            <input type="text" id="leg2RelMas" class="ctrl-input" placeholder="Contoh: RAP-KIS" oninput="syncAsmasAuto(2)">
+            <label for="leg2RelMas">Relasi Masinis 2 *</label>
+            <input type="text" id="leg2RelMas" class="ctrl-input mono" placeholder="Contoh: RAP-KIS" oninput="syncAsmasAuto(2)" />
           </div>
           <div class="form-group">
-            <label>Premi Masinis 2 Rp *</label>
-            <input type="number" id="leg2RateMas" class="ctrl-input" placeholder="Contoh: 193400">
+            <label for="leg2RateMas">Premi Masinis 2 Rp *</label>
+            <input type="number" id="leg2RateMas" class="ctrl-input mono" placeholder="Contoh: 193400" />
           </div>
           <div class="form-group">
-            <label>Premi Asmas 2 Rp *</label>
-            <input type="number" id="leg2RateAsmas" class="ctrl-input" placeholder="Contoh: 173500">
+            <label for="leg2RateAsmas">Premi Asmas 2 Rp *</label>
+            <input type="number" id="leg2RateAsmas" class="ctrl-input mono" placeholder="Contoh: 173500" />
           </div>
           <div class="form-group">
-            <label>No KA Asmas 2</label>
-            <input type="text" id="leg2KaAsmas" class="ctrl-input">
+            <label for="leg2KaAsmas">No KA Asmas 2</label>
+            <input type="text" id="leg2KaAsmas" class="ctrl-input mono" />
           </div>
           <div class="form-group">
-            <label>Relasi Asmas 2</label>
-            <input type="text" id="leg2RelAsmas" class="ctrl-input">
+            <label for="leg2RelAsmas">Relasi Asmas 2</label>
+            <input type="text" id="leg2RelAsmas" class="ctrl-input mono" />
           </div>
         </div>
       </div>
@@ -225,7 +802,23 @@
     const API_URL = "https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec";
     let RAW_ROWS = [];
     let GROUPED_ITEMS = [];
+    let isReordering = false;
+    let pointerDragState = null;
     let fpAktif;
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById("app-sidebar");
+      if (sidebar) sidebar.classList.toggle("collapsed");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function formatRp(n) {
       return "Rp " + (Number(n) || 0).toLocaleString("id-ID");
@@ -238,9 +831,26 @@
       return `Berlaku mulai ${parseInt(d,10)} ${bln[parseInt(m,10)-1]} ${y}`;
     }
 
+    function renderTableSkeleton() {
+      const tbody = document.getElementById("masterTableBody");
+      if (!tbody) return;
+      tbody.innerHTML = Array.from({ length: 7 }, () => `
+        <tr>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
+        </tr>
+      `).join("");
+    }
+
     async function loadMasterRaw() {
       const tbody = document.getElementById("masterTableBody");
-      tbody.innerHTML = `<tr><td colspan="8" style="padding:24px; color:#64748b;">Memuat data master...</td></tr>`;
+      renderTableSkeleton();
       try {
         const res = await fetch(`${API_URL}?action=getMasterTemplateRaw`);
         const json = await res.json();
@@ -259,39 +869,55 @@
         if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
           sel.value = prevVal;
         } else if (sel.options.length > 0) {
-          sel.selectedIndex = sel.options.length - 1; // Pilih versi terbaru otomatis
+          sel.selectedIndex = sel.options.length - 1;
         }
         renderMasterTable();
       } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="8" style="padding:24px; color:#ef4444;">Gagal memuat: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="padding:24px; color:#b91c1c; font-weight:600;">Gagal memuat: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
     function groupRowsByDinasan(rows) {
-      const groups = [];
-      const map = {};
-      rows.sort((a, b) => a.urutan - b.urutan).forEach(r => {
-        const key = r.no_dinasan.toUpperCase() === "LD" ? `LD_${r.no_ka_mas}_${r.urutan_data.replace(/[ab]/gi,'')}` : r.no_dinasan;
-        if (!map[key]) {
-          map[key] = {
-            key,
-            no_dinasan: r.no_dinasan,
-            laporan_dinas: r.laporan_dinas,
-            tanggal_aktif: r.tanggal_aktif,
-            urutan: r.urutan,
-            legs: []
-          };
-          groups.push(map[key]);
-        }
-        map[key].legs.push(r);
-      });
-      return groups;
+      return [...rows]
+        .sort((a, b) => (Number(a.urutan) || 0) - (Number(b.urutan) || 0))
+        .map((r, idx) => ({
+          key: `row_${r.rowIndex ?? idx}`,
+          no_dinasan: r.no_dinasan,
+          laporan_dinas: r.laporan_dinas,
+          tanggal_aktif: r.tanggal_aktif,
+          urutan: r.urutan,
+          legs: [r]
+        }));
+    }
+
+    function buildDragHandleHtml(itemIdx, canDrag, labelText) {
+      return `
+        <span
+          class="drag-handle ${canDrag ? "" : "disabled"}"
+          tabindex="${canDrag ? "0" : "-1"}"
+          role="button"
+          aria-label="Angkat dan letakkan ${escapeHtml(labelText)}"
+          title="${canDrag ? "Tahan & seret untuk menggeser urutan" : "Kosongkan pencarian untuk menggeser urutan"}"
+          ${canDrag ? `onpointerdown="handlePointerDragStart(event, ${itemIdx})"` : ""}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="9" cy="6" r="1.75"></circle>
+            <circle cx="15" cy="6" r="1.75"></circle>
+            <circle cx="9" cy="12" r="1.75"></circle>
+            <circle cx="15" cy="12" r="1.75"></circle>
+            <circle cx="9" cy="18" r="1.75"></circle>
+            <circle cx="15" cy="18" r="1.75"></circle>
+          </svg>
+        </span>
+      `;
     }
 
     function renderMasterTable() {
       const ver = document.getElementById("selectVersion").value || "DEFAULT";
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const canDrag = !isReordering && !q;
       const filtered = RAW_ROWS.filter(r => (r.tanggal_aktif || "DEFAULT") === ver);
+
       GROUPED_ITEMS = groupRowsByDinasan(filtered).filter(g => {
         if (!q) return true;
         const text = [g.no_dinasan, ...g.legs.map(l => `${l.no_ka_mas} ${l.no_ka_asmas} ${l.relasi_mas}`)].join(" ").toLowerCase();
@@ -300,26 +926,25 @@
 
       const tbody = document.getElementById("masterTableBody");
       if (GROUPED_ITEMS.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="padding:24px; color:#64748b;">Tidak ada template pada versi ini.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="padding:24px; color:#475569;">Tidak ada template pada versi ini.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = GROUPED_ITEMS.map((g, idx) => {
         const isDouble = g.legs.length > 1;
-        const kaHtml = g.legs.map(l => l.no_ka_mas === l.no_ka_asmas ? `<b>${l.no_ka_mas}</b>` : `<b>${l.no_ka_mas}</b> / ${l.no_ka_asmas}`).join("<br>");
-        const relHtml = g.legs.map(l => l.relasi_mas).join("<br>");
+        const kaHtml = g.legs.map(l => l.no_ka_mas === l.no_ka_asmas ? `<b class="mono">${escapeHtml(l.no_ka_mas)}</b>` : `<b class="mono">${escapeHtml(l.no_ka_mas)}</b> / <span class="mono">${escapeHtml(l.no_ka_asmas)}</span>`).join("<br>");
+        const relHtml = g.legs.map(l => `<span class="mono">${escapeHtml(l.relasi_mas)}</span>`).join("<br>");
         const rateMasHtml = g.legs.map(l => formatRp(l.rate_mas)).join("<br>");
         const rateAsmasHtml = g.legs.map(l => formatRp(l.rate_asmas)).join("<br>");
         const badgeStage = g.laporan_dinas === "AKHIR" ? `<span class="badge badge-akhir">AKHIR</span>` : `<span class="badge badge-awal">AWAL</span>`;
 
         return `
-          <tr>
-            <td>
-              <button class="btn btn-outline btn-sm" onclick="moveOrder(${idx}, -1)" ${idx === 0 ? "disabled" : ""}>▲</button>
-              <button class="btn btn-outline btn-sm" onclick="moveOrder(${idx}, 1)" ${idx === GROUPED_ITEMS.length - 1 ? "disabled" : ""}>▼</button>
+          <tr data-item-index="${idx}">
+            <td style="text-align:center;">
+              ${buildDragHandleHtml(idx, canDrag, `Dinasan ${g.no_dinasan}`)}
             </td>
-            <td style="font-weight:800; color:#1C2A5F;">
-              ${g.no_dinasan} ${isDouble ? '<span class="badge badge-ganda">PP</span>' : ''}
+            <td class="mono" style="font-weight:800; color:#1C2A5F;">
+              ${escapeHtml(g.no_dinasan)} ${isDouble ? '<span class="badge badge-ganda">PP</span>' : ''}
             </td>
             <td>${badgeStage}</td>
             <td>${kaHtml}</td>
@@ -327,12 +952,186 @@
             <td class="money">${rateMasHtml}</td>
             <td class="money">${rateAsmasHtml}</td>
             <td>
-              <button class="btn btn-primary btn-sm" onclick="openEditorModal(${idx})">Edit</button>
-              <button class="btn btn-danger btn-sm" onclick="deleteMasterItem(${idx})">Hapus</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="openEditorModal(${idx})">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteMasterItem(${idx})">Hapus</button>
             </td>
           </tr>
         `;
       }).join("");
+    }
+
+    /* ================= POINTER DRAG & DROP ================= */
+    function getRowCenterY_(itemIndex) {
+      const tr = document.querySelector(`#masterTableBody tr[data-item-index="${itemIndex}"]`);
+      if (!tr) return null;
+      const rect = tr.getBoundingClientRect();
+      return (rect.top + rect.bottom) / 2;
+    }
+
+    function createFloatingGhost_(item, widthPx) {
+      const ghost = document.createElement("div");
+      ghost.className = "floating-drag-ghost";
+      ghost.style.width = `${Math.min(Math.max(widthPx, 520), window.innerWidth - 32)}px`;
+
+      const kaText = item.legs.map(l => l.no_ka_mas).join(" / ");
+      const relText = item.legs.map(l => l.relasi_mas).join(" / ");
+      const masText = item.legs.map(l => formatRp(l.rate_mas)).join(" / ");
+      const asmasText = item.legs.map(l => formatRp(l.rate_asmas)).join(" / ");
+
+      ghost.innerHTML = `
+        <table>
+          <tbody>
+            <tr>
+              <td class="mono" style="font-weight:800; color:#1C2A5F; width:14%;">${escapeHtml(item.no_dinasan)}</td>
+              <td style="width:12%;">${escapeHtml(item.laporan_dinas || "AWAL")}</td>
+              <td class="mono" style="font-weight:700; width:20%;">${escapeHtml(kaText)}</td>
+              <td class="mono" style="width:18%;">${escapeHtml(relText)}</td>
+              <td class="mono" style="font-weight:700; width:18%;">${escapeHtml(masText)}</td>
+              <td class="mono" style="font-weight:700; width:18%;">${escapeHtml(asmasText)}</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+      document.body.appendChild(ghost);
+      return ghost;
+    }
+
+    function positionGhost_(ghost, clientX, clientY, offsetX, offsetY) {
+      const rect = ghost.getBoundingClientRect();
+      const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+      const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+      const left = Math.min(Math.max(8, clientX - offsetX), maxLeft);
+      const top = Math.min(Math.max(8, clientY - offsetY), maxTop);
+      ghost.style.transform = `translate3d(${left}px, ${top}px, 0) scale(1.02) rotate(-0.4deg)`;
+    }
+
+    function handlePointerDragStart(e, itemIndex) {
+      if (isReordering || e.button !== 0) return;
+      const handleEl = e.currentTarget;
+      if (handleEl.classList.contains("disabled")) return;
+
+      const item = GROUPED_ITEMS[itemIndex];
+      if (!item) return;
+
+      e.preventDefault();
+
+      const tableEl = document.getElementById("masterTable");
+      const tableWidth = tableEl ? tableEl.getBoundingClientRect().width : 720;
+
+      pointerDragState = {
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: 26,
+        offsetY: 20,
+        activeIndex: itemIndex,
+        initialIndex: itemIndex,
+        tableWidth,
+        moved: false,
+        ghost: null
+      };
+
+      window.addEventListener("pointermove", handlePointerDragMove);
+      window.addEventListener("pointerup", handlePointerDragEnd);
+      window.addEventListener("pointercancel", handlePointerDragEnd);
+    }
+
+    function handlePointerDragMove(e) {
+      if (!pointerDragState) return;
+
+      const dx = e.clientX - pointerDragState.startX;
+      const dy = e.clientY - pointerDragState.startY;
+
+      if (!pointerDragState.moved) {
+        if (Math.hypot(dx, dy) < 5) return;
+        pointerDragState.moved = true;
+
+        const currentItem = GROUPED_ITEMS[pointerDragState.activeIndex];
+        if (!currentItem) return;
+
+        pointerDragState.ghost = createFloatingGhost_(currentItem, pointerDragState.tableWidth);
+        document.body.style.cursor = "grabbing";
+        const sourceTr = document.querySelector(`#masterTableBody tr[data-item-index="${pointerDragState.activeIndex}"]`);
+        if (sourceTr) sourceTr.classList.add("is-drag-source");
+      }
+
+      if (pointerDragState.ghost) {
+        positionGhost_(
+          pointerDragState.ghost,
+          e.clientX,
+          e.clientY,
+          pointerDragState.offsetX,
+          pointerDragState.offsetY
+        );
+      }
+
+      const currIdx = pointerDragState.activeIndex;
+
+      if (currIdx > 0) {
+        const prevCenterY = getRowCenterY_(currIdx - 1);
+        if (prevCenterY !== null && e.clientY < prevCenterY) {
+          const [movedItem] = GROUPED_ITEMS.splice(currIdx, 1);
+          GROUPED_ITEMS.splice(currIdx - 1, 0, movedItem);
+          pointerDragState.activeIndex = currIdx - 1;
+          renderMasterTable();
+          const activeTr = document.querySelector(`#masterTableBody tr[data-item-index="${pointerDragState.activeIndex}"]`);
+          if (activeTr) activeTr.classList.add("is-drag-source");
+          return;
+        }
+      }
+
+      if (currIdx < GROUPED_ITEMS.length - 1) {
+        const nextCenterY = getRowCenterY_(currIdx + 1);
+        if (nextCenterY !== null && e.clientY > nextCenterY) {
+          const [movedItem] = GROUPED_ITEMS.splice(currIdx, 1);
+          GROUPED_ITEMS.splice(currIdx + 1, 0, movedItem);
+          pointerDragState.activeIndex = currIdx + 1;
+          renderMasterTable();
+          const activeTr = document.querySelector(`#masterTableBody tr[data-item-index="${pointerDragState.activeIndex}"]`);
+          if (activeTr) activeTr.classList.add("is-drag-source");
+        }
+      }
+    }
+
+    async function handlePointerDragEnd() {
+      window.removeEventListener("pointermove", handlePointerDragMove);
+      window.removeEventListener("pointerup", handlePointerDragEnd);
+      window.removeEventListener("pointercancel", handlePointerDragEnd);
+      document.body.style.cursor = "";
+
+      if (!pointerDragState) return;
+
+      const { moved, initialIndex, activeIndex, ghost } = pointerDragState;
+      if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
+      pointerDragState = null;
+
+      renderMasterTable();
+
+      if (!moved || initialIndex === activeIndex) return;
+
+      const updates = [];
+      let counter = 1;
+      GROUPED_ITEMS.forEach(g => {
+        g.legs.forEach(l => {
+          updates.push({ rowIndex: l.rowIndex, urutan: counter++ });
+        });
+      });
+
+      isReordering = true;
+      renderMasterTable();
+      Swal.fire({ title: "Menyimpan urutan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "reorderMasterTemplate", updates })
+        });
+        Swal.close();
+        await loadMasterRaw();
+      } catch (err) {
+        Swal.fire("Error", `Gagal menyimpan urutan: ${err.message}`, "error");
+      } finally {
+        isReordering = false;
+        renderMasterTable();
+      }
     }
 
     function syncAsmasAuto(legNum) {
@@ -462,27 +1261,6 @@
       }
     }
 
-    async function moveOrder(idx, dir) {
-      const targetIdx = idx + dir;
-      if (targetIdx < 0 || targetIdx >= GROUPED_ITEMS.length) return;
-      const temp = GROUPED_ITEMS[idx];
-      GROUPED_ITEMS[idx] = GROUPED_ITEMS[targetIdx];
-      GROUPED_ITEMS[targetIdx] = temp;
-
-      const updates = [];
-      let counter = 1;
-      GROUPED_ITEMS.forEach(g => {
-        g.legs.forEach(l => {
-          updates.push({ rowIndex: l.rowIndex, urutan: counter++ });
-        });
-      });
-
-      Swal.fire({ title: "Mengurutkan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "reorderMasterTemplate", updates }) });
-      Swal.close();
-      loadMasterRaw();
-    }
-
     async function openDuplicateModal() {
       const currentVer = document.getElementById("selectVersion").value;
       const { value: newDate } = await Swal.fire({
@@ -510,7 +1288,81 @@
       }
     }
 
+    /* ================= AUTENTIKASI & PROFIL TOPBAR ================= */
+    const loggedInNama = localStorage.getItem("loggedInUserNama");
+    const loggedInNipp = localStorage.getItem("loggedInUserNipp");
+    const loggedInJabatan = localStorage.getItem("loggedInUserJabatan");
+
+    function requireNippLogin() {
+      if (!loggedInNama || !loggedInNipp) {
+        if (typeof Swal !== "undefined") {
+          Swal.fire({
+            title: "Akses Ditolak!",
+            text: "Login terlebih dahulu menggunakan NIPP.",
+            icon: "warning",
+            confirmButtonColor: "#1C2A5F",
+            allowOutsideClick: false
+          }).then(() => {
+            window.location.href = "./login.html";
+          });
+        } else {
+          alert("Login terlebih dahulu menggunakan NIPP.");
+          window.location.href = "./login.html";
+        }
+        return false;
+      }
+      return true;
+    }
+
+    function initUserProfileHeader() {
+      const namaEl = document.getElementById("penyeliaNama");
+      const nippEl = document.getElementById("penyeliaNipp");
+      const jabEl = document.getElementById("penyeliaJabatan");
+      const imgEl = document.getElementById("penyeliaFoto");
+
+      if (namaEl) namaEl.textContent = loggedInNama || "--";
+      if (nippEl) nippEl.textContent = "NIPP. " + (loggedInNipp || "--");
+      if (jabEl) jabEl.textContent = loggedInJabatan || "PENYELIA";
+
+      if (imgEl && loggedInNipp) {
+        const cleanNipp = String(loggedInNipp).trim();
+        imgEl.src = `../assets/struktur-organisasi/${cleanNipp}.jpg`;
+        imgEl.onerror = function () {
+          if (this.src.endsWith(".jpg")) {
+            this.src = `../assets/struktur-organisasi/${cleanNipp}.png`;
+          } else {
+            this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(loggedInNama || "User")}&background=1C2A5F&color=fff`;
+          }
+        };
+      }
+    }
+
+    function handleLogout() {
+      if (typeof Swal !== "undefined") {
+        Swal.fire({
+          title: "Konfirmasi Logout",
+          text: "Yakin ingin keluar dari sistem?",
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: "#ef4444",
+          cancelButtonColor: "#64748b",
+          confirmButtonText: "Ya, Logout",
+          cancelButtonText: "Batal"
+        }).then((result) => {
+          if (result.isConfirmed) {
+            localStorage.clear();
+            window.location.href = "./login.html";
+          }
+        });
+      } else if (confirm("Yakin ingin keluar dari sistem?")) {
+        localStorage.clear();
+        window.location.href = "./login.html";
+      }
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
+      if (!requireNippLogin()) return;
+      initUserProfileHeader();
       fpAktif = flatpickr("#inpTanggalAktif", {
         locale: "id", dateFormat: "Y-m-d", altInput: true, altFormat: "d F Y", allowInput: true
       });
