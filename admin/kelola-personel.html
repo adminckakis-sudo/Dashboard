@@ -1,18 +1,16 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Administrator Homepage - UPT Crew KA Kisaran</title>
-    <link rel="stylesheet" href="../css/style.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-    <!-- SWEETALERT2 FOR MODERN POP-UP NOTIFICATIONS -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Database Personel - UPT Crew KA Kisaran</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-    <!-- FIREBASE AUTHENTICATION, FIRESTORE & GATEKEEPER -->
+    <!-- FIREBASE AUTH & GATEKEEPER -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { 
@@ -22,16 +20,6 @@
             setPersistence, 
             browserLocalPersistence 
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { 
-            getFirestore, 
-            collection, 
-            query, 
-            where, 
-            onSnapshot, 
-            doc, 
-            updateDoc, 
-            deleteDoc 
-        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAej1I-XTtLTrOBC-qx_omRByTkmQroBZE",
@@ -45,192 +33,33 @@
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
-        const db = getFirestore(app);
-        window.auth = auth;
+        
+        window.firebaseAuth = auth;
 
         setPersistence(auth, browserLocalPersistence);
 
-        // Batas waktu inaktivitas: 15 menit (15 * 60 * 1000 ms)
         const TIMEOUT_LIMIT = 15 * 60 * 1000;
 
         function updateLastActiveTimestamp() {
             localStorage.setItem("lastActiveTime", Date.now().toString());
         }
 
-        window.addEventListener("beforeunload", updateLastActiveTimestamp);
-        document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "hidden") {
-                updateLastActiveTimestamp();
-            }
-        });
-
-        function escapeHtml(value) {
-            return String(value ?? "")
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#39;");
-        }
-
-        // GATEKEEPER AKSEBILITAS & MONITORING PENDING USERS
         onAuthStateChanged(auth, async (user) => {
             if (!user) {
                 window.location.href = "../login.html";
             } else {
                 const lastActive = localStorage.getItem("lastActiveTime");
                 const now = Date.now();
-
-                // Cek apakah inaktif lebih dari 15 menit
                 if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
                     localStorage.removeItem("lastActiveTime");
                     await signOut(auth);
                     window.location.href = "../login.html";
                     return;
                 }
-
                 updateLastActiveTimestamp();
-                const adminEmail = document.getElementById("admin-email");
-                if (adminEmail) adminEmail.textContent = user.email;
-
-                // Jalankan pemantauan real-time untuk permintaan akun baru
-                listenPendingUsers();
             }
         });
 
-        // MONITORING REAL-TIME PENDAFTARAN AKUN (isApproved: false)
-        function listenPendingUsers() {
-            const q = query(collection(db, "users"), where("isApproved", "==", false));
-            
-            onSnapshot(q, (snapshot) => {
-                const tbody = document.getElementById("pendingUsersTableBody");
-                const countBadge = document.getElementById("pendingCountBadge");
-                if (!tbody) return;
-
-                if (countBadge) {
-                    countBadge.textContent = `${snapshot.size} Menunggu`;
-                    countBadge.style.display = snapshot.empty ? "none" : "inline-flex";
-                }
-
-                if (snapshot.empty) {
-                    tbody.innerHTML = `
-                        <tr>
-                            <td colspan="5" class="empty-state-cell">
-                                <div class="empty-state-box">
-                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                                        <circle cx="9" cy="7" r="4"></circle>
-                                        <polyline points="16 11 18 13 22 9"></polyline>
-                                    </svg>
-                                    <span>Tidak ada permintaan akun administrator baru saat ini.</span>
-                                </div>
-                            </td>
-                        </tr>
-                    `;
-                    return;
-                }
-
-                tbody.innerHTML = "";
-                let index = 1;
-
-                snapshot.forEach((docSnap) => {
-                    const data = docSnap.data();
-                    const uid = docSnap.id;
-                    const safeUid = escapeHtml(uid);
-                    const safeEmail = escapeHtml(data.email);
-                    const createdAt = data.createdAt
-                        ? new Date(data.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
-                        : '-';
-
-                    const row = `
-                        <tr>
-                            <td class="cell-center tabular-nums" style="font-weight: 600; color: #475569;">${index++}</td>
-                            <td style="font-weight: 600; color: #0f172a;">${safeEmail}</td>
-                            <td class="cell-center tabular-nums" style="color: #475569;">${createdAt}</td>
-                            <td class="cell-center">
-                                <span class="status-badge-pending">
-                                    <span class="status-dot"></span>
-                                    Menunggu Persetujuan
-                                </span>
-                            </td>
-                            <td class="cell-center">
-                                <div class="action-btn-group">
-                                    <button type="button" class="btn-action-approve" data-uid="${safeUid}" data-email="${safeEmail}">
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <polyline points="20 6 9 17 4 12"></polyline>
-                                        </svg>
-                                        Setujui
-                                    </button>
-                                    <button type="button" class="btn-action-reject" data-uid="${safeUid}" data-email="${safeEmail}">
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                                        </svg>
-                                        Tolak
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    `;
-                    tbody.innerHTML += row;
-                });
-
-                tbody.querySelectorAll(".btn-action-approve").forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        approveAccount(btn.dataset.uid, btn.dataset.email);
-                    });
-                });
-
-                tbody.querySelectorAll(".btn-action-reject").forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        rejectAccount(btn.dataset.uid, btn.dataset.email);
-                    });
-                });
-            });
-        }
-
-        // FUNGSI UNTUK MENYETUJUI AKUN
-        window.approveAccount = async function(uid, email) {
-            try {
-                await updateDoc(doc(db, "users", uid), {
-                    isApproved: true
-                });
-                
-                Swal.fire({
-                    title: 'Akun Disetujui!',
-                    text: `Akun ${email} berhasil disetujui dan kini dapat digunakan untuk login.`,
-                    icon: 'success',
-                    confirmButtonColor: '#1C2A5F'
-                });
-            } catch (error) {
-                Swal.fire('Error', 'Gagal menyetujui akun: ' + error.message, 'error');
-            }
-        };
-
-        // FUNGSI UNTUK MENOLAK PERMINTAAN AKUN
-        window.rejectAccount = async function(uid, email) {
-            const result = await Swal.fire({
-                title: 'Tolak Pendaftaran?',
-                text: `Apakah Anda yakin ingin menolak permintaan pendaftaran ${email}?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#ef4444',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'Ya, Tolak',
-                cancelButtonText: 'Batal'
-            });
-
-            if (result.isConfirmed) {
-                try {
-                    await deleteDoc(doc(db, "users", uid));
-                    Swal.fire('Ditolak', 'Permintaan pendaftaran telah dihapus dari sistem.', 'info');
-                } catch (error) {
-                    Swal.fire('Error', 'Gagal menghapus dokumen: ' + error.message, 'error');
-                }
-            }
-        };
-
-        // FUNGSI LOGOUT DENGAN KONFIRMASI POP-UP SWEETALERT2
         window.handleLogout = function() {
             Swal.fire({
                 title: 'Konfirmasi Logout',
@@ -253,426 +82,185 @@
     </script>
 
     <style>
-        *, *::before, *::after {
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Montserrat', sans-serif;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        .tabular-nums {
-            font-variant-numeric: tabular-nums;
-        }
-
-        /* HEADER CONTROLS */
-        .btn-menu-toggle {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            color: #ffffff;
-            min-width: 36px;
-            min-height: 36px;
-            padding: 6px 10px;
-            border-radius: 6px;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            transition: background-color 0.15s ease, border-color 0.15s ease;
-        }
-
-        .btn-menu-toggle:hover {
-            background: rgba(255, 255, 255, 0.16);
-            border-color: rgba(255, 255, 255, 0.35);
-        }
-
-        .btn-menu-toggle:focus-visible {
-            outline: 2px solid var(--kai-orange, #f06400);
-            outline-offset: 2px;
-        }
-
-        .btn-logout {
-            background-color: #dc2626;
-            color: #ffffff;
-            border: none;
-            min-height: 36px;
-            padding: 8px 14px;
-            border-radius: 6px;
-            font-family: inherit;
-            font-weight: 700;
-            font-size: 0.8rem;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            transition: background-color 0.15s ease, transform 0.1s ease;
-        }
-
-        .btn-logout:hover {
-            background-color: #b91c1c;
-        }
-
-        .btn-logout:active {
-            transform: translateY(1px);
-        }
-
-        .btn-logout:focus-visible {
-            outline: 2px solid #ffffff;
-            outline-offset: 2px;
-        }
-
-        /* PORTAL HERO / SECTION HEADER */
-        .admin-portal-banner {
-            background: var(--surface-card, #ffffff);
-            border: 1px solid var(--border-color, #e2e8f0);
-            border-left: 4px solid var(--kai-orange, #f06400);
-            border-radius: 10px;
-            padding: 20px 24px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        .table-controls {
             display: flex;
-            flex-wrap: wrap;
-            align-items: center;
             justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 24px;
-        }
-
-        .admin-portal-title {
-            font-size: 1.3rem;
-            font-weight: 800;
-            color: var(--kai-blue, #1C2A5F);
-            margin: 0 0 4px 0;
-            letter-spacing: -0.01em;
-        }
-
-        .admin-portal-subtitle {
-            font-size: 0.85rem;
-            color: #475569;
-            margin: 0;
-            font-weight: 500;
-        }
-
-        .admin-session-pill {
-            display: inline-flex;
             align-items: center;
-            gap: 8px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            padding: 8px 14px;
-            border-radius: 9999px;
-            font-size: 0.78rem;
-            font-weight: 600;
-            color: #334155;
-        }
-
-        .admin-session-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background-color: #16a34a;
-            flex-shrink: 0;
-        }
-
-        /* WIDGET GRID (4 MENU UTAMA) */
-        .admin-card-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
-            gap: 18px;
-        }
-
-        .admin-menu-card {
-            background: var(--surface-card, #ffffff);
-            border: 1px solid var(--border-color, #e2e8f0);
-            border-radius: 10px;
-            padding: 22px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-            text-decoration: none;
-            color: inherit;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 18px;
-        }
-
-        .admin-menu-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 10px 22px -6px rgba(28, 42, 95, 0.12);
-            border-color: var(--kai-orange, #f06400);
-        }
-
-        .admin-menu-card:focus-visible {
-            outline: 2px solid var(--kai-orange, #f06400);
-            outline-offset: 2px;
-        }
-
-        .admin-card-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 14px;
-        }
-
-        .admin-card-icon-box {
-            width: 44px;
-            height: 44px;
-            border-radius: 10px;
-            background: rgba(240, 100, 0, 0.1);
-            color: var(--kai-orange, #f06400);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: background-color 0.18s ease, color 0.18s ease;
-        }
-
-        .admin-menu-card:hover .admin-card-icon-box {
-            background: var(--kai-orange, #f06400);
-            color: #ffffff;
-        }
-
-        .admin-card-tag {
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: #475569;
-            background: #f1f5f9;
-            padding: 4px 9px;
-            border-radius: 9999px;
-        }
-
-        .admin-card-title {
-            font-size: 1.02rem;
-            font-weight: 800;
-            color: var(--kai-blue, #1C2A5F);
-            margin: 0 0 6px 0;
-        }
-
-        .admin-card-desc {
-            font-size: 0.82rem;
-            color: #475569;
-            line-height: 1.5;
-            margin: 0;
-        }
-
-        .admin-card-footer {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 0.78rem;
-            font-weight: 700;
-            color: var(--kai-blue, #1C2A5F);
-            padding-top: 12px;
-            border-top: 1px solid #f1f5f9;
-            transition: color 0.18s ease;
-        }
-
-        .admin-menu-card:hover .admin-card-footer {
-            color: var(--kai-orange, #f06400);
-        }
-
-        .admin-card-footer svg {
-            transition: transform 0.18s ease;
-        }
-
-        .admin-menu-card:hover .admin-card-footer svg {
-            transform: translateX(3px);
-        }
-
-        /* PANEL APPROVAL USER BARU */
-        .approval-panel {
-            background: #ffffff;
-            border: 1px solid var(--border-color, #e2e8f0);
-            border-radius: 10px;
-            padding: 22px 24px;
-            margin-top: 24px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-        }
-
-        .approval-panel-header {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
             margin-bottom: 16px;
+            gap: 12px;
+            flex-wrap: wrap;
         }
-
-        .approval-panel-title {
-            font-size: 1.02rem;
-            font-weight: 800;
-            color: var(--kai-blue, #1C2A5F);
-            margin: 0;
+        .search-input {
+            padding: 8px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            width: 280px;
+        }
+        .btn-add {
+            background-color: #22c55e;
+            color: #fff;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 6px;
         }
-
-        .approval-title-icon {
-            width: 32px;
-            height: 32px;
-            border-radius: 8px;
-            background: rgba(28, 42, 95, 0.08);
-            color: var(--kai-blue, #1C2A5F);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .pending-count-badge {
-            display: none;
-            align-items: center;
-            background: #fef3c7;
-            color: #92400e;
-            border: 1px solid #fde68a;
-            padding: 4px 12px;
-            border-radius: 9999px;
-            font-size: 0.75rem;
-            font-weight: 700;
-        }
-
-        .table-responsive-wrapper {
-            width: 100%;
+        .btn-add:hover { background-color: #16a34a; }
+        .data-table-container {
             overflow-x: auto;
-            border: 1px solid #e2e8f0;
+            background: #fff;
             border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
-
         .data-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 0.83rem;
+            font-size: 0.82rem;
         }
-
-        .data-table thead th {
-            background: #f8fafc;
-            color: var(--kai-blue, #1C2A5F);
-            font-weight: 700;
-            font-size: 0.76rem;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
+        .data-table th, .data-table td {
             padding: 12px 14px;
+            text-align: left;
             border-bottom: 1px solid #e2e8f0;
             white-space: nowrap;
         }
-
-        .data-table tbody td {
-            padding: 12px 14px;
-            border-bottom: 1px solid #f1f5f9;
-            vertical-align: middle;
-        }
-
-        .data-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        .data-table tbody tr:hover td {
-            background: #f8fafc;
-        }
-
-        .status-badge-pending {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: #fef3c7;
-            color: #92400e;
-            padding: 4px 10px;
-            border-radius: 9999px;
-            font-size: 0.74rem;
+        .data-table th {
+            background-color: #f8fafc;
+            color: var(--kai-blue, #0d1b2a);
             font-weight: 700;
-            white-space: nowrap;
         }
-
-        .status-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: #d97706;
-        }
-
-        .action-btn-group {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .btn-action-approve,
-        .btn-action-reject {
-            min-height: 36px;
-            padding: 6px 12px;
+        .btn-action {
             border: none;
-            border-radius: 6px;
-            font-family: inherit;
+            padding: 5px 10px;
+            border-radius: 4px;
             font-weight: 700;
-            font-size: 0.76rem;
+            font-size: 0.75rem;
             cursor: pointer;
-            display: inline-flex;
+            margin-right: 4px;
+        }
+        .btn-edit { background: #3b82f6; color: #fff; }
+        .btn-delete { background: #ef4444; color: #fff; }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
             align-items: center;
-            gap: 5px;
-            transition: background-color 0.15s ease, transform 0.1s ease;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: #fff;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 650px;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 0;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
         }
 
-        .btn-action-approve {
-            background: #16a34a;
+        .modal-header-custom {
+            background-color: var(--kai-blue, #0d1b2a);
             color: #ffffff;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
         }
-
-        .btn-action-approve:hover {
-            background: #15803d;
+        .modal-header-custom h3 {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #ffffff !important;
         }
-
-        .btn-action-reject {
-            background: #dc2626;
+        .modal-close-btn {
+            background: rgba(255,255,255,0.15);
+            border: none;
             color: #ffffff;
-        }
-
-        .btn-action-reject:hover {
-            background: #b91c1c;
-        }
-
-        .empty-state-cell {
-            padding: 24px 16px !important;
-            text-align: center;
-            color: #475569;
-        }
-
-        .empty-state-box {
-            display: inline-flex;
+            font-size: 1.2rem;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-            font-size: 0.83rem;
-            font-weight: 500;
+            transition: background 0.2s;
+        }
+        .modal-close-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .modal-body-custom {
+            padding: 20px;
         }
 
-        @keyframes spinIcon {
-            to { transform: rotate(360deg); }
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
         }
-
-        .icon-spin {
-            animation: spinIcon 0.9s linear infinite;
+        .form-group-full { grid-column: span 2; }
+        .form-group-full label, .form-grid label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: #334155;
         }
-
-        @media (max-width: 640px) {
-            .admin-portal-banner {
-                padding: 16px 18px;
-            }
-            .approval-panel {
-                padding: 16px 18px;
-            }
+        .form-grid input, .form-group-full input, .form-grid select, .form-group-full select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        .setting-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            margin-bottom: 24px;
+        }
+        .preview-eotm-box {
+            margin-top: 14px;
+            padding: 14px;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .preview-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--kai-orange, #f06400);
+            background-color: #e2e8f0;
         }
     </style>
 </head>
 <body>
 
+    <!-- TOP HEADER -->
     <header class="top-header" role="banner">
         <div class="top-header-inner">
             <div class="header-left-group">
-                <button id="btn-toggle-menu" type="button" class="btn-menu-toggle" title="Buka/Tutup Menu" aria-label="Buka atau tutup menu navigasi">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <button id="btn-toggle-menu" type="button" title="Buka/Tutup Menu" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer;">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="3" y1="12" x2="21" y2="12"></line>
                         <line x1="3" y1="6" x2="21" y2="6"></line>
                         <line x1="3" y1="18" x2="21" y2="18"></line>
@@ -683,19 +271,15 @@
                 </div> 
             </div>
             <div class="header-right-group">
-                <button type="button" class="btn-logout" onclick="handleLogout()">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                        <polyline points="16 17 21 12 16 7"></polyline>
-                        <line x1="21" y1="12" x2="9" y2="12"></line>
-                    </svg>
-                    Logout
+                <button type="button" class="btn-logout" onclick="handleLogout()" style="background-color: #ef4444; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; cursor: pointer;">
+                    <i class="fa-solid fa-right-from-bracket"></i> Logout
                 </button>
             </div>
         </div>
     </header>
 
     <div class="app-layout-wrapper">
+        <!-- SIDEBAR -->
         <aside class="app-sidebar collapsed" id="app-sidebar" aria-label="Sidebar Navigasi">
             <div>
                 <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
@@ -713,7 +297,7 @@
                     </a>
 
                     <div class="sidebar-sub-menu" style="display: flex; flex-direction: column; gap: 2px; padding-left: 16px; margin-top: 2px; border-left: 2px solid rgba(240, 100, 0, 0.3);">
-                        <a href="./kelola-personel.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                        <a href="./kelola-personel.html" class="sidebar-sub-item active" style="color: var(--kai-orange); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Pengelolaan Personel</span>
                         </a>
                         <a href="./edit-pengajuan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
@@ -729,157 +313,878 @@
 
         <main class="app-main-content">
             <div class="dashboard-content">
-                
-                <!-- HEADER PORTAL ADMINISTRASI -->
-                <div class="admin-portal-banner">
+                <div class="section-header" style="margin-bottom: 20px;">
                     <div>
-                        <h1 class="admin-portal-title">Portal Administrasi Sistem</h1>
-                        <p class="admin-portal-subtitle">Selamat datang, <strong id="admin-email" style="color: var(--kai-orange, #f06400);">Admin</strong></p>
-                    </div>
-                    <div class="admin-session-pill" title="Sesi Administrator Aktif">
-                        <span class="admin-session-dot"></span>
-                        <span>Sesi Terautentikasi</span>
+                        <h1 class="section-title" style="font-size: 1.3rem; font-weight: 800; color: var(--kai-blue);">Kelola Database Personel Terpadu</h1>
                     </div>
                 </div>
 
-                <!-- ADMIN MENU CARDS / WIDGETS -->
-                <div class="admin-card-grid">
-                   <a href="./edit-pengajuan.html" class="admin-menu-card">
-                        <div>
-                            <div class="admin-card-top">
-                                <div class="admin-card-icon-box">
-                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <rect x="3" y="4" width="18" height="16" rx="2" ry="2"></rect>
-                                        <circle cx="9" cy="10" r="2.2"></circle>
-                                        <line x1="15" y1="8" x2="18" y2="8"></line>
-                                        <line x1="15" y1="12" x2="18" y2="12"></line>
-                                        <path d="M6.5 16c0-1.4 1.3-2.3 2.5-2.3s2.5.9 2.5 2.3"></path>
-                                    </svg>
-                                </div>
-                                <span class="admin-card-tag">Sertifikasi</span>
-                            </div>
-                            <h2 class="admin-card-title">Edit &amp; Input Pengajuan</h2>
-                            <p class="admin-card-desc">Tambah usulan pengajuan sertifikasi baru atau perbarui status tahapan perpanjangan.</p>
-                        </div>
-                        <div class="admin-card-footer">
-                            <span>Kelola Sertifikasi</span>
-                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <line x1="5" y1="12" x2="19" y2="12"></line>
-                                <polyline points="12 5 19 12 12 19"></polyline>
-                            </svg>
-                        </div>
-                    </a>
+                <!-- SECTION SETTING PEGAWAI TERBAIK BULANAN -->
+                <div class="setting-card">
+                    <h3 style="font-size: 1.05rem; color: var(--kai-blue, #0d1b2a); margin-bottom: 14px; font-weight: 700;">
+                        <i class="fa-solid fa-trophy" style="color: var(--kai-orange, #f06400);"></i> Pengaturan Pegawai Terbaik Bulanan
+                    </h3>
 
-                    <a href="./kelola-personel.html" class="admin-menu-card">
-                        <div>
-                            <div class="admin-card-top">
-                                <div class="admin-card-icon-box">
-                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                        <circle cx="9" cy="7" r="4"></circle>
-                                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                                    </svg>
-                                </div>
-                                <span class="admin-card-tag">Master Data</span>
+                    <form id="eotmForm">
+                        <div class="form-group-full">
+                            <label for="inputNippEotm">NIPP Pegawai Terbaik</label>
+                            <div style="display: flex; gap: 8px;">
+                                <input type="text" id="inputNippEotm" placeholder="Masukkan NIPP Pegawai" style="flex-grow: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem;" required>
+                                <button type="button" id="btnCariEotm" class="btn-add" style="background: var(--kai-blue, #0d1b2a); padding: 8px 16px;">
+                                    <i class="fa-solid fa-magnifying-glass"></i> Cari
+                                </button>
                             </div>
-                            <h2 class="admin-card-title">Pengelolaan Personel</h2>
-                            <p class="admin-card-desc">Kelola seluruh data master personel awak sarana perkeretaapian secara terpadu.</p>
                         </div>
-                        <div class="admin-card-footer">
-                            <span>Kelola Personel</span>
-                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <line x1="5" y1="12" x2="19" y2="12"></line>
-                                <polyline points="12 5 19 12 12 19"></polyline>
-                            </svg>
-                        </div>
-                    </a>
 
-                    <a href="../jadwal-dinasan/pola-dinasan.html" class="admin-menu-card">
-                        <div>
-                            <div class="admin-card-top">
-                                <div class="admin-card-icon-box">
-                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                                        <path d="M8 14h.01"></path>
-                                        <path d="M12 14h.01"></path>
-                                        <path d="M16 14h.01"></path>
-                                        <path d="M8 18h.01"></path>
-                                        <path d="M12 18h.01"></path>
-                                    </svg>
-                                </div>
-                                <span class="admin-card-tag">Jadwal Dinas</span>
+                        <!-- Preview Hasil Pencarian -->
+                        <div class="preview-eotm-box" id="previewEotmBox" style="display: none;">
+                            <img id="prevFotoEotm" src="" alt="Foto Pegawai" class="preview-avatar">
+                            <div>
+                                <strong id="prevNamaEotm" style="display: block; color: var(--kai-blue, #0d1b2a); font-size: 0.95rem;">-</strong>
+                                <span id="prevJabatanEotm" style="font-size: 0.8rem; color: #64748b;">-</span>
                             </div>
-                            <h2 class="admin-card-title">Pengelolaan Pola Dinasan</h2>
-                            <p class="admin-card-desc">Atur siklus jadwal dinasan, rotasi shift awak KA, dan pemetaan pola operasional harian.</p>
                         </div>
-                        <div class="admin-card-footer">
-                            <span>Kelola Pola Dinasan</span>
-                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <line x1="5" y1="12" x2="19" y2="12"></line>
-                                <polyline points="12 5 19 12 12 19"></polyline>
-                            </svg>
-                        </div>
-                    </a>
+
+                        <button type="submit" id="btnSimpanEotm" class="btn-add" style="background: var(--kai-orange, #f06400); margin-top: 14px; width: 100%; justify-content: center;">
+                            <i class="fa-solid fa-floppy-disk"></i> Simpan Pegawai Terbaik
+                        </button>
+                    </form>
                 </div>
 
-                <!-- TABEL MANAJEMEN APPROVAL USER BARU -->
-                <section class="approval-panel" aria-labelledby="approvalSectionTitle">
-                    <div class="approval-panel-header">
-                        <h2 id="approvalSectionTitle" class="approval-panel-title">
-                            <span class="approval-title-icon">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                                    <circle cx="9" cy="7" r="4"></circle>
-                                    <circle cx="19" cy="11" r="3"></circle>
-                                    <polyline points="19 9.8 19 11 19.8 11.5"></polyline>
-                                </svg>
-                            </span>
-                            Permintaan Persetujuan Akun Administrator Baru
-                        </h2>
-                        <span id="pendingCountBadge" class="pending-count-badge tabular-nums">0 Menunggu</span>
-                    </div>
-                    
-                    <div class="table-responsive-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th class="cell-center" style="width: 56px;">No</th>
-                                    <th style="text-align: left;">Email Pengguna</th>
-                                    <th class="cell-center">Tanggal Daftar</th>
-                                    <th class="cell-center">Status</th>
-                                    <th class="cell-center" style="width: 210px;">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody id="pendingUsersTableBody">
-                                <tr>
-                                    <td colspan="5" class="empty-state-cell">
-                                        <div class="empty-state-box">
-                                            <svg class="icon-spin" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
-                                            </svg>
-                                            <span>Memuat data pendaftaran...</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
+                <div class="table-controls">
+                    <input type="text" id="searchInput" class="search-input" placeholder=" Cari NIPP / Nama / Jabatan / No ASP..." onkeyup="filterTable()">
+                    <button type="button" class="btn-add" onclick="openAddModal()">
+                        <i class="fa-solid fa-user-plus"></i> Tambah Personel Baru
+                    </button>
+                </div>
 
+                <div class="data-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>NO</th>
+                                <th>NAMA</th>
+                                <th>NIPP</th>
+                                <th>JABATAN</th>
+                                <th>TEMPAT, TANGGAL LAHIR</th>
+                                <th>PENDIDIKAN DIAKUI</th>
+                                <th>NO ASP</th>
+                                <th>TINGKAT ASP</th>
+                                <th>EXPIRED ASP</th>
+                                <th>BINAAN</th>
+                                <th>MULAI BEKERJA</th>
+                                <th style="text-align:center;">AKSI</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <tr>
+                                <td colspan="12" style="text-align: center; padding: 20px;"><i class="fa-solid fa-spinner fa-spin"></i> Memuat seluruh data dari Google Sheets...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </main>
     </div>
 
+    <!-- MODAL EDIT / TAMBAH -->
+    <div id="personnelModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header-custom">
+                <h3 id="modalTitle">Tambah Personel Baru</h3>
+                <button type="button" class="modal-close-btn" onclick="closeModal()">&times;</button>
+            </div>
+
+            <div class="modal-body-custom">
+                <form id="personnelForm">
+                    <input type="hidden" id="editRowIndex">
+
+                    <div class="form-grid">
+                        <div class="form-group-full">
+                            <label>NAMA</label>
+                            <input type="text" id="inputNama" required placeholder="Masukkan Nama Lengkap">
+                        </div>
+                        <div>
+                            <label>NIPP</label>
+                            <input type="text" id="inputNipp" required placeholder="Masukkan NIPP">
+                        </div>
+                        <div>
+                            <label>JABATAN</label>
+                            <select id="inputJabatan" required>
+                                <option value="">-- Pilih Jabatan --</option>
+                                <option value="KUPT CREW KA">KUPT CREW KA</option>
+                                <option value="PENYELIA INSTRUKTUR">PENYELIA INSTRUKTUR</option>
+                                <option value="PENYELIA DINAS">PENYELIA DINAS</option>
+                                <option value="MASINIS MADYA">MASINIS MADYA</option>
+                                <option value="MASINIS MUDA">MASINIS MUDA</option>
+                                <option value="MASINIS PERTAMA">MASINIS PERTAMA</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>TEMPAT LAHIR</label>
+                            <input type="text" id="inputTempatLahir" placeholder="Contoh: Medan">
+                        </div>
+                        <div>
+                            <label>TANGGAL LAHIR</label>
+                            <input type="date" id="inputTanggalLahir">
+                        </div>
+                        <div>
+                            <label>PENDIDIKAN YANG DIAKUI</label>
+                            <input type="text" id="inputPendidikan" placeholder="Contoh: S1 Teknik Elektro / SMA">
+                        </div>
+                        <div>
+                            <label>NO ASP</label>
+                            <input type="text" id="inputNoAsp" placeholder="Masukkan No. ASP">
+                        </div>
+                        <div>
+                            <label>TINGKAT ASP</label>
+                            <select id="inputTingkat">
+                                <option value="">-- Pilih Tingkat --</option>
+                                <option value="Pertama">Pertama</option>
+                                <option value="Muda">Muda</option>
+                                <option value="Madya">Madya</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>TANGGAL EXPIRED ASP</label>
+                            <input type="date" id="inputExpAsp">
+                        </div>
+                        <div>
+                            <label>BINAAN</label>
+                            <select id="inputBinaan">
+                                <option value="-">- (Tidak Ada)</option>
+                                <option value="Budiman">Budiman</option>
+                                <option value="Alwi Ratomi">Alwi Ratomi</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>MULAI BEKERJA</label>
+                            <input type="date" id="inputMulaiBekerja">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px;">
+                        <button type="button" onclick="closeModal()" style="background: #cbd5e1; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; color: #334155;">Batal</button>
+                        <button type="submit" id="btnSaveData" class="btn-add" style="background: var(--kai-orange);">Simpan Perubahan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <script>
-        const btnToggle = document.getElementById('btn-toggle-menu');
-        const sidebar = document.getElementById('app-sidebar');
-        btnToggle?.addEventListener('click', () => {
-            sidebar.classList.toggle('collapsed');
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbycTmSZR5MyhRkhrP-T_JqRlOuL56DkquxPJPmMLTXCuZjbwcgLdRJpsFJTX6ZeKEEr1A/exec";
+
+        let combinedData = [];
+        let eotmSelectedData = null;
+
+        const MONTH_MAP_ID = {
+            "januari": "01", "jan": "01",
+            "februari": "02", "feb": "02",
+            "maret": "03", "mar": "03",
+            "april": "04", "apr": "04",
+            "mei": "05",
+            "juni": "06", "jun": "06",
+            "juli": "07", "jul": "07",
+            "agustus": "08", "agu": "08", "agt": "08",
+            "september": "09", "sep": "09", "spetember": "09",
+            "oktober": "10", "okt": "10",
+            "november": "11", "nov": "11",
+            "desember": "12", "des": "12"
+        };
+
+        const MONTH_NAMES_ID = [
+            "", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+            "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+        ];
+
+        async function sendLogToSpreadsheet(nipp, nama, actionText) {
+            try {
+                const token = await getFirebaseToken();
+                const userEmail = window.firebaseAuth?.currentUser?.email || "Admin";
+
+                const payload = {
+                    action: "log",
+                    authToken: token,
+                    data: {
+                        timestamp: new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }),
+                        adminEmail: userEmail,
+                        nipp: nipp || "-",
+                        nama: nama || "-",
+                        action: actionText
+                    }
+                };
+
+                await fetch(APPS_SCRIPT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+            } catch (error) {
+                console.error("Gagal mengirim log ke Spreadsheet:", error);
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function cleanNipp(val) {
+            if (!val) return "";
+            return String(val).replace(/\D/g, "").trim();
+        }
+
+        async function getFirebaseToken() {
+            if (window.firebaseAuth && window.firebaseAuth.currentUser) {
+                return await window.firebaseAuth.currentUser.getIdToken();
+            }
+            return null;
+        }
+
+        function generateInitialsAvatarSvg(nama) {
+            const words = (nama || 'Pegawai').trim().split(/\s+/);
+            const initials = words.length >= 2 
+                ? (words[0][0] + words[1][0]).toUpperCase() 
+                : (words[0].substring(0, 2)).toUpperCase();
+            
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+                <rect width="100" height="100" fill="#1c2a5f"/>
+                <circle cx="50" cy="50" r="45" fill="none" stroke="#f06400" stroke-width="3"/>
+                <text x="50" y="58" font-family="'Montserrat', sans-serif" font-size="32" font-weight="800" fill="#ffffff" text-anchor="middle">${initials}</text>
+            </svg>`;
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        }
+
+        // FUNGSI MEMFORMAT "TEMPAT, TANGGAL LAHIR" MENJADI "Medan, 30 September 2001"
+        function formatTempatTglLahir(tempatTglRaw) {
+            if (!tempatTglRaw || tempatTglRaw === "-" || tempatTglRaw === "undefined") return "-";
+            let strVal = String(tempatTglRaw).trim();
+
+            let tempat = "";
+            let rawTgl = strVal;
+
+            if (strVal.includes("/")) {
+                let parts = strVal.split("/");
+                tempat = parts[0].trim();
+                rawTgl = parts.slice(1).join("/").trim();
+            } else if (strVal.includes(",")) {
+                let parts = strVal.split(",");
+                tempat = parts[0].trim();
+                rawTgl = parts.slice(1).join(",").trim();
+            }
+
+            if (tempat) {
+                tempat = tempat.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+            }
+
+            let formattedTgl = formatDateToIndonesian(rawTgl);
+
+            if (tempat && formattedTgl && formattedTgl !== "-") {
+                return `${tempat}, ${formattedTgl}`;
+            } else if (tempat) {
+                return tempat;
+            } else if (formattedTgl && formattedTgl !== "-") {
+                return formattedTgl;
+            }
+
+            return strVal;
+        }
+
+        function formatDateToIndonesian(val) {
+            if (!val || val === "-" || val === "undefined") return "-";
+            let strVal = String(val).trim();
+
+            if (strVal.includes("T")) {
+                let d = new Date(strVal);
+                if (!isNaN(d.getTime())) {
+                    let day = d.getDate();
+                    let month = MONTH_NAMES_ID[d.getMonth() + 1];
+                    let year = d.getFullYear();
+                    return `${day} ${month} ${year}`;
+                }
+            }
+
+            let partsText = strVal.split(/\s+/);
+            if (partsText.length === 3) {
+                let day = partsText[0];
+                let monthStr = partsText[1].toLowerCase();
+                let monthNum = parseInt(MONTH_MAP_ID[monthStr], 10);
+                let month = MONTH_NAMES_ID[monthNum] || partsText[1];
+                let year = partsText[2];
+                return `${day} ${month} ${year}`;
+            }
+
+            if (strVal.includes("-")) {
+                let parts = strVal.split("-");
+                if (parts.length === 3 && parts[0].length === 4) {
+                    let day = parseInt(parts[2], 10);
+                    let monthNum = parseInt(parts[1], 10);
+                    let month = MONTH_NAMES_ID[monthNum];
+                    return `${day} ${month} ${parts[0]}`;
+                }
+            }
+
+            if (strVal.includes("/")) {
+                let parts = strVal.split("/");
+                if (parts.length === 3) {
+                    let day = parseInt(parts[0], 10);
+                    let monthNum = parseInt(parts[1], 10);
+                    let month = MONTH_NAMES_ID[monthNum];
+                    return `${day} ${month} ${parts[2]}`;
+                }
+            }
+
+            return strVal;
+        }
+
+        function parseToInputDate(val) {
+            if (!val || val === "-" || val === "undefined") return "";
+            let strVal = String(val).trim();
+
+            if (strVal.includes(",")) {
+                let parts = strVal.split(",");
+                strVal = parts.slice(1).join(",").trim();
+            }
+
+            if (strVal.includes("T")) {
+                let d = new Date(strVal);
+                if (!isNaN(d.getTime())) {
+                    let year = d.getFullYear();
+                    let month = String(d.getMonth() + 1).padStart(2, '0');
+                    let day = String(d.getDate()).padStart(2, '0');
+                    return `${year}-${month}-${day}`;
+                }
+            }
+
+            if (strVal.includes("/")) {
+                let parts = strVal.split("/");
+                if (parts.length === 3) {
+                    let day = parts[0].padStart(2, '0');
+                    let month = parts[1].padStart(2, '0');
+                    let year = parts[2];
+                    return `${year}-${month}-${day}`;
+                }
+            }
+
+            let partsText = strVal.split(/\s+/);
+            if (partsText.length === 3) {
+                let day = partsText[0].padStart(2, '0');
+                let monthStr = partsText[1].toLowerCase();
+                let month = MONTH_MAP_ID[monthStr];
+                let year = partsText[2];
+                if (month && !isNaN(day) && !isNaN(year)) {
+                    return `${year}-${month}-${day}`;
+                }
+            }
+
+            if (strVal.includes("-")) {
+                let parts = strVal.split("-");
+                if (parts.length === 3 && parts[0].length === 4) {
+                    return strVal;
+                }
+            }
+
+            return "";
+        }
+
+        function formatDateValue(val) {
+            if (!val || val === "-" || val === "undefined") return "-";
+            let strVal = String(val).trim();
+
+            if (strVal.includes("T")) {
+                let d = new Date(strVal);
+                if (!isNaN(d.getTime())) {
+                    let day = String(d.getDate()).padStart(2, '0');
+                    let month = String(d.getMonth() + 1).padStart(2, '0');
+                    let year = d.getFullYear();
+                    return `${day}/${month}/${year}`;
+                }
+            }
+
+            if (strVal.includes("-")) {
+                let parts = strVal.split("-");
+                if (parts.length === 3 && parts[0].length === 4) {
+                    return `${parts[2].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[0]}`;
+                }
+            }
+
+            return strVal;
+        }
+
+        const JABATAN_RANK = {
+            "KUPT CREW KA": 1,
+            "PENYELIA INSTRUKTUR": 2,
+            "PENYELIA DINAS": 3,
+            "MASINIS MADYA": 4,
+            "MASINIS MUDA": 5,
+            "MASINIS PERTAMA": 6
+        };
+
+        async function fetchSpreadsheetData() {
+            try {
+                const response = await fetch(APPS_SCRIPT_URL, { method: "GET", redirect: "follow" });
+                const result = await response.json();
+
+                if (result.result === "success" || result.status === "success") {
+                    let rawDatabase = [];
+                    let rawSertifikasiMap = {};
+
+                    if (result.data) {
+                        if (Array.isArray(result.data)) {
+                            rawDatabase = result.data;
+                        } else if (typeof result.data === 'object') {
+                            rawDatabase = result.data["Database"] || result.data["database"] || [];
+                            const sertifikasiList = result.data["Sertifikasi"] || result.data["sertifikasi"] || [];
+                            
+                            // PEMETAAN SHEET SERTIFIKASI YANG LEBIH FLEKSIBEL (MEMBERSIHKAN SPASI & HURUF KAPITAL)
+                            sertifikasiList.forEach(sItem => {
+                                // Cari key yang merepresentasikan NIPP secara dinamis
+                                let sNipp = "";
+                                Object.keys(sItem).forEach(k => {
+                                    if (k.trim().toUpperCase() === "NIPP") {
+                                        sNipp = cleanNipp(sItem[k]);
+                                    }
+                                });
+
+                                if (sNipp) {
+                                    let nAsp = "", tAsp = "", eAsp = "";
+                                    Object.keys(sItem).forEach(k => {
+                                        let cleanK = k.trim().toUpperCase();
+                                        if (cleanK.includes("NO ASP") || cleanK.includes("SERTIFIKASI")) nAsp = sItem[k];
+                                        if (cleanK.includes("TINGKAT")) tAsp = sItem[k];
+                                        if (cleanK.includes("BERLAKU") || cleanK.includes("EXPIRED")) eAsp = sItem[k];
+                                    });
+
+                                    rawSertifikasiMap[sNipp] = {
+                                        noAsp: nAsp,
+                                        tingkat: tAsp,
+                                        expAsp: eAsp
+                                    };
+                                }
+                            });
+                        }
+                    }
+
+                    // PEMETAAN SHEET DATABASE
+                    combinedData = rawDatabase.map(item => {
+                        const cNipp = cleanNipp(item["NIPP"] || item["Nip"] || item["nipp"]);
+                        const cert = rawSertifikasiMap[cNipp] || {};
+
+                        const rawMulai = item["Mulai Bekerja"] || item["MULAI BEKERJA"] || item["mulai_bekerja"] || "";
+                        const rawTempatTglLahir = item["Tempat, Tanggal Lahir"] || item["TEMPAT TANGGAL LAHIR"] || item["Tempat Tanggal Lahir"] || item["TANGGAL LAHIR"] || "";
+                        let tempatTglLahirFormatted = formatTempatTglLahir(rawTempatTglLahir);
+
+                        let pendidikanVal = item["Pendidikan yang Diakui"] || item["PENDIDIKAN YANG DIAKUI"] || item["Pendidikan Yang Diakui"] || item["PENDIDIKAN"] || "";
+                        let noAspVal = item["No ASP"] || item["NO ASP"] || cert.noAsp || "";
+                        let tingkatVal = item["Tingkat"] || item["TINGKAT"] || item["Tingkat ASP"] || cert.tingkat || "";
+                        let rawExpAsp = item["Berlaku sd."] || item["BERLAKU SD"] || item["Tanggal Expired"] || item["TANGGAL EXPIRED ASP"] || cert.expAsp || "";
+
+                        return {
+                            rowIndex: item._rowIndex,
+                            nama: item["NAMA"] || item["Nama"] || item["nama"] || "",
+                            nipp: item["NIPP"] || item["Nip"] || item["nipp"] || "",
+                            jabatan: item["Jabatan"] || item["JABATAN"] || item["jabatan"] || "",
+                            rawTempatTglLahir: rawTempatTglLahir,
+                            tempatTglLahirFormatted: tempatTglLahirFormatted,
+                            pendidikan: pendidikanVal,
+                            noAsp: noAspVal,
+                            tingkat: tingkatVal,
+                            expAsp: formatDateValue(rawExpAsp),
+                            binaan: item["Binaan"] || item["BINAAN"] || item["binaan"] || "-",
+                            mulaiBekerja: formatDateValue(rawMulai)
+                        };
+                    }).filter(i => cleanNipp(i.nipp) !== "");
+
+                    combinedData.sort((a, b) => {
+                        const rankA = JABATAN_RANK[String(a.jabatan).toUpperCase().trim()] || 99;
+                        const rankB = JABATAN_RANK[String(b.jabatan).toUpperCase().trim()] || 99;
+
+                        if (rankA !== rankB) {
+                            return rankA - rankB;
+                        }
+                        return a.nama.localeCompare(b.nama);
+                    });
+
+                    renderTable(combinedData);
+                    loadExistingEotmSetting();
+                } else {
+                    Swal.fire("Error", "Gagal mengambil data dari Google Sheets", "error");
+                }
+            } catch (error) {
+                Swal.fire("Error Koneksi", error.message, "error");
+            }
+        }
+        
+        function renderTable(dataList) {
+            const tbody = document.getElementById("tableBody");
+            if (dataList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:20px;">Data personel tidak ditemukan.</td></tr>`;
+                return;
+            }
+
+            let html = "";
+            dataList.forEach((item, idx) => {
+                const safeNipp = escapeHtml(item.nipp);
+                const safeNama = escapeHtml(item.nama);
+                html += `
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td><strong>${safeNama}</strong></td>
+                        <td>${safeNipp}</td>
+                        <td>${escapeHtml(item.jabatan) || '-'}</td>
+                        <td>${escapeHtml(item.tempatTglLahirFormatted) || '-'}</td>
+                        <td>${escapeHtml(item.pendidikan) || '-'}</td>
+                        <td>${escapeHtml(item.noAsp) || '-'}</td>
+                        <td>${escapeHtml(item.tingkat) || '-'}</td>
+                        <td>${escapeHtml(item.expAsp) || '-'}</td>
+                        <td>${escapeHtml(item.binaan) || '-'}</td>
+                        <td>${escapeHtml(item.mulaiBekerja) || '-'}</td>
+                        <td style="text-align:center;">
+                            <button class="btn-action btn-edit" onclick="openEditModal('${safeNipp}')"><i class="fa-solid fa-pen"></i> Edit</button>
+                            <button class="btn-action btn-delete" onclick="deletePersonel(${item.rowIndex}, '${safeNipp}', '${safeNama}')"><i class="fa-solid fa-trash"></i> Hapus</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function filterTable() {
+            const keyword = document.getElementById("searchInput").value.toLowerCase();
+            const filtered = combinedData.filter(item => 
+                String(item.nama).toLowerCase().includes(keyword) ||
+                String(item.nipp).toLowerCase().includes(keyword) ||
+                String(item.jabatan).toLowerCase().includes(keyword) ||
+                String(item.tempatTglLahirFormatted).toLowerCase().includes(keyword) ||
+                String(item.noAsp).toLowerCase().includes(keyword) ||
+                String(item.pendidikan).toLowerCase().includes(keyword) ||
+                String(item.binaan).toLowerCase().includes(keyword)
+            );
+            renderTable(filtered);
+        }
+
+        function openEditModal(nipp) {
+            const item = combinedData.find(i => cleanNipp(i.nipp) === cleanNipp(nipp));
+            if (!item) return;
+
+            document.getElementById("modalTitle").innerText = "Edit Data Personel";
+            document.getElementById("editRowIndex").value = item.rowIndex || "";
+            
+            document.getElementById("inputNama").value = item.nama;
+            document.getElementById("inputNipp").value = item.nipp;
+            document.getElementById("inputJabatan").value = item.jabatan;
+
+            let rawStr = item.rawTempatTglLahir || "";
+            let tempat = "";
+            let tglStr = rawStr;
+            if (rawStr.includes("/")) {
+                let parts = rawStr.split("/");
+                tempat = parts[0].trim();
+                tglStr = parts.slice(1).join("/").trim();
+            } else if (rawStr.includes(",")) {
+                let parts = rawStr.split(",");
+                tempat = parts[0].trim();
+                tglStr = parts.slice(1).join(",").trim();
+            }
+
+            document.getElementById("inputTempatLahir").value = tempat || "";
+            document.getElementById("inputTanggalLahir").value = parseToInputDate(tglStr);
+            document.getElementById("inputPendidikan").value = item.pendidikan || "";
+            document.getElementById("inputNoAsp").value = item.noAsp || "";
+            document.getElementById("inputTingkat").value = item.tingkat || "";
+            document.getElementById("inputExpAsp").value = parseToInputDate(item.expAsp);
+            document.getElementById("inputBinaan").value = item.binaan && item.binaan !== "-" ? item.binaan : "-";
+            document.getElementById("inputMulaiBekerja").value = parseToInputDate(item.mulaiBekerja);
+
+            document.getElementById("personnelModal").style.display = "flex";
+        }
+
+        function openAddModal() {
+            document.getElementById("modalTitle").innerText = "Tambah Personel Baru";
+            document.getElementById("editRowIndex").value = "";
+            document.getElementById("personnelForm").reset();
+            document.getElementById("personnelModal").style.display = "flex";
+        }
+
+        function closeModal() {
+            document.getElementById("personnelModal").style.display = "none";
+        }
+
+        const inputNippEotm = document.getElementById("inputNippEotm");
+        const previewEotmBox = document.getElementById("previewEotmBox");
+        const prevFotoEotm = document.getElementById("prevFotoEotm");
+        const prevNamaEotm = document.getElementById("prevNamaEotm");
+        const prevJabatanEotm = document.getElementById("prevJabatanEotm");
+
+        function updateEotmPreview(nippRaw) {
+            const nippClean = cleanNipp(nippRaw);
+            
+            if (!nippClean) {
+                previewEotmBox.style.display = "none";
+                eotmSelectedData = null;
+                return;
+            }
+
+            const matchPersonel = combinedData.find(item => cleanNipp(item.nipp) === nippClean);
+
+            if (matchPersonel) {
+                const initialSvg = generateInitialsAvatarSvg(matchPersonel.nama);
+                const pngPath = `../assets/struktur-organisasi/${nippClean}.png`;
+
+                prevFotoEotm.onerror = function() {
+                    this.onerror = null;
+                    this.src = initialSvg;
+                };
+                prevFotoEotm.src = pngPath;
+
+                eotmSelectedData = {
+                    nipp: matchPersonel.nipp,
+                    nama: matchPersonel.nama,
+                    jabatan: matchPersonel.jabatan || "Masinis",
+                    foto: pngPath
+                };
+
+                prevNamaEotm.innerText = matchPersonel.nama;
+                prevJabatanEotm.innerText = `NIPP. ${matchPersonel.nipp} • ${matchPersonel.jabatan || 'Masinis'}`;
+            } else {
+                const initialSvg = generateInitialsAvatarSvg("Pegawai");
+                prevFotoEotm.src = initialSvg;
+
+                eotmSelectedData = {
+                    nipp: nippClean,
+                    nama: "Nama Pegawai Tidak Ditemukan",
+                    jabatan: "-",
+                    foto: initialSvg
+                };
+
+                prevNamaEotm.innerText = "NIPP Tidak Terdaftar di Spreadsheet";
+                prevJabatanEotm.innerText = `NIPP. ${nippClean}`;
+            }
+
+            previewEotmBox.style.display = "flex";
+        }
+
+        inputNippEotm?.addEventListener("input", (e) => {
+            updateEotmPreview(e.target.value);
         });
+
+        document.getElementById("btnCariEotm")?.addEventListener("click", () => {
+            const inputVal = inputNippEotm.value.trim();
+            if (!inputVal) {
+                Swal.fire("Peringatan", "Masukkan NIPP terlebih dahulu!", "warning");
+                return;
+            }
+            updateEotmPreview(inputVal);
+        });
+
+        async function loadExistingEotmSetting() {
+            try {
+                const response = await fetch(`${APPS_SCRIPT_URL}?action=getEotm`);
+                const data = await response.json();
+
+                if (data.result === "success" && data.nipp) {
+                    document.getElementById("inputNippEotm").value = data.nipp;
+                    updateEotmPreview(data.nipp);
+                }
+            } catch (err) {
+                console.error("Gagal membaca EOTM dari Apps Script:", err);
+            }
+        }
+
+        document.getElementById("eotmForm")?.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            if (!eotmSelectedData) {
+                Swal.fire("Peringatan", "Silakan ketik NIPP yang valid terlebih dahulu!", "warning");
+                return;
+            }
+
+            const btnSimpan = document.getElementById("btnSimpanEotm");
+            btnSimpan.disabled = true;
+            btnSimpan.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+
+            try {
+                const authToken = await getFirebaseToken();
+
+                const payload = {
+                    action: "saveEotm",
+                    authToken: authToken,
+                    nipp: eotmSelectedData.nipp,
+                    updatedAt: new Date().toISOString()
+                };
+
+                const res = await fetch(APPS_SCRIPT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await res.json();
+
+                if (result.result === "success") {
+                    await sendLogToSpreadsheet(eotmSelectedData.nipp, eotmSelectedData.nama, "Menetapkan Pegawai Terbaik Bulanan");
+
+                    Swal.fire({
+                        title: "Berhasil Disimpan!",
+                        text: "Pegawai Bulanan Terbaik berhasil diperbarui di Google Sheets.",
+                        icon: "success",
+                        confirmButtonColor: "#f06400"
+                    });
+                } else {
+                    throw new Error(result.message || "Gagal menyimpan data.");
+                }
+            } catch (err) {
+                Swal.fire("Gagal", "Gagal menyimpan ke Google Sheets: " + err.message, "error");
+            } finally {
+                btnSimpan.disabled = false;
+                btnSimpan.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Simpan Pegawai Terbaik`;
+            }
+        });
+
+        // SIMPAN / EDIT DATA PERSONEL DAN SESUAIKAN KEMBALI KE PATTERN NAMA HEADER SPREADSHEET
+        document.getElementById("personnelForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const btnSave = document.getElementById("btnSaveData");
+            const rIndex = document.getElementById("editRowIndex").value;
+
+            const inputNama = document.getElementById("inputNama").value.trim();
+            const inputNipp = document.getElementById("inputNipp").value.trim();
+            const inputJabatan = document.getElementById("inputJabatan").value;
+            const inputTempatLahir = document.getElementById("inputTempatLahir").value.trim();
+            const inputPendidikan = document.getElementById("inputPendidikan").value.trim();
+            const inputNoAsp = document.getElementById("inputNoAsp").value.trim();
+            const inputTingkat = document.getElementById("inputTingkat").value;
+            const inputBinaan = document.getElementById("inputBinaan").value;
+
+            let rawTglLahir = document.getElementById("inputTanggalLahir").value;
+            let formattedTglLahirText = formatDateToIndonesian(rawTglLahir);
+
+            let tempatTglLahirSaved = "";
+            if (inputTempatLahir && formattedTglLahirText && formattedTglLahirText !== "-") {
+                tempatTglLahirSaved = `${inputTempatLahir}, ${formattedTglLahirText}`;
+            } else if (inputTempatLahir) {
+                tempatTglLahirSaved = inputTempatLahir;
+            } else {
+                tempatTglLahirSaved = formattedTglLahirText !== "-" ? formattedTglLahirText : "";
+            }
+
+            let rawExpAsp = document.getElementById("inputExpAsp").value;
+            let formattedExpAsp = "";
+            if (rawExpAsp) {
+                let parts = rawExpAsp.split("-");
+                if (parts.length === 3) {
+                    formattedExpAsp = `${parts[2]}/${parts[1]}/${parts[0]}`;
+                }
+            }
+            
+            let rawMulai = document.getElementById("inputMulaiBekerja").value;
+            let formattedMulai = "";
+            if (rawMulai) {
+                let parts = rawMulai.split("-");
+                if (parts.length === 3) {
+                    formattedMulai = `${parts[2]}/${parts[1]}/${parts[0]}`;
+                }
+            }
+
+            btnSave.disabled = true;
+            btnSave.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+
+            try {
+                const authToken = await getFirebaseToken();
+                const isUpdate = !!rIndex;
+
+                const response = await fetch(APPS_SCRIPT_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify({
+                        action: isUpdate ? "update" : "add",
+                        authToken: authToken,
+                        sheetName: "Database",
+                        rowIndex: isUpdate ? parseInt(rIndex, 10) : null,
+                        data: {
+                            "NAMA": inputNama,
+                            "NIPP": inputNipp,
+                            "Jabatan": inputJabatan,
+                            "Tempat, Tanggal Lahir": tempatTglLahirSaved,
+                            "Pendidikan yang Diakui": inputPendidikan,
+                            "No ASP": inputNoAsp,
+                            "Tingkat": inputTingkat,
+                            "Berlaku sd.": formattedExpAsp,
+                            "Binaan": inputBinaan,
+                            "Mulai Bekerja": formattedMulai
+                        }
+                    })
+                });
+
+                const resJson = await response.json();
+                if (resJson.result === "success") {
+                    const actionLogText = isUpdate ? "Mengubah Data Personel" : "Menambahkan Personel Baru";
+                    await sendLogToSpreadsheet(inputNipp, inputNama, actionLogText);
+
+                    Swal.fire("Berhasil!", "Data personel berhasil diperbarui di Google Sheets!", "success");
+                    closeModal();
+                    fetchSpreadsheetData();
+                } else {
+                    throw new Error(resJson.message || "Gagal menyimpan data.");
+                }
+            } catch (error) {
+                Swal.fire("Gagal", "Gagal memperbarui data: " + error.message, "error");
+            } finally {
+                btnSave.disabled = false;
+                btnSave.innerText = "Simpan Perubahan";
+            }
+        });
+
+        async function deletePersonel(rIndex, nipp, nama) {
+            const confirm = await Swal.fire({
+                title: 'Hapus Personel?',
+                text: 'Data personel ini akan dihapus dari sheet database.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                confirmButtonText: 'Ya, Hapus'
+            });
+
+            if (confirm.isConfirmed) {
+                try {
+                    const authToken = await getFirebaseToken();
+
+                    const response = await fetch(APPS_SCRIPT_URL, {
+                        method: "POST",
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
+                        body: JSON.stringify({ 
+                            action: "delete", 
+                            authToken: authToken,
+                            sheetName: "Database", 
+                            rowIndex: rIndex 
+                        })
+                    });
+                    const resJson = await response.json();
+                    if (resJson.result === "success") {
+                        await sendLogToSpreadsheet(nipp, nama, "Menghapus Data Personel");
+
+                        Swal.fire("Terhapus!", "Data berhasil dihapus.", "success");
+                        fetchSpreadsheetData();
+                    } else {
+                        throw new Error(resJson.message || "Gagal menghapus data.");
+                    }
+                } catch (error) {
+                    Swal.fire("Gagal", error.message, "error");
+                }
+            }
+        }
+
+        document.getElementById('btn-toggle-menu')?.addEventListener('click', () => {
+            document.getElementById('app-sidebar').classList.toggle('collapsed');
+        });
+
+        document.addEventListener("DOMContentLoaded", fetchSpreadsheetData);
     </script>
 </body>
 </html>
