@@ -385,6 +385,14 @@
           </div>
           <ul id="unregisteredAlertList" style="margin:0; padding-left:20px; color:#78350f; font-size:0.8rem; line-height:1.7;"></ul>
         </div>
+        <div id="duplicateAlertBox" style="display:none; background:#fef2f2; border:1.5px solid #ef4444; border-left:6px solid #dc2626; border-radius:10px; padding:14px 18px; margin-bottom:18px; box-shadow:0 6px 16px rgba(0,0,0,0.12);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
+            <strong style="color:#991b1b; font-size:0.9rem;">
+              &#9888; Perhatian: Ditemukan Dinasan Dengan Dua Atau Lebih Inputan (Tetap Dimasukkan ke Tabel)
+            </strong>
+          </div>
+          <ul id="duplicateAlertList" style="margin:0; padding-left:20px; color:#7f1d1d; font-size:0.8rem; line-height:1.7;"></ul>
+        </div>
 
         <div class="filter-card">
           <div class="filter-group">
@@ -609,6 +617,34 @@
       if (e) e.stopPropagation();
       const menu = document.getElementById("tambahDropdownMenu");
       if (menu) menu.classList.toggle("show");
+    }
+
+    function renderDuplicateDinasanNotification(list) {
+      const box = document.getElementById("duplicateAlertBox");
+      const ul = document.getElementById("duplicateAlertList");
+      if (!box || !ul) return;
+
+      const dupList = Array.isArray(list) ? list : [];
+      if (dupList.length === 0) {
+        box.style.display = "none";
+        ul.innerHTML = "";
+        return;
+      }
+
+      ul.innerHTML = dupList.map(item => {
+        const masText = (item.masinis_list || []).join(" / ") || "-";
+        const asmasText = (item.asmas_list || []).join(" / ") || "-";
+        return `
+          <li>
+            <strong>[${escapeHtml(item.tanggal)}] Kode Dinasan ${escapeHtml(item.no_dinasan)}</strong>
+            (${item.jumlah_input}x inputan) &mdash;
+            <strong>Masinis:</strong> ${escapeHtml(masText)} |
+            <strong>Asmas:</strong> ${escapeHtml(asmasText)}
+            <span style="color:#b91c1c; font-weight:700;">(Harap periksa &amp; hapus jika salah satu tidak valid)</span>
+          </li>
+        `;
+      }).join("");
+      box.style.display = "block";
     }
 
     function closeTambahMenu() {
@@ -1024,8 +1060,10 @@
 
         if (result.status === "success" && Array.isArray(result.data)) {
           renderUnregisteredNotification(result.unregistered || []);
+          renderDuplicateDinasanNotification(result.duplicates || []); // <-- TAMBAHKAN INI
           deduplicateAndRenderRows(result.data);
-        } else {
+        }
+         else {
           tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; color: #ef4444; text-align: center;">Gagal memuat data.</td></tr>`;
         }
       } catch (err) {
@@ -1750,8 +1788,9 @@
           if (result.masterDinasan) applyRawMasterDinasanToMap(result.masterDinasan);
 
           renderUnregisteredNotification(result.unregistered || []);
+          renderDuplicateDinasanNotification(result.duplicates || []); // <-- TAMBAHKAN INI
           deduplicateAndRenderRows(result.data || []);
-        } else {
+         } else {
           await Promise.all([fetchMasterCrew(), fetchMasterDinasan(tanggal), fetchMasterPenyeliaR()]);
           await loadEditData();
         }
@@ -1789,6 +1828,18 @@
 
           if (Array.isArray(result.unregistered)) {
             renderUnregisteredNotification(result.unregistered);
+          }
+          if (Array.isArray(result.duplicates)) {
+            renderDuplicateDinasanNotification(result.duplicates);
+          }
+          // Jika ditemukan input ganda saat sync, tampilkan toast/popup pemberitahuan
+          if (Array.isArray(result.duplicates) && result.duplicates.length > 0) {
+            Swal.fire({
+              icon: "warning",
+              title: "Ditemukan Dinasan Ganda!",
+              html: `Terdapat <b>${result.duplicates.length} kode dinasan</b> yang memiliki 2 atau lebih inputan.<br>Semua data tetap dimasukkan ke tabel, silakan periksa kotak peringatan merah di atas tabel.`,
+              confirmButtonColor: "#dc2626"
+            });
           }
 
           const hasNoNew = msg.includes("(0 baris dinasan baru");
