@@ -456,11 +456,10 @@
     (async () => {
       try {
         await setPersistence(auth, browserLocalPersistence);
-        // Bersihkan sesi lama secara bersih saat halaman login dibuka
         if (auth.currentUser) {
           await signOut(auth);
+          localStorage.removeItem("lastActiveTime");
         }
-        localStorage.removeItem("lastActiveTime");
       } catch (e) {
         console.warn("Auth init warning:", e);
       }
