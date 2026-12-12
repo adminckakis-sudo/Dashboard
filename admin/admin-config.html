@@ -13,7 +13,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <!-- FIREBASE AUTHENTICATION & GATEKEEPER (SAMA DENGAN HOMEPAGE-ADMIN) -->
-    <!-- FIREBASE AUTHENTICATION & GATEKEEPER (SAMA DENGAN HOMEPAGE-ADMIN) -->
+    <!-- FIREBASE AUTHENTICATION & GATEKEEPER -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import {
@@ -49,7 +49,7 @@
             if (document.visibilityState === "hidden") updateLastActiveTimestamp();
         });
 
-        // Tunggu setPersistence selesai dulu baru jalankan listener onAuthStateChanged
+        // WAJIB tunggu setPersistence selesai sebelum onAuthStateChanged
         (async () => {
             try {
                 await setPersistence(auth, browserLocalPersistence);
@@ -77,11 +77,19 @@
 
                 updateLastActiveTimestamp();
 
-                const adminEmailEl = document.getElementById("admin-email");
-                if (adminEmailEl) adminEmailEl.textContent = user.email;
+                const initUI = () => {
+                    const adminEmailEl = document.getElementById("admin-email");
+                    if (adminEmailEl) adminEmailEl.textContent = user.email;
 
-                if (typeof window.loadSystemSettings === "function") {
-                    window.loadSystemSettings();
+                    if (typeof window.loadSystemSettings === "function") {
+                        window.loadSystemSettings();
+                    }
+                };
+
+                if (document.readyState === "loading") {
+                    document.addEventListener("DOMContentLoaded", initUI, { once: true });
+                } else {
+                    initUI();
                 }
             });
         })();
@@ -444,7 +452,7 @@
                         <a href="./admin-config.html" class="sidebar-sub-item active" style="color: #ffffff; background: rgba(240, 100, 0, 0.2); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Pengaturan Sistem</span>
                         </a>
-                        <a href="./import-asp.html" class="sidebar-sub-item" style="color: #ffffff; background: rgba(240, 100, 0, 0.2); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                        <a href="./import-asp.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Update Database ASP</span>
                         </a>
                     </div>
@@ -807,6 +815,7 @@
             }
 
             const btnSave = document.getElementById("btnSaveSettings");
+            const originalBtnHtml = btnSave.innerHTML;
             btnSave.disabled = true;
             btnSave.textContent = "Menyimpan...";
 
@@ -823,6 +832,7 @@
 
                 const res = await fetch(APPS_SCRIPT_URL, {
                     method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
                     body: JSON.stringify({
                         action: "saveSystemSettings",
                         authToken: authToken,
@@ -847,7 +857,7 @@
                 Swal.fire("Gagal Menyimpan", err.message, "error");
             } finally {
                 btnSave.disabled = false;
-                btnSave.textContent = "Simpan Konfigurasi Sistem";
+                btnSave.innerHTML = originalBtnHtml;
             }
         });
     </script>
