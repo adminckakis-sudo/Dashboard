@@ -16,7 +16,6 @@
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 
     <!-- FIREBASE AUTHENTICATION & GATEKEEPER -->
-    <!-- FIREBASE AUTHENTICATION & GATEKEEPER (SAMA DENGAN HOMEPAGE-ADMIN) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import {
@@ -52,7 +51,7 @@
             if (document.visibilityState === "hidden") updateLastActiveTimestamp();
         });
 
-        // Tunggu setPersistence selesai dulu baru jalankan listener onAuthStateChanged
+        // WAJIB tunggu setPersistence selesai sebelum onAuthStateChanged
         (async () => {
             try {
                 await setPersistence(auth, browserLocalPersistence);
@@ -80,34 +79,12 @@
 
                 updateLastActiveTimestamp();
 
-                const adminEmailEl = document.getElementById("admin-email");
-                if (adminEmailEl) adminEmailEl.textContent = user.email;
-
-                if (typeof window.loadSystemSettings === "function") {
-                    window.loadSystemSettings();
+                // Panggil fungsi inisialisasi khusus halaman ini jika ada
+                if (typeof window.initPageData === "function") {
+                    window.initPageData(user);
                 }
             });
         })();
-
-        window.handleLogout = function () {
-            Swal.fire({
-                title: "Konfirmasi Logout",
-                text: "Apakah Anda yakin ingin keluar dari sistem?",
-                icon: "question",
-                showCancelButton: true,
-                confirmButtonColor: "#ef4444",
-                cancelButtonColor: "#64748b",
-                confirmButtonText: "Ya, Logout",
-                cancelButtonText: "Batal"
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    localStorage.removeItem("lastActiveTime");
-                    signOut(auth).then(() => {
-                        window.location.href = "../login.html";
-                    });
-                }
-            });
-        };
     </script>
 
     <style>
