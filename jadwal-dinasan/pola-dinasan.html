@@ -26,8 +26,8 @@
   </script>
 
   <!-- FIREBASE AUTHENTICATION GATEKEEPER -->
-  <!-- FIREBASE AUTHENTICATION & GATEKEEPER (SAMA DENGAN HOMEPAGE-ADMIN) -->
-    <script type="module">
+  <!-- FIREBASE AUTHENTICATION GATEKEEPER -->
+  <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import {
             getAuth,
@@ -50,6 +50,7 @@
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         window.auth = auth;
+        window.isAuthenticatedSession = false;
 
         const TIMEOUT_LIMIT = 15 * 60 * 1000;
 
@@ -62,7 +63,14 @@
             if (document.visibilityState === "hidden") updateLastActiveTimestamp();
         });
 
-        // Tunggu setPersistence selesai dulu baru jalankan listener onAuthStateChanged
+        let resolveAuthPromise;
+        const authReadyPromise = new Promise((resolve) => {
+            resolveAuthPromise = resolve;
+        });
+
+        window.waitForAuthSession = () => authReadyPromise;
+
+        // Tunggu setPersistence selesai sebelum onAuthStateChanged
         (async () => {
             try {
                 await setPersistence(auth, browserLocalPersistence);
@@ -74,7 +82,9 @@
                 const redirectTarget = encodeURIComponent(window.location.href);
 
                 if (!user) {
-                    window.location.href = `../login.html?redirect=${redirectTarget}`;
+                    window.isAuthenticatedSession = false;
+                    resolveAuthPromise(null);
+                    window.location.replace(`../login.html?redirect=${redirectTarget}`);
                     return;
                 }
 
@@ -82,20 +92,18 @@
                 const now = Date.now();
 
                 if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
+                    window.isAuthenticatedSession = false;
                     localStorage.removeItem("lastActiveTime");
                     await signOut(auth);
-                    window.location.href = `../login.html?redirect=${redirectTarget}`;
+                    resolveAuthPromise(null);
+                    window.location.replace(`../login.html?redirect=${redirectTarget}`);
                     return;
                 }
 
                 updateLastActiveTimestamp();
-
-                const adminEmailEl = document.getElementById("admin-email");
-                if (adminEmailEl) adminEmailEl.textContent = user.email;
-
-                if (typeof window.loadSystemSettings === "function") {
-                    window.loadSystemSettings();
-                }
+                window.isAuthenticatedSession = true;
+                document.documentElement.classList.remove("auth-checking");
+                resolveAuthPromise(user);
             });
         })();
 
@@ -111,9 +119,10 @@
                 cancelButtonText: "Batal"
             }).then((result) => {
                 if (result.isConfirmed) {
+                    window.isAuthenticatedSession = false;
                     localStorage.removeItem("lastActiveTime");
                     signOut(auth).then(() => {
-                        window.location.href = "../login.html";
+                        window.location.replace("../login.html");
                     });
                 }
             });
@@ -1346,13 +1355,13 @@
                         <a href="../admin/kelola-personel.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Pengelolaan Personel</span>
                         </a>
-                        <a href="./pola-dinasan.html" class="sidebar-sub-item active" style="color:var(--kai-orange); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                        <a href="./pola-dinasan.html" class="sidebar-sub-item active style="color:var(--kai-orange); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Pola Dinasan</span>
                         </a>
                         <a href="../admin/edit-pengajuan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Sertifikasi</span>
                         </a>
-                        <a href="./import-asp.html" class="sidebar-sub-item" style="color: #ffffff; background: rgba(240, 100, 0, 0.2); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                        <a href="./import-asp.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Update Database ASP</span>
                         </a>
                         </div>
