@@ -84,7 +84,7 @@
                 if (!user) {
                     window.isAuthenticatedSession = false;
                     resolveAuthPromise(null);
-                    window.location.replace(`../login.html?redirect=${redirectTarget}`);
+                    window.location.replace(`../login-admin.html?redirect=${redirectTarget}`);
                     return;
                 }
 
@@ -96,7 +96,7 @@
                     localStorage.removeItem("lastActiveTime");
                     await signOut(auth);
                     resolveAuthPromise(null);
-                    window.location.replace(`../login.html?redirect=${redirectTarget}`);
+                    window.location.replace(`../login-admin.html?redirect=${redirectTarget}`);
                     return;
                 }
 
@@ -122,7 +122,7 @@
                     window.isAuthenticatedSession = false;
                     localStorage.removeItem("lastActiveTime");
                     signOut(auth).then(() => {
-                        window.location.replace("../login.html");
+                        window.location.replace("../login-admin.html");
                     });
                 }
             });
@@ -1592,12 +1592,12 @@
           const resolvedUser = await window.waitForAuthSession();
           if (!resolvedUser) return null;
         } else {
-          window.location.replace("../login.html");
+          window.location.replace("../login-admin.html");
           return null;
         }
       }
       if (!window.auth?.currentUser) {
-        window.location.replace("../login.html");
+        window.location.replace("../login-admin.html");
         return null;
       }
       if (requireWrite && !window.auth.currentUser.email) {
