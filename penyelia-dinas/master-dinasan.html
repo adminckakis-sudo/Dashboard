@@ -1,22 +1,1375 @@
-updateLastActiveTimestamp();
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master Template Dinasan - UPT Crew KA Kisaran</title>
 
-                const initUI = async () => {
-                    const adminEmailEl = document.getElementById("admin-email");
-                    if (adminEmailEl) adminEmailEl.textContent = user.email;
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="icon" type="image/x-icon" href="../favicon.ico">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" href="../favicon.ico">
 
-                    currentUserIsSuperAdmin = await checkIsSuperAdmin(user);
-                    const approvalSection = document.querySelector(".approval-panel");
+  <!-- Flatpickr CSS & JS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://npmcdn.com/flatpickr/dist/l10n/id.js"></script>
 
-                    if (currentUserIsSuperAdmin) {
-                        if (approvalSection) approvalSection.style.display = "block";
-                        listenPendingUsers();
-                    } else {
-                        if (approvalSection) approvalSection.style.display = "none";
-                    }
-                };
+  <!-- FIREBASE AUTHENTICATION & GATEKEEPER -->
+  <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import {
+            getAuth,
+            onAuthStateChanged,
+            signOut,
+            setPersistence,
+            browserLocalPersistence
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
-                if (document.readyState === "loading") {
-                    document.addEventListener("DOMContentLoaded", initUI, { once: true });
-                } else {
-                    await initUI();
+        const firebaseConfig = {
+            apiKey: "AIzaSyAej1I-XTtLTrOBC-qx_omRByTkmQroBZE",
+            authDomain: "login-page-dashboard.firebaseapp.com",
+            projectId: "login-page-dashboard",
+            storageBucket: "login-page-dashboard.firebasestorage.app",
+            messagingSenderId: "817524864615",
+            appId: "1:817524864615:web:fc27233cbf881e726e06c2",
+            measurementId: "G-CLG98RXRNT"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        window.auth = auth;
+
+        const TIMEOUT_LIMIT = 15 * 60 * 1000;
+
+        function updateLastActiveTimestamp() {
+            localStorage.setItem("lastActiveTime", Date.now().toString());
+        }
+
+        window.addEventListener("beforeunload", updateLastActiveTimestamp);
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") updateLastActiveTimestamp();
+        });
+
+        // WAJIB tunggu setPersistence selesai sebelum onAuthStateChanged
+        (async () => {
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+            } catch (e) {
+                console.warn("Persistence error:", e);
+            }
+
+            onAuthStateChanged(auth, async (user) => {
+                const redirectTarget = encodeURIComponent(window.location.href);
+
+                if (!user) {
+                    window.location.href = `../login.html?redirect=${redirectTarget}`;
+                    return;
                 }
+
+                const lastActive = localStorage.getItem("lastActiveTime");
+                const now = Date.now();
+
+                if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
+                    localStorage.removeItem("lastActiveTime");
+                    await signOut(auth);
+                    window.location.href = `../login.html?redirect=${redirectTarget}`;
+                    return;
+                }
+
+                updateLastActiveTimestamp();
+
+                // Panggil fungsi inisialisasi khusus halaman ini jika ada
+                if (typeof window.initPageData === "function") {
+                    window.initPageData(user);
+                }
+            });
+        })();
+    </script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-image: linear-gradient(135deg, rgba(18, 29, 66, 0.9) 0%, rgba(28, 42, 95, 0.85) 100%), url('../assets/images/assesment.jpg');
+      background-size: cover; background-position: center; background-attachment: fixed; background-repeat: no-repeat;
+      font-family: 'Montserrat', sans-serif; color: #0f172a; margin: 0; padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* HEADER CONTROLS (SERAGAM HOMEPAGE-ADMIN) */
+    .btn-menu-toggle {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      min-width: 36px;
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-menu-toggle:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-menu-toggle:focus-visible {
+      outline: 2px solid var(--kai-orange, #f06400);
+      outline-offset: 2px;
+    }
+
+    .btn-logout {
+      background-color: #dc2626;
+      color: #ffffff;
+      border: none;
+      min-height: 36px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-logout:hover {
+      background-color: #b91c1c;
+    }
+
+    .btn-logout:active {
+      transform: translateY(1px);
+    }
+
+    .btn-logout:focus-visible {
+      outline: 2px solid #ffffff;
+      outline-offset: 2px;
+    }
+
+    .form-page-container { max-width: 1580px; margin: 24px auto; padding: 0 16px; }
+    .page-title-outer { font-size: 1.5rem; font-weight: 800; color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.3); margin-bottom: 16px; text-align: center; }
+
+    .filter-card {
+      background: rgba(255, 255, 255, 0.98); border-radius: 12px; padding: 16px 20px; margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 14px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); flex-wrap: wrap;
+    }
+    .filter-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .filter-label { font-size: 0.82rem; font-weight: 700; color: #334155; }
+    .filter-select, .filter-search {
+      padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.83rem;
+      font-family: inherit; outline: none; background-color: #fff;
+    }
+    .filter-search { min-width: 240px; }
+    .filter-select:focus, .filter-search:focus { border-color: #F06400; box-shadow: 0 0 0 2px rgba(240, 100, 0, 0.15); }
+
+    .action-buttons { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn-primary-navy { background-color: #1C2A5F; color: #fff; border: none; padding: 9px 14px; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+    .btn-primary-navy:hover { background-color: #121d42; }
+    .btn-duplicate { background-color: #0f766e; color: #fff; border: none; padding: 9px 14px; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+    .btn-duplicate:hover { background-color: #115e59; }
+    .btn-add-master { background-color: #059669; color: #fff; border: none; padding: 9px 15px; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+    .btn-add-master:hover { background-color: #047857; }
+
+    .table-card { background-color: #ffffff; border-radius: 12px; padding: 18px; box-shadow: 0 15px 35px rgba(0,0,0,0.25); }
+    .table-meta-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 12px; font-size: 0.8rem; color: #475569; font-weight: 600;
+    }
+    .legend-pill {
+      background: #f1f5f9; border: 1px solid #cbd5e1; color: #1e293b;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+    }
+    .table-responsive { width: 100%; overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; -webkit-overflow-scrolling: touch; }
+
+    .master-table { width: 100%; min-width: 1120px; border-collapse: collapse; font-size: 0.8rem; background-color: #ffffff; }
+    .master-table th {
+      background-color: #1C2A5F; color: #ffffff; padding: 11px 8px; text-align: center;
+      font-weight: 700; border: 1px solid #2d3e75; font-size: 0.73rem; text-transform: uppercase; white-space: nowrap;
+    }
+    .master-table td { border: 1px solid #cbd5e1; padding: 8px 7px; text-align: center; vertical-align: middle; }
+    .master-table tbody tr.data-row:hover { background-color: #f8fafc; }
+    .master-table tbody tr.dragging { opacity: 0.45; background: #eff6ff; }
+    .master-table tbody tr.drag-over-top td { border-top: 3px solid #F06400 !important; }
+    .master-table tbody tr.drag-over-bottom td { border-bottom: 3px solid #F06400 !important; }
+
+    /* Bingkai Biru untuk Dinasan Multi-Leg */
+    .master-table tbody tr.multi-leg-row td {
+      border-top: 2px solid #1C2A5F;
+      border-bottom: 2px solid #1C2A5F;
+      background-color: #ffffff;
+    }
+    .master-table tbody tr.multi-leg-row td:first-child { border-left: 3px solid #1C2A5F; }
+    .master-table tbody tr.multi-leg-row td:last-child { border-right: 3px solid #1C2A5F; }
+
+    /* Handle Geser & Badge Kode */
+    .drag-handle {
+      cursor: grab; color: #64748b; font-size: 1rem; user-select: none;
+      display: inline-flex; align-items: center; justify-content: center; padding: 4px 6px; border-radius: 4px;
+    }
+    .drag-handle:hover { background: #e2e8f0; color: #1C2A5F; }
+    .drag-handle:active { cursor: grabbing; }
+
+    .kode-pill {
+      display: inline-block; background: #1C2A5F; color: #ffffff; font-weight: 800;
+      padding: 4px 10px; border-radius: 6px; font-size: 0.78rem; min-width: 28px;
+    }
+
+    .pola-pill {
+      display: inline-block; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;
+      font-weight: 700; font-size: 0.72rem; padding: 3px 10px; border-radius: 999px;
+    }
+    .pola-subtext { display: block; font-size: 0.68rem; color: #64748b; font-weight: 600; margin-top: 3px; }
+
+    /* Stack Multi-Leg */
+    .leg-stack { display: flex; flex-direction: column; width: 100%; }
+    .leg-line {
+      padding: 6px 6px; display: flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 28px; box-sizing: border-box;
+    }
+    .leg-line + .leg-line { border-top: 1px dashed #cbd5e1; }
+    .leg-num-badge {
+      display: inline-block; font-size: 0.68rem; font-weight: 800; padding: 1px 6px;
+      border-radius: 4px; background: #e2e8f0; color: #334155; flex-shrink: 0;
+    }
+
+    .badge-stage {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 800;
+    }
+    .badge-awal { background: #dbeafe; color: #1e40af; }
+    .badge-akhir { background: #fef3c7; color: #92400e; }
+
+    .badge-tgl-premi {
+      display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.71rem; font-weight: 700;
+    }
+    .badge-tgl-normal { background: #f1f5f9; color: #334155; }
+    .badge-tgl-h1 { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    /* Tombol Aksi */
+    .action-cell-group { display: flex; gap: 4px; justify-content: center; align-items: center; }
+    .btn-move-row {
+      background: #ffffff; color: #334155; border: 1px solid #cbd5e1; width: 26px; height: 28px;
+      border-radius: 5px; font-weight: 800; font-size: 0.72rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-move-row:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
+    .btn-move-row:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-edit-row {
+      background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; padding: 5px 10px;
+      border-radius: 5px; font-weight: 700; font-size: 0.74rem; cursor: pointer;
+    }
+    .btn-edit-row:hover { background: #1C2A5F; color: #ffffff; border-color: #1C2A5F; }
+    .btn-delete-row {
+      background: #fff1f2; color: #dc2626; border: 1px solid #fecdd3; padding: 5px 10px;
+      border-radius: 5px; font-weight: 700; font-size: 0.74rem; cursor: pointer;
+    }
+    .btn-delete-row:hover { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+
+    /* Modal Form */
+    .swal2-popup-custom {
+      overflow: hidden !important; padding: 1.25rem !important; max-height: 92vh !important;
+      display: flex !important; flex-direction: column !important;
+    }
+    .swal2-popup-custom .swal2-title { flex-shrink: 0; margin-bottom: 10px !important; font-size: 1.2rem !important; }
+    .swal2-popup-custom .swal2-html-container {
+      overflow-y: auto !important; overflow-x: hidden !important;
+      max-height: calc(92vh - 135px) !important; margin: 0 !important; padding: 4px 6px !important;
+    }
+    .swal2-popup-custom .swal2-actions { flex-shrink: 0; margin-top: 12px !important; }
+
+    .modal-form-grid { display: flex; flex-direction: column; gap: 12px; text-align: left; font-size: 0.82rem; width: 100%; box-sizing: border-box; }
+    .modal-row { display: flex; gap: 10px; width: 100%; flex-wrap: wrap; }
+    .modal-col { flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 4px; }
+    .modal-col label { font-weight: 700; color: #1e293b; font-size: 0.78rem; }
+    .modal-input {
+      width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 0.82rem; font-family: inherit; box-sizing: border-box; outline: none; background: #fff;
+    }
+    .modal-input:focus { border-color: #F06400; box-shadow: 0 0 0 2px rgba(240, 100, 0, 0.15); }
+    .input-uppercase { text-transform: uppercase; }
+    .input-rupiah { text-align: right; font-weight: 700; }
+
+    .leg-card-box {
+      border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 12px; background: #f8fafc;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .leg-card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid #e2e8f0; padding-bottom: 6px;
+    }
+    .leg-card-title { font-size: 0.8rem; font-weight: 800; color: #1C2A5F; text-transform: uppercase; }
+
+    @media (max-width: 720px) {
+      .filter-card { padding: 14px; }
+      .table-card { padding: 12px; }
+    }
+
+    /* Banner Simpan Batch Perubahan Urutan */
+    .unsaved-banner {
+      display: none;
+      background: linear-gradient(90deg, #fff7ed 0%, #ffedd5 100%);
+      border: 1.5px solid #fb923c;
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin-bottom: 14px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 6px 16px rgba(240, 100, 0, 0.14);
+    }
+    .unsaved-banner.visible { display: flex; }
+    .unsaved-banner-text {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.83rem; font-weight: 700; color: #9a3412;
+    }
+    .unsaved-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: #F06400;
+      box-shadow: 0 0 0 4px rgba(240, 100, 0, 0.2); flex-shrink: 0;
+    }
+    .unsaved-actions { display: flex; gap: 8px; align-items: center; }
+    .btn-save-batch {
+      background-color: #059669; color: #ffffff; border: none;
+      padding: 8px 16px; border-radius: 6px; font-weight: 800; font-size: 0.82rem;
+      cursor: pointer; box-shadow: 0 2px 6px rgba(5, 150, 105, 0.3);
+    }
+    .btn-save-batch:hover { background-color: #047857; }
+    .btn-cancel-batch {
+      background-color: #ffffff; color: #475569; border: 1px solid #cbd5e1;
+      padding: 8px 14px; border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .btn-cancel-batch:hover { background-color: #f1f5f9; color: #0f172a; }
+
+    /* Highlight halus pada baris yang urutannya berubah */
+    .master-table tbody tr.row-order-dirty td {
+      background-color: #f0fdf4 !important;
+    }
+
+    .btn-delete-version {
+      background-color: #dc2626; color: #fff; border: none; padding: 9px 14px;
+      border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .btn-delete-version:hover:not(:disabled) { background-color: #b91c1c; }
+    .btn-delete-version:disabled { opacity: 0.45; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+  <header class="top-header" role="banner">
+    <div class="top-header-inner">
+      <div class="header-left-group">
+        <button id="btn-toggle-menu" type="button" onclick="toggleSidebar()" class="btn-menu-toggle" title="Buka/Tutup Menu" aria-label="Buka atau tutup menu navigasi">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="brand-affiliation">
+          <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
+        </div>
+      </div>
+      <div class="header-right-group" style="display: flex; align-items: center; gap: 12px;">
+        <span id="admin-email" style="font-size: 0.78rem; font-weight: 700; color: #cbd5e1;">--</span>
+        <button type="button" class="btn-logout" onclick="handleLogout()">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-layout-wrapper">
+    <aside class="app-sidebar collapsed no-print" id="app-sidebar" aria-label="Sidebar Navigasi">
+      <div>
+        <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
+
+        <nav style="display: flex; flex-direction: column; gap: 6px;">
+          <a href="../index.html" class="sidebar-item" title="Homepage">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span class="sidebar-text">Homepage</span>
+          </a>
+          <a href="../admin/homepage-admin.html" class="sidebar-item active" title="Administrator">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14h-2v-2h2zm0-4h-2V7h2z"></path>
+            </svg>
+            <span class="sidebar-text">Administrator</span>
+          </a>
+
+          <div class="sidebar-sub-menu" style="display: flex; flex-direction: column; gap: 2px; padding-left: 16px; margin-top: 2px; border-left: 2px solid rgba(240, 100, 0, 0.3);">
+            <a href="../admin/kelola-personel.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+              <span class="sidebar-text">Pengelolaan Personel</span>
+            </a>
+            <a href="../admin/edit-pengajuan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+              <span class="sidebar-text">Sertifikasi</span>
+            </a>
+            <a href="../jadwal-dinasan/pola-dinasan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+              <span class="sidebar-text">Pola Dinasan</span>
+            </a>
+            <a href="./master-dinasan.html" class="sidebar-sub-item" style="color: #ffffff; background: rgba(240, 100, 0, 0.25); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+              <span class="sidebar-text">Master Dinasan G43</span>
+            </a>
+            <a href="./import-asp.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+              <span class="sidebar-text">Update Database ASP</span>
+            </a>          
+          </div>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="app-main-content">
+      <div class="form-page-container">
+        <h1 class="page-title-outer">Pengaturan Master Template Dinasan</h1>
+
+        <div class="filter-card">
+          <div class="filter-group">
+            <label class="filter-label" for="selectVersionFilter">Master Tanggal Aktif:</label>
+            <select id="selectVersionFilter" class="filter-select" onchange="handleVersionFilterChange()"></select>
+            <input type="text" id="inputSearchMaster" class="filter-search" placeholder="Cari No Dinasan, No KA, Relasi..." oninput="renderFilteredTable()">
+
+            <button type="button" class="btn-primary-navy" onclick="loadMasterTemplateData()">&#8635; Muat Ulang</button>
+          </div>
+
+          <div class="action-buttons">
+            <button type="button" id="btnDeleteVersion" class="btn-delete-version" onclick="deleteSelectedVersion()">Hapus Master Dinasan</button>
+            <button type="button" class="btn-duplicate" onclick="openDuplicateVersionModal()"> Salin Master Dinasan</button>
+            <button type="button" class="btn-add-master" onclick="openMasterItemModal(null)">+ Tambah Dinasan Master</button>
+          </div>
+        </div>
+
+        <div id="unsavedOrderBanner" class="unsaved-banner" role="status" aria-live="polite">
+          <div class="unsaved-banner-text">
+            <span class="unsaved-dot"></span>
+            <span id="unsavedBannerMsg">Ada perubahan urutan dinasan yang belum disimpan ke server.</span>
+          </div>
+          <div class="unsaved-actions">
+            <button type="button" class="btn-cancel-batch" onclick="discardPendingOrderChanges()">Batal</button>
+            <button type="button" class="btn-save-batch" onclick="commitPendingOrderChanges()">&#10003; Simpan Perubahan</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-meta-bar">
+            <span id="masterSummaryInfo">Memuat data master template...</span>
+            <span class="legend-pill">Bingkai Biru = 1 Pasang (Multi Leg) &bull; &#8942;&#8942; = Geser Urutan</span>
+          </div>
+
+          <div class="table-responsive">
+            <table class="master-table">
+              <thead>
+                <tr>
+                  <th style="width: 52px;">GESER</th>
+                  <th style="width: 85px;">NO DINASAN</th>
+                  <th style="width: 140px;">POLA PERJALANAN</th>
+                  <th style="width: 190px;">NO KA</th>
+                  <th style="width: 140px;">RELASI</th>
+                  <th style="width: 120px;">PREMI MAS</th>
+                  <th style="width: 120px;">PREMI ASMAS</th>
+                  <th style="width: 90px;">KETERANGAN</th>
+                  <th style="width: 115px;">SUMBER LAPORAN</th>
+                  <th style="width: 150px;">TGL LAPORAN PREMI</th>
+                  <th style="width: 155px;">AKSI</th>
+                </tr>
+              </thead>
+              <tbody id="masterTableBody">
+                <tr>
+                  <td colspan="11" style="padding: 28px; text-align: center; color: #64748b;">Memuat data master dinasan...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec";
+
+    function toggleSidebar() {
+      document.getElementById('app-sidebar').classList.toggle('collapsed');
+    }
+
+    let RAW_MASTER_ROWS = [];
+    let AVAILABLE_VERSIONS = ["DEFAULT"];
+    let ALL_GROUPED_IN_VERSION = [];
+    let VISIBLE_GROUPED_ITEMS = [];
+    let INITIAL_ROW_URUTAN_MAP = new Map();
+    let hasPendingOrderChanges = false;
+    let draggedGroupIdx = null;
+    let isSavingOrder = false;
+
+    function updateUnsavedBannerState() {
+      const banner = document.getElementById("unsavedOrderBanner");
+      const msgEl = document.getElementById("unsavedBannerMsg");
+      if (!banner) return;
+
+      let changedGroups = 0;
+      ALL_GROUPED_IN_VERSION.forEach(group => {
+        const isGroupChanged = group.legs.some(leg => INITIAL_ROW_URUTAN_MAP.get(leg.rowIndex) !== leg.urutan);
+        if (isGroupChanged) changedGroups++;
+      });
+
+      hasPendingOrderChanges = changedGroups > 0;
+      banner.classList.toggle("visible", hasPendingOrderChanges);
+      if (msgEl && hasPendingOrderChanges) {
+        msgEl.textContent = `Perubahan urutan belum disimpan (${changedGroups} dinasan berubah posisi). Klik "Simpan Perubahan" untuk menerapkan.`;
+      }
+    }
+
+    function captureInitialOrderSnapshot() {
+      INITIAL_ROW_URUTAN_MAP = new Map();
+      RAW_MASTER_ROWS.forEach(r => {
+        INITIAL_ROW_URUTAN_MAP.set(r.rowIndex, r.urutan);
+      });
+      hasPendingOrderChanges = false;
+      updateUnsavedBannerState();
+    }
+
+    async function deleteSelectedVersion() {
+      const selectedVersion = document.getElementById("selectVersionFilter")?.value || "DEFAULT";
+      if (selectedVersion === "DEFAULT") {
+        Swal.fire("Tidak Diizinkan", "Versi DEFAULT tidak dapat dihapus sekaligus.", "warning");
+        return;
+      }
+
+      const rowsInVersion = RAW_MASTER_ROWS.filter(r => (r.tanggal_aktif || "DEFAULT") === selectedVersion);
+      if (rowsInVersion.length === 0) {
+        Swal.fire("Kosong", "Tidak ada data pada master dinasan tanggal ini.", "info");
+        return;
+      }
+
+      const confirm = await Swal.fire({
+        title: "Hapus Seluruh Master Dinasan Tanggal Ini?",
+        html: `Yakin ingin menghapus versi <b>${escapeHtml(formatTanggalIndo(selectedVersion))}</b>?<br><span style="color:#dc2626;font-size:0.82rem;">Semua <b>${rowsInVersion.length} baris</b> pada tanggal ini akan dihapus permanen.</span>`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#dc2626",
+        cancelButtonColor: "#64748b",
+        confirmButtonText: "Ya, Hapus Versi Ini!",
+        cancelButtonText: "Batal"
+      });
+
+      if (!confirm.isConfirmed) return;
+
+      Swal.fire({ title: "Menghapus Dinasan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "deleteMasterTemplateItem",
+            rowIndices: rowsInVersion.map(r => Number(r.rowIndex))
+          })
+        });
+        const json = await res.json();
+
+        if (json.status === "success") {
+          hasPendingOrderChanges = false;
+          await loadMasterTemplateData();
+          Swal.fire({ icon: "success", title: "Versi Terhapus", text: `Versi ${formatTanggalIndo(selectedVersion)} berhasil dihapus.`, timer: 1300, showConfirmButton: false });
+        } else {
+          Swal.fire("Gagal", json.message || "Gagal menghapus master dinasan.", "error");
+        }
+      } catch (err) {
+        console.error(err);
+        Swal.fire("Error", "Gagal terhubung ke server.", "error");
+      }
+    }
+
+    async function handleVersionFilterChange() {
+      const select = document.getElementById("selectVersionFilter");
+      if (hasPendingOrderChanges) {
+        const confirm = await Swal.fire({
+          title: "Perubahan Belum Disimpan",
+          text: "Perubahan urutan pada versi ini belum disimpan. Simpan sekarang sebelum pindah versi?",
+          icon: "warning",
+          showDenyButton: true,
+          showCancelButton: true,
+          confirmButtonText: "Simpan & Pindah",
+          denyButtonText: "Abaikan Perubahan",
+          cancelButtonText: "Batal",
+          confirmButtonColor: "#059669",
+          denyButtonColor: "#ef4444"
+        });
+
+        if (confirm.isDismissed) {
+          select.value = select.dataset.lastValidVersion || select.value;
+          return;
+        }
+        if (confirm.isConfirmed) {
+          await commitPendingOrderChanges();
+        } else if (confirm.isDenied) {
+          discardPendingOrderChanges(true);
+        }
+      }
+      select.dataset.lastValidVersion = select.value;
+      renderFilteredTable();
+    }
+
+    function escapeHtml(unsafe) {
+      return String(unsafe ?? '')
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatRupiah(num) {
+      const n = Number(num) || 0;
+      return "Rp " + n.toLocaleString("id-ID");
+    }
+
+    function formatRupiahInput(val) {
+      if (val === "" || val === null || val === undefined) return "Rp 0";
+      const num = String(val).replace(/\D/g, "");
+      return "Rp " + (Number(num) || 0).toLocaleString("id-ID");
+    }
+
+    function cleanRupiahToNumber(val) {
+      if (!val && val !== 0) return 0;
+      return Number(String(val).replace(/\D/g, "")) || 0;
+    }
+
+    function formatTanggalIndo(ymd) {
+      if (!ymd || ymd === "DEFAULT") return "DEFAULT (Berlaku Umum)";
+      const parts = String(ymd).split("-");
+      if (parts.length !== 3) return ymd;
+      const bulan = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+      const mIdx = parseInt(parts[1], 10) - 1;
+      return `${parseInt(parts[2], 10)} ${bulan[mIdx] || parts[1]} ${parts[0]}`;
+    }
+
+    function populateVersionDropdown() {
+      const select = document.getElementById("selectVersionFilter");
+      if (!select) return;
+      const prevSelected = select.value;
+
+      const sortedVersions = [...AVAILABLE_VERSIONS].sort((a, b) => {
+        if (a === "DEFAULT") return -1;
+        if (b === "DEFAULT") return 1;
+        return b.localeCompare(a);
+      });
+
+      select.innerHTML = sortedVersions.map(v =>
+        `<option value="${escapeHtml(v)}">${escapeHtml(formatTanggalIndo(v))}</option>`
+      ).join("");
+
+      if (prevSelected && sortedVersions.includes(prevSelected)) {
+        select.value = prevSelected;
+      } else {
+        const nonDefault = sortedVersions.filter(v => v !== "DEFAULT");
+        select.value = nonDefault.length > 0 ? nonDefault[0] : "DEFAULT";
+      }
+    }
+
+    function buildGroupedMasterItems(rowsForVersion) {
+      const sorted = [...rowsForVersion].sort((a, b) => (a.urutan - b.urutan) || (a.rowIndex - b.rowIndex));
+      const groups = [];
+      const groupByKey = {};
+
+      sorted.forEach(r => {
+        const dUpper = String(r.no_dinasan || "").trim().toUpperCase();
+        const ketUpper = String(r.keterangan_default || "").trim().toUpperCase();
+        const candidateKey = dUpper || `ROW_${r.rowIndex}`;
+
+        const existing = groupByKey[candidateKey];
+        if (existing) {
+          existing.legs.push(r);
+          existing.rowIndices.push(r.rowIndex);
+          if (r.urutan < existing.urutan) existing.urutan = r.urutan;
+          if (!existing.keterangan_default && ketUpper) {
+            existing.keterangan_default = r.keterangan_default || "";
+          }
+        } else {
+          const item = {
+            no_dinasan: r.no_dinasan,
+            keterangan_default: r.keterangan_default || "",
+            laporan_dinas: r.laporan_dinas || "AWAL",
+            tanggal_aktif: r.tanggal_aktif || "",
+            tanggal_laporan_premi: r.tanggal_laporan_premi || "Sesuai Tanggal Input",
+            urutan: r.urutan,
+            rowIndices: [r.rowIndex],
+            legs: [r]
+          };
+          groups.push(item);
+          groupByKey[candidateKey] = item;
+        }
+      });
+
+      groups.sort((a, b) => a.urutan - b.urutan);
+      return groups;
+    }
+
+    function formatLegSingleField(masVal, asmasVal) {
+      const m = String(masVal || "").trim();
+      const a = String(asmasVal || "").trim();
+      if (m && a && m !== a) return `${m} / ${a}`;
+      return m || a || "-";
+    }
+
+    function renderFilteredTable() {
+      const tbody = document.getElementById("masterTableBody");
+      const summaryEl = document.getElementById("masterSummaryInfo");
+      const selectedVersion = document.getElementById("selectVersionFilter")?.value || "DEFAULT";
+      const keyword = String(document.getElementById("inputSearchMaster")?.value || "").trim().toUpperCase();
+
+      const btnDelVer = document.getElementById("btnDeleteVersion");
+      if (btnDelVer) btnDelVer.disabled = (selectedVersion === "DEFAULT");
+
+      const rowsInVersion = RAW_MASTER_ROWS.filter(r => (r.tanggal_aktif || "DEFAULT") === selectedVersion);
+      ALL_GROUPED_IN_VERSION = buildGroupedMasterItems(rowsInVersion);
+
+      VISIBLE_GROUPED_ITEMS = ALL_GROUPED_IN_VERSION.filter(item => {
+        if (!keyword) return true;
+        const haystack = [
+          item.no_dinasan,
+          item.keterangan_default,
+          item.laporan_dinas,
+          item.tanggal_laporan_premi,
+          ...item.legs.flatMap(l => [l.no_ka_mas, l.relasi_mas, l.no_ka_asmas, l.relasi_asmas])
+        ].join(" ").toUpperCase();
+        return haystack.includes(keyword);
+      });
+
+      const canReorder = !keyword;
+
+      if (summaryEl) {
+        summaryEl.textContent = `${VISIBLE_GROUPED_ITEMS.length} Kode Dinasan (${rowsInVersion.length} Baris) • Versi: ${formatTanggalIndo(selectedVersion)}`;
+      }
+
+      if (VISIBLE_GROUPED_ITEMS.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" style="padding: 26px; text-align: center; color: #64748b;">Tidak ada template dinasan pada filter ini. Klik <strong>+ Tambah Dinasan Master</strong> untuk menambahkan.</td></tr>`;
+        updateUnsavedBannerState();
+        return;
+      }
+
+      const htmlParts = [];
+
+      VISIBLE_GROUPED_ITEMS.forEach((item, idx) => {
+        const legCount = item.legs.length;
+        const isMultiLeg = legCount > 1;
+        const primaryLeg = item.legs[0];
+
+        const polaHtml = isMultiLeg
+          ? `<span class="pola-pill">Pulang &amp; Pergi (PP)</span><span class="pola-subtext">1 Pasang (${legCount} baris)</span>`
+          : `<span class="pola-pill">1 Perjalanan</span>`;
+
+        const renderLegStack = (extractor) => {
+          if (!isMultiLeg) return `<span style="font-weight:700;">${escapeHtml(extractor(primaryLeg))}</span>`;
+          return `<div class="leg-stack">${item.legs.map((leg, lIdx) =>
+            `<div class="leg-line"><span class="leg-num-badge">#${lIdx + 1}</span><span style="font-weight:700;">${escapeHtml(extractor(leg))}</span></div>`
+          ).join("")}</div>`;
+        };
+
+        const renderStageStack = () => {
+          return `<div class="leg-stack">${item.legs.map(leg => {
+            const st = String(leg.laporan_dinas || "AWAL").toUpperCase();
+            const cls = st === "AKHIR" ? "badge-akhir" : "badge-awal";
+            return `<div class="leg-line"><span class="badge-stage ${cls}">${escapeHtml(st)}</span></div>`;
+          }).join("")}</div>`;
+        };
+
+        const renderTglPremiStack = () => {
+          return `<div class="leg-stack">${item.legs.map(leg => {
+            const isH1 = String(leg.tanggal_laporan_premi || "").toLowerCase().includes("sebelumnya");
+            const label = isH1 ? "H-1 (Tgl Sebelumnya)" : "Sesuai Tanggal Input";
+            const cls = isH1 ? "badge-tgl-h1" : "badge-tgl-normal";
+            return `<div class="leg-line"><span class="badge-tgl-premi ${cls}">${label}</span></div>`;
+          }).join("")}</div>`;
+        };
+
+        const isOrderDirty = item.legs.some(leg => INITIAL_ROW_URUTAN_MAP.get(leg.rowIndex) !== leg.urutan);
+
+        htmlParts.push(`
+          <tr class="data-row ${isMultiLeg ? 'multi-leg-row' : ''} ${isOrderDirty ? 'row-order-dirty' : ''}"
+              data-idx="${idx}"
+              draggable="${canReorder ? 'true' : 'false'}"
+              ondragstart="handleDragStart(event, ${idx})"
+              ondragover="handleDragOver(event)"
+              ondragleave="handleDragLeave(event)"
+              ondrop="handleDrop(event, ${idx})"
+              ondragend="handleDragEnd(event)">
+            <td>
+              <span class="drag-handle" title="${canReorder ? 'Geser untuk mengubah urutan' : 'Kosongkan pencarian untuk menggeser urutan'}">&#8942;&#8942;</span>
+            </td>
+            <td><span class="kode-pill">${escapeHtml(item.no_dinasan)}</span></td>
+            <td>${polaHtml}</td>
+            <td>${renderLegStack(l => formatLegSingleField(l.no_ka_mas, l.no_ka_asmas))}</td>
+            <td>${renderLegStack(l => formatLegSingleField(l.relasi_mas, l.relasi_asmas))}</td>
+            <td style="text-align:right;">${renderLegStack(l => formatRupiah(l.rate_mas))}</td>
+            <td style="text-align:right;">${renderLegStack(l => formatRupiah(l.rate_asmas))}</td>
+            <td>${escapeHtml(item.keterangan_default || "-")}</td>
+            <td>${renderStageStack()}</td>
+            <td>${renderTglPremiStack()}</td>
+            <td>
+              <div class="action-cell-group">
+                <button type="button" class="btn-move-row" title="Geser Naik" ${(!canReorder || idx === 0) ? 'disabled' : ''} onclick="moveGroupStep(${idx}, -1)">&#8963;</button>
+                <button type="button" class="btn-move-row" title="Geser Turun" ${(!canReorder || idx === VISIBLE_GROUPED_ITEMS.length - 1) ? 'disabled' : ''} onclick="moveGroupStep(${idx}, 1)">&#8964;</button>
+                <button type="button" class="btn-edit-row" onclick="openMasterItemModal(${idx})">Edit</button>
+                <button type="button" class="btn-delete-row" onclick="deleteMasterItem(${idx})">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `);
+      });
+
+      tbody.innerHTML = htmlParts.join("");
+      updateUnsavedBannerState();
+    }
+
+    // =========================================================================
+    // DRAG & DROP + TOMBOL NAIK/TURUN (BATCH PENDING + SIMPAN PERUBAHAN)
+    // =========================================================================
+    function handleDragStart(e, idx) {
+      draggedGroupIdx = idx;
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", String(idx));
+      e.currentTarget.classList.add("dragging");
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      const tr = e.currentTarget;
+      const rect = tr.getBoundingClientRect();
+      const isTop = (e.clientY - rect.top) < rect.height / 2;
+      tr.classList.toggle("drag-over-top", isTop);
+      tr.classList.toggle("drag-over-bottom", !isTop);
+    }
+
+    function handleDragLeave(e) {
+      e.currentTarget.classList.remove("drag-over-top", "drag-over-bottom");
+    }
+
+    function handleDragEnd(e) {
+      e.currentTarget.classList.remove("dragging");
+      document.querySelectorAll(".drag-over-top, .drag-over-bottom").forEach(el => {
+        el.classList.remove("drag-over-top", "drag-over-bottom");
+      });
+    }
+
+    function handleDrop(e, targetIdx) {
+      e.preventDefault();
+      const tr = e.currentTarget;
+      const rect = tr.getBoundingClientRect();
+      const insertBefore = (e.clientY - rect.top) < rect.height / 2;
+      tr.classList.remove("drag-over-top", "drag-over-bottom");
+
+      if (draggedGroupIdx === null || draggedGroupIdx === targetIdx) return;
+
+      const list = [...ALL_GROUPED_IN_VERSION];
+      const [moved] = list.splice(draggedGroupIdx, 1);
+      let newPos = targetIdx;
+      if (draggedGroupIdx < targetIdx) newPos -= 1;
+      if (!insertBefore) newPos += 1;
+
+      list.splice(Math.max(0, Math.min(list.length, newPos)), 0, moved);
+      draggedGroupIdx = null;
+      stageNewOrderLocally(list);
+    }
+
+    function moveGroupStep(idx, delta) {
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= ALL_GROUPED_IN_VERSION.length) return;
+      const list = [...ALL_GROUPED_IN_VERSION];
+      const [moved] = list.splice(idx, 1);
+      list.splice(targetIdx, 0, moved);
+      stageNewOrderLocally(list);
+    }
+
+    function stageNewOrderLocally(orderedGroups) {
+      let seq = 1;
+      const rowUrutanMap = new Map();
+
+      orderedGroups.forEach(group => {
+        group.urutan = seq;
+        group.legs.forEach(leg => {
+          leg.urutan = seq;
+          rowUrutanMap.set(leg.rowIndex, seq);
+          seq++;
+        });
+      });
+
+      RAW_MASTER_ROWS.forEach(r => {
+        if (rowUrutanMap.has(r.rowIndex)) {
+          r.urutan = rowUrutanMap.get(r.rowIndex);
+        }
+      });
+
+      renderFilteredTable();
+    }
+
+    function discardPendingOrderChanges(silent = false) {
+      RAW_MASTER_ROWS.forEach(r => {
+        if (INITIAL_ROW_URUTAN_MAP.has(r.rowIndex)) {
+          r.urutan = INITIAL_ROW_URUTAN_MAP.get(r.rowIndex);
+        }
+      });
+      hasPendingOrderChanges = false;
+      renderFilteredTable();
+      if (!silent) {
+        Swal.fire({ icon: "info", title: "Dibatalkan", text: "Urutan dikembalikan ke posisi tersimpan terakhir.", timer: 1100, showConfirmButton: false });
+      }
+    }
+
+    async function commitPendingOrderChanges() {
+      if (isSavingOrder || !hasPendingOrderChanges) return;
+      isSavingOrder = true;
+
+      const updates = [];
+      ALL_GROUPED_IN_VERSION.forEach(group => {
+        group.legs.forEach(leg => {
+          updates.push({ rowIndex: Number(leg.rowIndex), urutan: Number(leg.urutan) });
+        });
+      });
+
+      Swal.fire({ title: "Menyimpan Perubahan Urutan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "reorderMasterTemplate", updates })
+        });
+        const json = await res.json();
+        if (json.status === "success") {
+          captureInitialOrderSnapshot();
+          renderFilteredTable();
+          Swal.fire({ icon: "success", title: "Tersimpan", text: "Perubahan urutan berhasil disimpan.", timer: 1200, showConfirmButton: false });
+        } else {
+          Swal.fire("Gagal Menyimpan Urutan", json.message || "Terjadi kesalahan.", "error");
+        }
+      } catch (err) {
+        console.error(err);
+        Swal.fire("Error", "Gagal menyinkronkan urutan ke server.", "error");
+      } finally {
+        isSavingOrder = false;
+      }
+    }
+
+    // Helper sinkronisasi urutan setelah tambah/edit/hapus item di modal
+    async function syncCurrentOrderSilently() {
+      let seq = 1;
+      const updates = [];
+      ALL_GROUPED_IN_VERSION.forEach(group => {
+        group.legs.forEach(leg => {
+          updates.push({ rowIndex: Number(leg.rowIndex), urutan: seq++ });
+        });
+      });
+      if (updates.length === 0) return;
+      await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "reorderMasterTemplate", updates })
+      });
+      await loadMasterTemplateData();
+    }
+
+    window.addEventListener("beforeunload", function (e) {
+      if (hasPendingOrderChanges) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
+    async function loadMasterTemplateData() {
+      const tbody = document.getElementById("masterTableBody");
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="11" style="padding: 28px; text-align: center; color: #475569; font-weight: 600;">Memuat Database...</td></tr>`;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}?action=getMasterTemplateRaw`);
+        const result = await res.json();
+
+        if (result.status === "success") {
+          RAW_MASTER_ROWS = Array.isArray(result.data) ? result.data : [];
+          AVAILABLE_VERSIONS = Array.isArray(result.versions) && result.versions.length > 0
+            ? result.versions
+            : ["DEFAULT"];
+          populateVersionDropdown();
+          const sel = document.getElementById("selectVersionFilter");
+          if (sel) sel.dataset.lastValidVersion = sel.value;
+          captureInitialOrderSnapshot();
+          renderFilteredTable();
+        } else {
+          tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; text-align: center; color: #ef4444;">${escapeHtml(result.message || "Gagal memuat data.")}</td></tr>`;
+        }
+      } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; text-align: center; color: #ef4444;">Kesalahan jaringan saat memuat data.</td></tr>`;
+      }
+    }
+
+    // =========================================================================
+    // MODAL TAMBAH / EDIT DINASAN (MULTI LEG)
+    // =========================================================================
+    function buildLegFormHtml(legIndex, legData = {}, removable = false) {
+      const n = legIndex + 1;
+      const combinedKa = formatLegSingleField(legData.no_ka_mas, legData.no_ka_asmas);
+      const combinedRel = formatLegSingleField(legData.relasi_mas, legData.relasi_asmas);
+      const kaVal = combinedKa === "-" ? "" : combinedKa;
+      const relVal = combinedRel === "-" ? "" : combinedRel;
+      const premiMas = formatRupiahInput(legData.rate_mas || 0);
+      const premiAsmas = formatRupiahInput(legData.rate_asmas || 0);
+
+      const legStage = String(legData.laporan_dinas || "AWAL").trim().toUpperCase();
+      const legIsH1 = String(legData.tanggal_laporan_premi || "").toLowerCase().includes("sebelumnya")
+        || String(legData.tanggal_laporan_premi || "").trim().toUpperCase() === "H-1";
+
+      return `
+        <div class="leg-card-box" id="legBox_${legIndex}" data-leg-index="${legIndex}">
+          <div class="leg-card-header">
+            <span class="leg-card-title">Bagian Perjalanan #${n}</span>
+            ${removable ? `<button type="button" onclick="removeLegBox(${legIndex})" style="background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; border-radius:4px; padding:3px 8px; font-size:0.72rem; font-weight:700; cursor:pointer;">Hapus #${n}</button>` : ''}
+          </div>
+          <div class="modal-row">
+            <div class="modal-col">
+              <label>Nomor KA:</label>
+              <input type="text" id="leg_${legIndex}_ka" class="modal-input input-uppercase" value="${escapeHtml(kaVal)}" placeholder="Contoh: U56 atau U52 / U53">
+            </div>
+            <div class="modal-col">
+              <label>Relasi:</label>
+              <input type="text" id="leg_${legIndex}_rel" class="modal-input input-uppercase" value="${escapeHtml(relVal)}" placeholder="Contoh: KIS-RAP">
+            </div>
+          </div>
+          <div class="modal-row">
+            <div class="modal-col">
+              <label>Sumber Laporan (#${n}):</label>
+              <select id="leg_${legIndex}_laporan" class="modal-input">
+                <option value="AWAL" ${legStage !== "AKHIR" ? "selected" : ""}>AWAL (Form Awal Dinas)</option>
+                <option value="AKHIR" ${legStage === "AKHIR" ? "selected" : ""}>AKHIR (Form Akhir Dinas)</option>
+              </select>
+            </div>
+            <div class="modal-col">
+              <label>Tanggal Laporan Premi (#${n}):</label>
+              <select id="leg_${legIndex}_tgl_premi" class="modal-input">
+                <option value="Sesuai Tanggal Input" ${!legIsH1 ? "selected" : ""}>Sesuai Tanggal Input</option>
+                <option value="H-1" ${legIsH1 ? "selected" : ""}>H-1 (Tanggal Sebelumnya)</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-row">
+            <div class="modal-col">
+              <label>Premi Masinis (Rp):</label>
+              <input type="text" id="leg_${legIndex}_premi_mas" class="modal-input input-rupiah" value="${premiMas}" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)">
+            </div>
+            <div class="modal-col">
+              <label>Premi Asmas (Rp):</label>
+              <input type="text" id="leg_${legIndex}_premi_asmas" class="modal-input input-rupiah" value="${premiAsmas}" onblur="this.value = formatRupiahInput(this.value)" onfocus="this.value = cleanRupiahToNumber(this.value)">
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    let modalLegCounter = 1;
+
+    window.addLegBox = function() {
+      const container = document.getElementById("legsContainer");
+      if (!container) return;
+      const idx = modalLegCounter++;
+      container.insertAdjacentHTML("beforeend", buildLegFormHtml(idx, {}, true));
+    };
+
+    window.removeLegBox = function(legIndex) {
+      const box = document.getElementById(`legBox_${legIndex}`);
+      if (box) box.remove();
+    };
+
+    function openMasterItemModal(visibleIdx, customInsertUrutan = null) {
+      const isEdit = visibleIdx !== null && VISIBLE_GROUPED_ITEMS[visibleIdx];
+      const item = isEdit ? VISIBLE_GROUPED_ITEMS[visibleIdx] : null;
+      const selectedVersion = document.getElementById("selectVersionFilter")?.value || "DEFAULT";
+
+      const maxUrutan = ALL_GROUPED_IN_VERSION.reduce((max, g) => {
+        const lastLegU = g.legs[g.legs.length - 1]?.urutan || g.urutan || 0;
+        return Math.max(max, Number(lastLegU) || 0);
+      }, 0);
+
+      const targetUrutan = isEdit
+        ? item.urutan
+        : (customInsertUrutan !== null ? customInsertUrutan : (maxUrutan + 1));
+
+      const defaultTglAktif = isEdit
+        ? (item.tanggal_aktif || "")
+        : (selectedVersion === "DEFAULT" ? "" : selectedVersion);
+
+      const legsInit = isEdit && item.legs.length > 0 ? item.legs : [{}];
+      modalLegCounter = legsInit.length;
+
+      Swal.fire({
+        title: isEdit ? `Edit Master Dinasan: ${item.no_dinasan}` : "Tambah Master Template Dinasan",
+        width: "760px",
+        customClass: { popup: "swal2-popup-custom" },
+        html: `
+          <div class="modal-form-grid">
+            <div class="modal-row">
+              <div class="modal-col" style="flex: 1;">
+                <label>No Dinasan: *</label>
+                <input type="text" id="mNoDinasan" class="modal-input input-uppercase" value="${escapeHtml(isEdit ? item.no_dinasan : '')}" placeholder="Contoh: 1 A, 2, 15">
+              </div>
+              <div class="modal-col" style="flex: 1;">
+                <label>Keterangan Default:</label>
+                <input type="text" id="mKetDef" class="modal-input input-uppercase" value="${escapeHtml(isEdit ? item.keterangan_default : '')}" placeholder="Opsional (misal: RAP)">
+              </div>
+              <div class="modal-col" style="flex: 1;">
+                <label>Versi Tanggal Aktif:</label>
+                <input type="text" id="mTanggalAktif" class="modal-input" value="${escapeHtml(defaultTglAktif)}" placeholder="Kosongkan = DEFAULT">
+              </div>
+            </div>
+
+            <div id="legsContainer" style="display:flex; flex-direction:column; gap:10px;">
+              ${legsInit.map((leg, i) => buildLegFormHtml(i, leg, i > 0)).join("")}
+            </div>
+
+            <div>
+              <button type="button" onclick="addLegBox()"
+                style="background:#eff6ff; color:#1d4ed8; border:1px dashed #93c5fd; border-radius:6px; padding:7px 12px; font-size:0.78rem; font-weight:700; cursor:pointer;">
+                + Tambah Pasangan / Baris KA
+              </button>
+            </div>
+          </div>
+        `,
+        didOpen: () => {
+          flatpickr("#mTanggalAktif", {
+            locale: "id",
+            dateFormat: "Y-m-d",
+            altInput: true,
+            altFormat: "d F Y",
+            allowInput: true,
+            defaultDate: defaultTglAktif || null
+          });
+        },
+        showCancelButton: true,
+        confirmButtonText: isEdit ? "Simpan Perubahan" : "Simpan Master Baru",
+        cancelButtonText: "Batal",
+        confirmButtonColor: "#059669",
+        preConfirm: () => {
+          const noDinasan = String(document.getElementById("mNoDinasan")?.value || "").trim().toUpperCase();
+          if (!noDinasan) {
+            Swal.showValidationMessage("No Dinasan wajib diisi!");
+            return false;
+          }
+
+          if (!isEdit) {
+            const duplicateGroup = ALL_GROUPED_IN_VERSION.find(
+              g => String(g.no_dinasan || "").trim().toUpperCase() === noDinasan
+            );
+            if (duplicateGroup) {
+              Swal.showValidationMessage(`Kode Dinasan "${noDinasan}" sudah ada pada versi ini. Gunakan tombol Edit pada baris "${noDinasan}" untuk menambah perjalanan!`);
+              return false;
+            }
+          }
+
+          const legBoxes = Array.from(document.querySelectorAll("#legsContainer .leg-card-box"));
+          const legs = legBoxes.map(box => {
+            const idx = box.dataset.legIndex;
+            const rawKa = String(document.getElementById(`leg_${idx}_ka`)?.value || "").trim().toUpperCase();
+            const rawRel = String(document.getElementById(`leg_${idx}_rel`)?.value || "").trim().toUpperCase();
+            const laporanDinas = String(document.getElementById(`leg_${idx}_laporan`)?.value || "AWAL").trim().toUpperCase();
+            const tglLaporanPremi = String(document.getElementById(`leg_${idx}_tgl_premi`)?.value || "Sesuai Tanggal Input").trim();
+            const premiMas = cleanRupiahToNumber(document.getElementById(`leg_${idx}_premi_mas`)?.value);
+            const premiAsmas = cleanRupiahToNumber(document.getElementById(`leg_${idx}_premi_asmas`)?.value);
+
+            return {
+              no_ka: rawKa,
+              relasi: rawRel,
+              no_ka_mas: rawKa,
+              relasi_mas: rawRel,
+              rate_mas: premiMas,
+              no_ka_asmas: rawKa,
+              relasi_asmas: rawRel,
+              rate_asmas: premiAsmas,
+              laporan_dinas: laporanDinas,
+              tanggal_laporan_premi: tglLaporanPremi
+            };
+          }).filter(l => l.no_ka);
+
+          if (legs.length === 0) {
+            Swal.showValidationMessage("Minimal isi Nomor KA pada Bagian Perjalanan #1!");
+            return false;
+          }
+
+          return {
+            rowIndices: isEdit ? item.rowIndices : [],
+            no_dinasan: noDinasan,
+            urutan: targetUrutan,
+            keterangan_default: String(document.getElementById("mKetDef")?.value || "").trim().toUpperCase(),
+            laporan_dinas: legs[0].laporan_dinas,
+            tanggal_aktif: String(document.getElementById("mTanggalAktif")?.value || "").trim(),
+            tanggal_laporan_premi: legs[0].tanggal_laporan_premi,
+            legs: legs
+          };
+        }
+      }).then(async (res) => {
+        if (!res.isConfirmed) return;
+
+        Swal.fire({ title: "Menyimpan Master Dinasan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "saveMasterTemplateItem",
+              ...res.value
+            })
+          });
+          const json = await response.json();
+
+          if (json.status === "success") {
+            await loadMasterTemplateData();
+            const savedVer = res.value.tanggal_aktif || "DEFAULT";
+            const sel = document.getElementById("selectVersionFilter");
+            if (sel && Array.from(sel.options).some(o => o.value === savedVer)) {
+              sel.value = savedVer;
+              renderFilteredTable();
+            }
+            await syncCurrentOrderSilently();
+            Swal.fire({ icon: "success", title: "Berhasil", text: json.message, timer: 1200, showConfirmButton: false });
+          } else {
+            Swal.fire("Gagal", json.message || "Gagal menyimpan data.", "error");
+          }
+        } catch (err) {
+          console.error(err);
+          Swal.fire("Error", "Gagal terhubung ke server.", "error");
+        }
+      });
+    }
+
+    async function deleteMasterItem(visibleIdx) {
+      const item = VISIBLE_GROUPED_ITEMS[visibleIdx];
+      if (!item) return;
+
+      const confirm = await Swal.fire({
+        title: "Hapus Template Dinasan?",
+        html: `Yakin ingin menghapus dinasan <b>${escapeHtml(item.no_dinasan)}</b> (${item.rowIndices.length} baris) dari Master Template?`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#ef4444",
+        cancelButtonColor: "#64748b",
+        confirmButtonText: "Ya, Hapus!",
+        cancelButtonText: "Batal"
+      });
+
+      if (!confirm.isConfirmed) return;
+
+      Swal.fire({ title: "Menghapus...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "deleteMasterTemplateItem",
+            rowIndices: item.rowIndices
+          })
+        });
+        const json = await res.json();
+
+        if (json.status === "success") {
+          await loadMasterTemplateData();
+          await syncCurrentOrderSilently();
+          Swal.fire({ icon: "success", title: "Terhapus", text: json.message, timer: 1200, showConfirmButton: false });
+        } else {
+          Swal.fire("Gagal", json.message || "Gagal menghapus data.", "error");
+        }
+      } catch (err) {
+        console.error(err);
+        Swal.fire("Error", "Gagal menghapus data di server.", "error");
+      }
+    }
+
+    function openDuplicateVersionModal() {
+      const currentVersion = document.getElementById("selectVersionFilter")?.value || "DEFAULT";
+      const optionsHtml = AVAILABLE_VERSIONS.map(v =>
+        `<option value="${escapeHtml(v)}" ${v === currentVersion ? "selected" : ""}>${escapeHtml(formatTanggalIndo(v))}</option>`
+      ).join("");
+
+      Swal.fire({
+        title: "Salin Master Dinasan Aktif",
+        width: "480px",
+        html: `
+          <div class="modal-form-grid">
+            <div class="modal-col">
+              <label>Salin Dari Versi Sumber:</label>
+              <select id="dupSourceVersion" class="modal-input">${optionsHtml}</select>
+            </div>
+            <div class="modal-col">
+              <label>Tanggal Aktif Baru: *</label>
+              <input type="text" id="dupTargetDate" class="modal-input" placeholder="Pilih tanggal mulai berlaku...">
+            </div>
+            <div style="font-size:0.75rem; color:#475569; background:#f8fafc; padding:8px 10px; border-radius:6px; border:1px solid #e2e8f0;">
+              Seluruh baris template dari versi sumber akan disalin ke tanggal aktif baru tanpa mengubah versi lama.
+            </div>
+          </div>
+        `,
+        didOpen: () => {
+          flatpickr("#dupTargetDate", {
+            locale: "id",
+            dateFormat: "Y-m-d",
+            altInput: true,
+            altFormat: "d F Y"
+          });
+        },
+        showCancelButton: true,
+        confirmButtonText: "Salin Versi",
+        cancelButtonText: "Batal",
+        confirmButtonColor: "#0f766e",
+        preConfirm: () => {
+          const sourceVersion = document.getElementById("dupSourceVersion")?.value || "DEFAULT";
+          const targetDate = String(document.getElementById("dupTargetDate")?.value || "").trim();
+          if (!targetDate) {
+            Swal.showValidationMessage("Pilih tanggal aktif baru terlebih dahulu!");
+            return false;
+          }
+          return { sourceVersion, targetDate };
+        }
+      }).then(async (res) => {
+        if (!res.isConfirmed) return;
+
+        Swal.fire({ title: "Menyalin Versi...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "duplicateMasterVersion",
+              ...res.value
+            })
+          });
+          const json = await response.json();
+
+          if (json.status === "success") {
+            await Swal.fire("Berhasil", json.message, "success");
+            await loadMasterTemplateData();
+            const sel = document.getElementById("selectVersionFilter");
+            if (sel && Array.from(sel.options).some(o => o.value === res.value.targetDate)) {
+              sel.value = res.value.targetDate;
+              renderFilteredTable();
+            }
+          } else {
+            Swal.fire("Gagal", json.message || "Gagal menyalin versi.", "error");
+          }
+        } catch (err) {
+          console.error(err);
+          Swal.fire("Error", "Gagal terhubung ke server.", "error");
+        }
+      });
+    }
+  </script>
+</body>
+</html>
