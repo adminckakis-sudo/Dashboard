@@ -11,7 +11,6 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <!-- FIREBASE AUTH & GATEKEEPER -->
-    <!-- FIREBASE AUTHENTICATION & GATEKEEPER (SAMA DENGAN HOMEPAGE-ADMIN) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import {
@@ -47,7 +46,7 @@
             if (document.visibilityState === "hidden") updateLastActiveTimestamp();
         });
 
-        // Tunggu setPersistence selesai dulu baru jalankan listener onAuthStateChanged
+        // WAJIB tunggu setPersistence selesai sebelum onAuthStateChanged
         (async () => {
             try {
                 await setPersistence(auth, browserLocalPersistence);
@@ -75,34 +74,12 @@
 
                 updateLastActiveTimestamp();
 
-                const adminEmailEl = document.getElementById("admin-email");
-                if (adminEmailEl) adminEmailEl.textContent = user.email;
-
-                if (typeof window.loadSystemSettings === "function") {
-                    window.loadSystemSettings();
+                // Panggil fungsi inisialisasi khusus halaman ini jika ada
+                if (typeof window.initPageData === "function") {
+                    window.initPageData(user);
                 }
             });
         })();
-
-        window.handleLogout = function () {
-            Swal.fire({
-                title: "Konfirmasi Logout",
-                text: "Apakah Anda yakin ingin keluar dari sistem?",
-                icon: "question",
-                showCancelButton: true,
-                confirmButtonColor: "#ef4444",
-                cancelButtonColor: "#64748b",
-                confirmButtonText: "Ya, Logout",
-                cancelButtonText: "Batal"
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    localStorage.removeItem("lastActiveTime");
-                    signOut(auth).then(() => {
-                        window.location.href = "../login.html";
-                    });
-                }
-            });
-        };
     </script>
 
     <style>
@@ -333,7 +310,7 @@
                         <a href="./edit-pengajuan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Sertifikasi</span>
                         </a>
-                        <a href="./import-asp.html" class="sidebar-sub-item" style="color: #ffffff; background: rgba(240, 100, 0, 0.2); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                        <a href="./import-asp.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Update Database ASP</span>
                         </a>
                         </div>
