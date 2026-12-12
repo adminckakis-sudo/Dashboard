@@ -14,9 +14,7 @@
     <!-- SWEETALERT2 FOR MODERN POP-UP NOTIFICATIONS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-    <!-- FIREBASE AUTHENTICATION, FIRESTORE & GATEKEEPER -->
-    <!-- FIREBASE AUTHENTICATION & GATEKEEPER (SAMA DENGAN HOMEPAGE-ADMIN) -->
-    <!-- FIREBASE AUTHENTICATION, FIRESTORE & GATEKEEPER -->
+    <!-- FIREBASE AUTHENTICATION, FIRESTORE & APPROVAL GATEKEEPER (KHUSUS HOMEPAGE-ADMIN) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import {
@@ -55,21 +53,20 @@
 
         const TIMEOUT_LIMIT = 15 * 60 * 1000;
 
-        // DAFTAR EMAIL SUPER ADMIN YANG BERHAK MELAKUKAN APPROVAL
+        // DAFTAR EMAIL SUPER ADMIN YANG BERHAK MELAKUKAN VERIFIKASI AKUN BARU
         const SUPER_ADMIN_EMAILS = [
-            "hadiwira745@gmail.com" // <-- GANTI DENGAN EMAIL SUPER ADMIN ANDA
+            "hadiwira745@gmail.com"
         ];
 
         let currentUserIsSuperAdmin = false;
+        let unsubscribePendingUsers = null;
 
         async function checkIsSuperAdmin(user) {
             if (!user) return false;
-            const emailMatch = SUPER_ADMIN_EMAILS
-                .map((e) => e.toLowerCase())
-                .includes((user.email || "").toLowerCase());
-            if (emailMatch) return true;
-
-            // Cadangan: cek juga field role == "superadmin" di dokumen Firestore user
+            const userEmail = (user.email || "").trim().toLowerCase();
+            if (SUPER_ADMIN_EMAILS.some((e) => e.trim().toLowerCase() === userEmail)) {
+                return true;
+            }
             try {
                 const snap = await getDoc(doc(db, "users", user.uid));
                 return snap.exists() && snap.data().role === "superadmin";
@@ -96,8 +93,7 @@
                 .replace(/'/g, "&#039;");
         }
 
-        let unsubscribePendingUsers = null;
-
+        // MUAT DAFTAR PERMINTAAN AKUN BARU SECARA REAL-TIME
         function listenPendingUsers() {
             const tbody = document.getElementById("pendingUsersTableBody");
             const badge = document.getElementById("pendingCountBadge");
@@ -184,6 +180,7 @@
             });
         }
 
+        // FUNGSI SETUJUI AKUN BARU
         window.approveAdminUser = function (uid, email) {
             if (!currentUserIsSuperAdmin) {
                 Swal.fire("Akses Ditolak", "Hanya Super Admin yang berhak menyetujui akun baru.", "error");
@@ -215,6 +212,7 @@
             });
         };
 
+        // FUNGSI TOLAK & HAPUS PENGAJUAN AKUN BARU
         window.rejectAdminUser = function (uid, email) {
             if (!currentUserIsSuperAdmin) {
                 Swal.fire("Akses Ditolak", "Hanya Super Admin yang berhak menolak akun baru.", "error");
@@ -242,7 +240,7 @@
             });
         };
 
-        // Tunggu setPersistence selesai dulu baru jalankan listener onAuthStateChanged
+        // INISIALISASI GATEKEEPER & UI
         (async () => {
             try {
                 await setPersistence(auth, browserLocalPersistence);
@@ -293,6 +291,7 @@
             });
         })();
 
+        // FUNGSI LOGOUT
         window.handleLogout = function () {
             Swal.fire({
                 title: "Konfirmasi Logout",
@@ -844,10 +843,7 @@
                         <a href="./edit-pengajuan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Sertifikasi</span>
                         </a>
-                        <a href="./admin-config.html" class="sidebar-sub-item js-open-sysconfig" style="color: #fde68a; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
-                            <span class="sidebar-text">Pengaturan Sistem</span>
-                        </a>
-                        <a href="./import-asp.html" class="sidebar-sub-item" style="color: #ffffff; background: rgba(240, 100, 0, 0.2); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                        <a href="./import-asp.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Update Database ASP</span>
                         </a>
                     </div>
