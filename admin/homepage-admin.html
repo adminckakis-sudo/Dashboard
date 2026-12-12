@@ -252,7 +252,7 @@
                 const redirectTarget = encodeURIComponent(window.location.href);
 
                 if (!user) {
-                    window.location.href = `../login.html?redirect=${redirectTarget}`;
+                    window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
                     return;
                 }
 
@@ -262,7 +262,7 @@
                 if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
                     localStorage.removeItem("lastActiveTime");
                     await signOut(auth);
-                    window.location.href = `../login.html?redirect=${redirectTarget}`;
+                    window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
                     return;
                 }
 
@@ -307,7 +307,7 @@
                     if (unsubscribePendingUsers) unsubscribePendingUsers();
                     localStorage.removeItem("lastActiveTime");
                     signOut(auth).then(() => {
-                        window.location.href = "../login.html";
+                        window.location.href = "../login-admin.html";
                     });
                 }
             });
