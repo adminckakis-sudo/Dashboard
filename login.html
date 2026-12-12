@@ -452,11 +452,18 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    setPersistence(auth, browserLocalPersistence);
-
-    // MEMBERSIHKAN SESI SECARA OTOMATIS SAAT USER MEMBUKA HALAMAN LOGIN
-    signOut(auth);
-    localStorage.removeItem("lastActiveTime");
+    // Pastikan persistence siap terlebih dahulu sebelum mengecek/membersihkan sesi
+    (async () => {
+      try {
+        await setPersistence(auth, browserLocalPersistence);
+        if (auth.currentUser) {
+          await signOut(auth);
+          localStorage.removeItem("lastActiveTime");
+        }
+      } catch (e) {
+        console.warn("Auth init warning:", e);
+      }
+    })();
 
     function updateLastActiveTimestamp() {
       localStorage.setItem("lastActiveTime", Date.now().toString());
@@ -600,6 +607,22 @@
       }
     });
 
+    // FUNGSI MENDAPATKAN TUJUAN HALAMAN SETELAH LOGIN
+    function getRedirectDestination() {
+      const params = new URLSearchParams(window.location.search);
+      const redirectParam = params.get("redirect");
+
+      if (redirectParam) {
+        try {
+          const parsedUrl = new URL(redirectParam, window.location.origin);
+          if (parsedUrl.origin === window.location.origin) {
+            return parsedUrl.href;
+          }
+        } catch (e) {}
+      }
+      return "./admin/homepage-admin.html";
+    }
+
     // PROSES LOGIN & VERIFIKASI FIRESTORE
     const loginForm = document.getElementById('loginForm');
     const errorMessage = document.getElementById('errorMessage');
@@ -622,7 +645,7 @@
 
         if (userDoc.exists() && userDoc.data().isApproved === true) {
           updateLastActiveTimestamp();
-          window.location.href = "./admin/homepage-admin.html";
+          window.location.href = getRedirectDestination();
         } else {
           await signOut(auth);
           errorMessage.style.display = 'block';
@@ -636,6 +659,7 @@
         btnLogin.innerText = "Masuk";
       }
     });
+
   </script>
 
   <script>
