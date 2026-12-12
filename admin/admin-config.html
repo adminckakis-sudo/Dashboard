@@ -13,6 +13,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <!-- FIREBASE AUTHENTICATION & GATEKEEPER (SAMA DENGAN HOMEPAGE-ADMIN) -->
+    <!-- FIREBASE AUTHENTICATION & GATEKEEPER (SAMA DENGAN HOMEPAGE-ADMIN) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import {
@@ -37,8 +38,6 @@
         const auth = getAuth(app);
         window.auth = auth;
 
-        setPersistence(auth, browserLocalPersistence);
-
         const TIMEOUT_LIMIT = 15 * 60 * 1000;
 
         function updateLastActiveTimestamp() {
@@ -50,29 +49,42 @@
             if (document.visibilityState === "hidden") updateLastActiveTimestamp();
         });
 
-        onAuthStateChanged(auth, async (user) => {
-            if (!user) {
-                window.location.href = "../login.html";
-                return;
+        // Tunggu setPersistence selesai dulu baru jalankan listener onAuthStateChanged
+        (async () => {
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+            } catch (e) {
+                console.warn("Persistence error:", e);
             }
 
-            const lastActive = localStorage.getItem("lastActiveTime");
-            const now = Date.now();
-            if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
-                localStorage.removeItem("lastActiveTime");
-                await signOut(auth);
-                window.location.href = "../login.html";
-                return;
-            }
+            onAuthStateChanged(auth, async (user) => {
+                const redirectTarget = encodeURIComponent(window.location.href);
 
-            updateLastActiveTimestamp();
-            const adminEmailEl = document.getElementById("admin-email");
-            if (adminEmailEl) adminEmailEl.textContent = user.email;
+                if (!user) {
+                    window.location.href = `../login.html?redirect=${redirectTarget}`;
+                    return;
+                }
 
-            if (typeof window.loadSystemSettings === "function") {
-                window.loadSystemSettings();
-            }
-        });
+                const lastActive = localStorage.getItem("lastActiveTime");
+                const now = Date.now();
+
+                if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
+                    localStorage.removeItem("lastActiveTime");
+                    await signOut(auth);
+                    window.location.href = `../login.html?redirect=${redirectTarget}`;
+                    return;
+                }
+
+                updateLastActiveTimestamp();
+
+                const adminEmailEl = document.getElementById("admin-email");
+                if (adminEmailEl) adminEmailEl.textContent = user.email;
+
+                if (typeof window.loadSystemSettings === "function") {
+                    window.loadSystemSettings();
+                }
+            });
+        })();
 
         window.handleLogout = function () {
             Swal.fire({
@@ -431,6 +443,9 @@
                         </a>
                         <a href="./admin-config.html" class="sidebar-sub-item active" style="color: #ffffff; background: rgba(240, 100, 0, 0.2); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Pengaturan Sistem</span>
+                        </a>
+                        <a href="./import-asp.html" class="sidebar-sub-item" style="color: #ffffff; background: rgba(240, 100, 0, 0.2); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                            <span class="sidebar-text">Update Database ASP</span>
                         </a>
                     </div>
                 </nav>
