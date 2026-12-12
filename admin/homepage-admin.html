@@ -15,24 +15,27 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <!-- FIREBASE AUTHENTICATION, FIRESTORE & GATEKEEPER -->
+    <!-- FIREBASE AUTHENTICATION & GATEKEEPER (SAMA DENGAN HOMEPAGE-ADMIN) -->
+    <!-- FIREBASE AUTHENTICATION, FIRESTORE & GATEKEEPER -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { 
-            getAuth, 
-            onAuthStateChanged, 
-            signOut, 
-            setPersistence, 
-            browserLocalPersistence 
+        import {
+            getAuth,
+            onAuthStateChanged,
+            signOut,
+            setPersistence,
+            browserLocalPersistence
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { 
-            getFirestore, 
-            collection, 
-            query, 
-            where, 
-            onSnapshot, 
-            doc, 
-            updateDoc, 
-            deleteDoc 
+        import {
+            getFirestore,
+            collection,
+            query,
+            where,
+            onSnapshot,
+            doc,
+            getDoc,
+            updateDoc,
+            deleteDoc
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -50,10 +53,30 @@
         const db = getFirestore(app);
         window.auth = auth;
 
-        setPersistence(auth, browserLocalPersistence);
-
-        // Batas waktu inaktivitas: 15 menit (15 * 60 * 1000 ms)
         const TIMEOUT_LIMIT = 15 * 60 * 1000;
+
+        // DAFTAR EMAIL SUPER ADMIN YANG BERHAK MELAKUKAN APPROVAL
+        const SUPER_ADMIN_EMAILS = [
+            "hadiwira745@gmail.com" // <-- GANTI DENGAN EMAIL SUPER ADMIN ANDA
+        ];
+
+        let currentUserIsSuperAdmin = false;
+
+        async function checkIsSuperAdmin(user) {
+            if (!user) return false;
+            const emailMatch = SUPER_ADMIN_EMAILS
+                .map((e) => e.toLowerCase())
+                .includes((user.email || "").toLowerCase());
+            if (emailMatch) return true;
+
+            // Cadangan: cek juga field role == "superadmin" di dokumen Firestore user
+            try {
+                const snap = await getDoc(doc(db, "users", user.uid));
+                return snap.exists() && snap.data().role === "superadmin";
+            } catch (e) {
+                return false;
+            }
+        }
 
         function updateLastActiveTimestamp() {
             localStorage.setItem("lastActiveTime", Date.now().toString());
@@ -61,70 +84,40 @@
 
         window.addEventListener("beforeunload", updateLastActiveTimestamp);
         document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "hidden") {
-                updateLastActiveTimestamp();
-            }
+            if (document.visibilityState === "hidden") updateLastActiveTimestamp();
         });
 
-        function escapeHtml(value) {
-            return String(value ?? "")
+        function escapeHtml(str) {
+            return String(str ?? "")
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#39;");
+                .replace(/'/g, "&#039;");
         }
 
-        // GATEKEEPER AKSEBILITAS & MONITORING PENDING USERS
-        onAuthStateChanged(auth, async (user) => {
-            if (!user) {
-                window.location.href = "../login.html";
-            } else {
-                const lastActive = localStorage.getItem("lastActiveTime");
-                const now = Date.now();
+        let unsubscribePendingUsers = null;
 
-                // Cek apakah inaktif lebih dari 15 menit
-                if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
-                    localStorage.removeItem("lastActiveTime");
-                    await signOut(auth);
-                    window.location.href = "../login.html";
-                    return;
-                }
-
-                updateLastActiveTimestamp();
-                const adminEmail = document.getElementById("admin-email");
-                if (adminEmail) adminEmail.textContent = user.email;
-
-                // Jalankan pemantauan real-time untuk permintaan akun baru
-                listenPendingUsers();
-            }
-        });
-
-        // MONITORING REAL-TIME PENDAFTARAN AKUN (isApproved: false)
         function listenPendingUsers() {
+            const tbody = document.getElementById("pendingUsersTableBody");
+            const badge = document.getElementById("pendingCountBadge");
+            if (!tbody) return;
+
+            if (unsubscribePendingUsers) unsubscribePendingUsers();
+
             const q = query(collection(db, "users"), where("isApproved", "==", false));
-            
-            onSnapshot(q, (snapshot) => {
-                const tbody = document.getElementById("pendingUsersTableBody");
-                const countBadge = document.getElementById("pendingCountBadge");
-                if (!tbody) return;
 
-                if (countBadge) {
-                    countBadge.textContent = `${snapshot.size} Menunggu`;
-                    countBadge.style.display = snapshot.empty ? "none" : "inline-flex";
-                }
-
+            unsubscribePendingUsers = onSnapshot(q, (snapshot) => {
                 if (snapshot.empty) {
+                    if (badge) {
+                        badge.style.display = "none";
+                        badge.textContent = "0 Menunggu";
+                    }
                     tbody.innerHTML = `
                         <tr>
                             <td colspan="5" class="empty-state-cell">
                                 <div class="empty-state-box">
-                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                                        <circle cx="9" cy="7" r="4"></circle>
-                                        <polyline points="16 11 18 13 22 9"></polyline>
-                                    </svg>
-                                    <span>Tidak ada permintaan akun administrator baru saat ini.</span>
+                                    <span>Tidak ada permintaan persetujuan akun administrator baru saat ini.</span>
                                 </div>
                             </td>
                         </tr>
@@ -132,119 +125,187 @@
                     return;
                 }
 
-                tbody.innerHTML = "";
-                let index = 1;
+                if (badge) {
+                    badge.style.display = "inline-flex";
+                    badge.textContent = `${snapshot.size} Menunggu`;
+                }
+
+                let rowsHtml = "";
+                let idx = 1;
 
                 snapshot.forEach((docSnap) => {
                     const data = docSnap.data();
                     const uid = docSnap.id;
-                    const safeUid = escapeHtml(uid);
-                    const safeEmail = escapeHtml(data.email);
-                    const createdAt = data.createdAt
-                        ? new Date(data.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
-                        : '-';
+                    const email = escapeHtml(data.email || "-");
+                    const createdDate = data.createdAt
+                        ? new Date(data.createdAt).toLocaleString("id-ID", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit"
+                          })
+                        : "-";
 
-                    const row = `
+                    rowsHtml += `
                         <tr>
-                            <td class="cell-center tabular-nums" style="font-weight: 600; color: #475569;">${index++}</td>
-                            <td style="font-weight: 600; color: #0f172a;">${safeEmail}</td>
-                            <td class="cell-center tabular-nums" style="color: #475569;">${createdAt}</td>
-                            <td class="cell-center">
+                            <td style="text-align: center; font-weight: 700;">${idx++}</td>
+                            <td style="font-weight: 600; color: #0f172a;">${email}</td>
+                            <td style="text-align: center; color: #475569;">${createdDate}</td>
+                            <td style="text-align: center;">
                                 <span class="status-badge-pending">
                                     <span class="status-dot"></span>
                                     Menunggu Persetujuan
                                 </span>
                             </td>
-                            <td class="cell-center">
+                            <td style="text-align: center;">
                                 <div class="action-btn-group">
-                                    <button type="button" class="btn-action-approve" data-uid="${safeUid}" data-email="${safeEmail}">
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <polyline points="20 6 9 17 4 12"></polyline>
-                                        </svg>
+                                    <button type="button" class="btn-action-approve" onclick="approveAdminUser('${uid}', '${email}')">
                                         Setujui
                                     </button>
-                                    <button type="button" class="btn-action-reject" data-uid="${safeUid}" data-email="${safeEmail}">
-                                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                                        </svg>
+                                    <button type="button" class="btn-action-reject" onclick="rejectAdminUser('${uid}', '${email}')">
                                         Tolak
                                     </button>
                                 </div>
                             </td>
                         </tr>
                     `;
-                    tbody.innerHTML += row;
                 });
 
-                tbody.querySelectorAll(".btn-action-approve").forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        approveAccount(btn.dataset.uid, btn.dataset.email);
-                    });
-                });
-
-                tbody.querySelectorAll(".btn-action-reject").forEach((btn) => {
-                    btn.addEventListener("click", () => {
-                        rejectAccount(btn.dataset.uid, btn.dataset.email);
-                    });
-                });
+                tbody.innerHTML = rowsHtml;
+            }, (error) => {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="empty-state-cell" style="color: #dc2626;">
+                            Gagal memuat data pendaftaran: ${escapeHtml(error.message)}
+                        </td>
+                    </tr>
+                `;
             });
         }
 
-        // FUNGSI UNTUK MENYETUJUI AKUN
-        window.approveAccount = async function(uid, email) {
-            try {
-                await updateDoc(doc(db, "users", uid), {
-                    isApproved: true
-                });
-                
-                Swal.fire({
-                    title: 'Akun Disetujui!',
-                    text: `Akun ${email} berhasil disetujui dan kini dapat digunakan untuk login.`,
-                    icon: 'success',
-                    confirmButtonColor: '#1C2A5F'
-                });
-            } catch (error) {
-                Swal.fire('Error', 'Gagal menyetujui akun: ' + error.message, 'error');
+        window.approveAdminUser = function (uid, email) {
+            if (!currentUserIsSuperAdmin) {
+                Swal.fire("Akses Ditolak", "Hanya Super Admin yang berhak menyetujui akun baru.", "error");
+                return;
             }
-        };
 
-        // FUNGSI UNTUK MENOLAK PERMINTAAN AKUN
-        window.rejectAccount = async function(uid, email) {
-            const result = await Swal.fire({
-                title: 'Tolak Pendaftaran?',
-                text: `Apakah Anda yakin ingin menolak permintaan pendaftaran ${email}?`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#ef4444',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'Ya, Tolak',
-                cancelButtonText: 'Batal'
-            });
-
-            if (result.isConfirmed) {
-                try {
-                    await deleteDoc(doc(db, "users", uid));
-                    Swal.fire('Ditolak', 'Permintaan pendaftaran telah dihapus dari sistem.', 'info');
-                } catch (error) {
-                    Swal.fire('Error', 'Gagal menghapus dokumen: ' + error.message, 'error');
-                }
-            }
-        };
-
-        // FUNGSI LOGOUT DENGAN KONFIRMASI POP-UP SWEETALERT2
-        window.handleLogout = function() {
             Swal.fire({
-                title: 'Konfirmasi Logout',
-                text: 'Apakah Anda yakin ingin keluar dari sistem?',
-                icon: 'question',
+                title: "Setujui Akun Admin?",
+                text: `Izinkan ${email} untuk mengakses Portal Administrator?`,
+                icon: "question",
                 showCancelButton: true,
-                confirmButtonColor: '#ef4444',
-                cancelButtonColor: '#64748b',
-                confirmButtonText: 'Ya, Logout',
-                cancelButtonText: 'Batal'
+                confirmButtonColor: "#16a34a",
+                cancelButtonColor: "#64748b",
+                confirmButtonText: "Ya, Setujui",
+                cancelButtonText: "Batal"
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    try {
+                        await updateDoc(doc(db, "users", uid), {
+                            isApproved: true,
+                            approvedAt: new Date().toISOString(),
+                            approvedBy: auth.currentUser?.email || "Super Admin"
+                        });
+                        Swal.fire("Disetujui!", `Akun ${email} kini aktif dan dapat login.`, "success");
+                    } catch (err) {
+                        Swal.fire("Gagal", err.message, "error");
+                    }
+                }
+            });
+        };
+
+        window.rejectAdminUser = function (uid, email) {
+            if (!currentUserIsSuperAdmin) {
+                Swal.fire("Akses Ditolak", "Hanya Super Admin yang berhak menolak akun baru.", "error");
+                return;
+            }
+
+            Swal.fire({
+                title: "Tolak Permintaan?",
+                text: `Hapus pengajuan akun administrator untuk ${email}?`,
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#dc2626",
+                cancelButtonColor: "#64748b",
+                confirmButtonText: "Ya, Tolak & Hapus",
+                cancelButtonText: "Batal"
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    try {
+                        await deleteDoc(doc(db, "users", uid));
+                        Swal.fire("Ditolak", `Permintaan akun ${email} telah dihapus.`, "info");
+                    } catch (err) {
+                        Swal.fire("Gagal", err.message, "error");
+                    }
+                }
+            });
+        };
+
+        // Tunggu setPersistence selesai dulu baru jalankan listener onAuthStateChanged
+        (async () => {
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+            } catch (e) {
+                console.warn("Persistence error:", e);
+            }
+
+            onAuthStateChanged(auth, async (user) => {
+                const redirectTarget = encodeURIComponent(window.location.href);
+
+                if (!user) {
+                    window.location.href = `../login.html?redirect=${redirectTarget}`;
+                    return;
+                }
+
+                const lastActive = localStorage.getItem("lastActiveTime");
+                const now = Date.now();
+
+                if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
+                    localStorage.removeItem("lastActiveTime");
+                    await signOut(auth);
+                    window.location.href = `../login.html?redirect=${redirectTarget}`;
+                    return;
+                }
+
+                updateLastActiveTimestamp();
+
+                const initUI = async () => {
+                    const adminEmailEl = document.getElementById("admin-email");
+                    if (adminEmailEl) adminEmailEl.textContent = user.email;
+
+                    currentUserIsSuperAdmin = await checkIsSuperAdmin(user);
+                    const approvalSection = document.querySelector(".approval-panel");
+
+                    if (currentUserIsSuperAdmin) {
+                        if (approvalSection) approvalSection.style.display = "block";
+                        listenPendingUsers();
+                    } else {
+                        if (approvalSection) approvalSection.style.display = "none";
+                    }
+                };
+
+                if (document.readyState === "loading") {
+                    document.addEventListener("DOMContentLoaded", initUI, { once: true });
+                } else {
+                    await initUI();
+                }
+            });
+        })();
+
+        window.handleLogout = function () {
+            Swal.fire({
+                title: "Konfirmasi Logout",
+                text: "Apakah Anda yakin ingin keluar dari sistem?",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonColor: "#ef4444",
+                cancelButtonColor: "#64748b",
+                confirmButtonText: "Ya, Logout",
+                cancelButtonText: "Batal"
             }).then((result) => {
                 if (result.isConfirmed) {
+                    if (unsubscribePendingUsers) unsubscribePendingUsers();
                     localStorage.removeItem("lastActiveTime");
                     signOut(auth).then(() => {
                         window.location.href = "../login.html";
@@ -786,6 +847,9 @@
                         <a href="./admin-config.html" class="sidebar-sub-item js-open-sysconfig" style="color: #fde68a; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Pengaturan Sistem</span>
                         </a>
+                        <a href="./import-asp.html" class="sidebar-sub-item" style="color: #ffffff; background: rgba(240, 100, 0, 0.2); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                            <span class="sidebar-text">Update Database ASP</span>
+                        </a>
                     </div>
                 </nav>
             </div>
@@ -906,6 +970,31 @@
                         </div>
                         <div class="admin-card-footer">
                             <span>Kelola Premi Awak KA</span>
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </div>
+                    </a>
+
+                    <a href="./import-asp.html" class="admin-menu-card">
+                        <div>
+                            <div class="admin-card-top">
+                                <div class="admin-card-icon-box">
+                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                        <path d="M12 18v-6"></path>
+                                        <polyline points="9 15 12 12 15 15"></polyline>
+                                    </svg>
+                                </div>
+                                <span class="admin-card-tag">Impor XLSX</span>
+                            </div>
+                            <h2 class="admin-card-title">Update Database ASP</h2>
+                            <p class="admin-card-desc">Unggah file Excel (.xlsx) untuk memperbarui data master personel pada tab ASP secara massal.</p>
+                        </div>
+                        <div class="admin-card-footer">
+                            <span>Upload File XLSX</span>
                             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                                 <polyline points="12 5 19 12 12 19"></polyline>
