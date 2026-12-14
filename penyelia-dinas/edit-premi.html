@@ -1816,26 +1816,35 @@
 
     let isAutoSyncRunning = false;
 
+    
     async function executeSyncO241Request(isManual = false) {
       if (isAutoSyncRunning) return;
       isAutoSyncRunning = true;
 
+      const tanggal = document.getElementById("inputTanggalEdit")?.value || "";
+      if (!tanggal) {
+        isAutoSyncRunning = false;
+        setSyncStatusBanner("warning", "Pilih tanggal terlebih dahulu sebelum melakukan sinkronisasi.");
+        return;
+      }
+
       setSyncStatusBanner(
         "syncing",
-        isManual
-          ? "Menyinkronkan data O.241 ke seluruh tanggal..."
-          : "Sinkronisasi sedang berjalan..."
+        `Menyinkronkan data O.241 untuk tanggal ${tanggal}...`
       );
 
       try {
         const res = await fetch(API_URL, {
           method: "POST",
-          body: JSON.stringify({ action: "syncO241" })
+          body: JSON.stringify({
+            action: "syncO241",
+            tanggal: tanggal // Kirim tanggal spesifik agar GAS tidak memindai seluruh sheet
+          })
         });
         const result = await res.json();
 
         if (result.status === "success") {
-          sessionStorage.setItem("lastO241AutoSync", String(Date.now()));
+          sessionStorage.setItem(`lastO241Sync_${tanggal}`, String(Date.now()));
           const msg = result.message || "Sinkronisasi selesai.";
           setSyncStatusBanner("success", msg);
 
@@ -1845,7 +1854,7 @@
           if (Array.isArray(result.duplicates)) {
             renderDuplicateDinasanNotification(result.duplicates);
           }
-          // Jika ditemukan input ganda saat sync, tampilkan toast/popup pemberitahuan
+
           if (Array.isArray(result.duplicates) && result.duplicates.length > 0) {
             Swal.fire({
               icon: "warning",
@@ -1855,10 +1864,15 @@
             });
           }
 
-          const hasNoNew = msg.includes("(0 baris dinasan baru");
-          const hasNoCompleted = msg.includes("0 data kru dilengkapi)");
-          if (!hasNoNew || !hasNoCompleted) {
-            await loadEditData();
+          // Jika backend sudah mengembalikan data terbaru, langsung render tanpa fetch ulang
+          if (Array.isArray(result.data)) {
+            deduplicateAndRenderRows(result.data);
+          } else {
+            const hasNoNew = msg.includes("(0 baris dinasan baru");
+            const hasNoCompleted = msg.includes("0 data kru dilengkapi)");
+            if (!hasNoNew || !hasNoCompleted) {
+              await loadEditData();
+            }
           }
         } else {
           setSyncStatusBanner("warning", result.message || "Sinkronisasi selesai dengan catatan.", { showRetry: true });
@@ -1872,19 +1886,9 @@
     }
 
     async function runAutoSyncAndLoad() {
-      // 1. Muat seluruh data awal (crew, penyeliaR, master, tabel, unregistered) dalam 1 request cepat
+      // Cukup muat data awal dalam 1 request cepat tanpa memblokir dengan full-sheet sync
       await initEditPremiPage();
-
-      // 2. Jeda minimal 2 menit (120.000 ms) antar auto-sync otomatis
-      const lastSync = Number(sessionStorage.getItem("lastO241AutoSync") || 0);
-      if (Date.now() - lastSync < 120000) {
-        const menitLalu = Math.max(1, Math.round((Date.now() - lastSync) / 60000));
-        setSyncStatusBanner("success", `Data terbaru sudah tersinkronisasi (${menitLalu} menit lalu).`);
-        return;
-      }
-
-      // 3. Jalankan syncO241 di latar belakang dengan pemberitahuan status yang jelas
-      await executeSyncO241Request(false);
+      setSyncStatusBanner("success", "Data dimuat. Klik 'Sync O.241' jika perlu menarik data terbaru dari O.241.");
     }
 
     document.addEventListener("DOMContentLoaded", function() {
