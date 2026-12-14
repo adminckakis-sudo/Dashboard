@@ -1,0 +1,67 @@
+const { test, expect } = require('@playwright/test');
+
+test.describe('Audit Pengujian Fitur Cuti & Presensi UPT Crew KA Kisaran', () => {
+
+  test('1. Uji Halaman Dashboard Cuti (dashboard-cuti.html)', async ({ page }) => {
+    await page.goto('http://127.0.0.1:5500/cuti/dashboard-cuti.html', { waitUntil: 'domcontentloaded' });
+    
+    // Verifikasi banner utama termuat
+    await expect(page.locator('.banner-title')).toContainText('DASHBOARD MONITORING & REKAPITULASI');
+
+    // Uji tombol buka/tutup sidebar
+    const btnToggle = page.locator('#btn-toggle-menu');
+    await expect(btnToggle).toBeVisible();
+    await btnToggle.click();
+
+    // Uji input pencarian rekam jejak di bawah
+    const searchInput = page.locator('#global-search-input');
+    await expect(searchInput).toBeVisible();
+    await searchInput.fill('Masinis');
+  });
+
+  test('2. Uji Halaman Rekapitulasi Bulanan (rekap-bulanan.html)', async ({ page }) => {
+    await page.goto('http://127.0.0.1:5500/cuti/rekap-bulanan.html', { waitUntil: 'domcontentloaded' });
+
+    // Verifikasi judul halaman
+    await expect(page.locator('#heading-bulanan')).toHaveText('Rekapitulasi Presensi Bulanan');
+
+    // Uji dropdown pilih bulan & tombol tampilkan data
+    const selectBulan = page.locator('#select-pilih-bulan');
+    await expect(selectBulan).toBeVisible();
+    await selectBulan.selectOption('2'); // Pilih Maret
+
+    await page.click('#btn-tampilkan-bulan');
+    await expect(page.locator('#tabel-rekap-bulanan')).toBeVisible();
+  });
+
+  test('3. Uji Halaman Monitoring Sisa Cuti (sisa-cuti.html)', async ({ page }) => {
+    await page.goto('http://127.0.0.1:5500/cuti/sisa-cuti.html', { waitUntil: 'domcontentloaded' });
+
+    // Verifikasi judul halaman sisa cuti
+    await expect(page.locator('#heading-sisa-cuti-page')).toHaveText('Monitoring Sisa Cuti Tahunan Pegawai');
+
+    // Uji kotak pencarian NIPP/Nama pegawai
+    const inputCari = page.locator('#input-cari-sisa-cuti');
+    await expect(inputCari).toBeVisible();
+    await inputCari.fill('74258');
+  });
+
+  test('4. Uji Halaman Cetak PDF Presensi (cetak-pdf.html)', async ({ page }) => {
+    await page.goto('http://127.0.0.1:5500/cuti/cetak-pdf.html', { waitUntil: 'domcontentloaded' });
+
+    // Verifikasi tombol cetak dokumen muncul
+    const btnCetak = page.locator('.btn-cetak-mobile');
+    await expect(btnCetak).toBeVisible();
+
+    // Uji filter bulan pada pratinjau cetak
+    const filterBulan = page.locator('#filter-bulan');
+    await expect(filterBulan).toBeVisible();
+    await filterBulan.selectOption('9'); // Oktober
+
+    await page.click('#btn-simpan-filter');
+
+    // Verifikasi teks periode cetak terupdate di pratinjau kertas A4
+    await expect(page.locator('#teks-periode-cetak')).toContainText('Oktober 2026');
+  });
+
+});

@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Pantauan Lintas & Taspat - UPT Crew KA Kisaran</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://npmcdn.com/flatpickr/dist/l10n/id.js"></script>
+  <link rel="icon" type="image/x-icon" href="../favicon.ico">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" href="../favicon.ico">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* TOPBAR & SIDEBAR STYLES (MENGIKUTI ASSESMENT.HTML) */
+    .topbar-profile-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-left: 16px;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .topbar-profile-info {
+      display: flex;
+      flex-direction: column;
+      text-align: right;
+    }
+
+    .topbar-penyelia-nama {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .topbar-penyelia-meta {
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .topbar-penyelia-jabatan {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #ff9d5c;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .topbar-penyelia-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--kai-orange, #F06400);
+      background-color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .btn-topbar-logout {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.2s ease;
+      margin-left: 4px;
+    }
+
+    .btn-topbar-logout:hover {
+      background: rgba(239, 68, 68, 0.9);
+      color: #ffffff;
+    }
+
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      color: #cbd5e1;
+      text-decoration: none;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.86rem;
+    }
+
+    .sidebar-item:hover, .sidebar-item.active {
+      color: #ffffff;
+      background: rgba(240, 100, 0, 0.25);
+      border: 1px solid rgba(240, 100, 0, 0.45);
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* HEADER UTAMA KONTEN */
+    .header-bar {
+      background: #1C2A5F;
+      color: #fff;
+      padding: 18px 24px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(28, 42, 95, 0.2);
+    }
+    .header-bar h2 { margin: 0; font-size: 1.2rem; font-weight: 800; }
+    .header-sub { font-size: 0.8rem; color: #cbd5e1; margin-top: 4px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+
+    .btn-view {
+      background: #F06400;
+      color: #fff;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      transition: background 0.2s;
+    }
+    .btn-view:hover { background: #d95800; }
+
+    /* SECTION CARD */
+    .section-card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 22px 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .section-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #1C2A5F;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-badge {
+      background: #e0e7ff;
+      color: #1C2A5F;
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-weight: 800;
+    }
+
+    .info-note {
+      background: #eff6ff;
+      border-left: 4px solid #1C2A5F;
+      padding: 9px 14px;
+      font-size: 0.78rem;
+      color: #1e3a8a;
+      margin-bottom: 14px;
+      border-radius: 4px;
+    }
+
+    /* BUTTONS */
+    .btn-add {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-add:hover { background: #15803d; }
+
+    .btn-add-sm {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.72rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-add-sm:hover { background: #15803d; }
+
+    .btn-primary {
+      background: #1C2A5F;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #121d42; }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .btn-edit {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.74rem;
+    }
+    .btn-edit:hover { background: #0369a1; }
+
+    .btn-danger {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.74rem;
+    }
+    .btn-danger:hover { background: #dc2626; }
+
+    /* TABLE */
+    .table-responsive { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 800;
+      color: #1e293b;
+      text-transform: uppercase;
+      font-size: 0.74rem;
+    }
+    .text-center { text-align: center; }
+
+    /* GRID 3 KOLOM TASPAT PER LINTAS */
+    .taspat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 1120px) {
+      .taspat-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .taspat-col-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .taspat-col-header {
+      background: #1C2A5F;
+      color: #ffffff;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .taspat-col-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .taspat-col-count {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+    .taspat-col-card table {
+      background: #ffffff;
+      font-size: 0.76rem;
+    }
+    .taspat-col-card th,
+    .taspat-col-card td {
+      padding: 7px 8px;
+    }
+    .taspat-col-card th {
+      font-size: 0.69rem;
+    }
+
+    .badge-open {
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-weight: 800;
+      font-size: 0.72rem;
+      display: inline-block;
+    }
+    .badge-closed {
+      background: #dcfce7;
+      color: #15803d;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-weight: 800;
+      font-size: 0.72rem;
+      display: inline-block;
+    }
+    .badge-lintas {
+      background: #1C2A5F;
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 800;
+      font-size: 0.72rem;
+    }
+
+    .pengumuman-preview {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 14px;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      white-space: pre-line;
+      min-height: 70px;
+    }
+
+    /* MODAL POPUP FORM TAMBAH / EDIT */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 999;
+      padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 680px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .modal-header h3 { margin: 0; font-size: 1.05rem; color: #1C2A5F; }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.4rem;
+      cursor: pointer;
+      color: #64748b;
+      font-weight: 800;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .form-group { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.85rem;
+    }
+    textarea { resize: vertical; min-height: 80px; }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .btn-gdrive {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #1C2A5F;
+      color: #ffffff;
+      text-decoration: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      transition: background 0.2s;
+    }
+    .btn-gdrive:hover { background: #F06400; }
+    .btn-gdrive-disabled {
+      background: #e2e8f0;
+      color: #64748b;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER (MENGIKUTI ASSESMENT.HTML) -->
+  <header class="top-header" role="banner">
+    <div class="top-header-inner" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+      <div class="header-left-group" style="display: flex; align-items: center; gap: 14px;">
+        <button onclick="toggleSidebar()" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+        <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
+      </div>
+
+      <div class="topbar-right" style="display: flex; align-items: center; gap: 12px;">
+        <div class="topbar-profile-container">
+          <div class="topbar-profile-info">
+            <span id="penyeliaNama" class="topbar-penyelia-nama">--</span>
+            <span id="penyeliaNipp" class="topbar-penyelia-meta">NIPP. --</span>
+            <span id="penyeliaJabatan" class="topbar-penyelia-jabatan">--</span>
+          </div>
+          <img id="penyeliaFoto" src="https://via.placeholder.com/150" alt="Foto" class="topbar-penyelia-avatar">
+        </div>
+
+        <button type="button" class="btn-topbar-logout" onclick="handleLogout()">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-layout-wrapper">
+    <!-- SIDEBAR NAVIGASI (MENGIKUTI ASSESMENT.HTML) -->
+    <aside class="app-sidebar collapsed no-print" id="app-sidebar" aria-label="Sidebar Navigasi">
+      <div>
+        <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange, #F06400); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
+        
+        <nav style="display: flex; flex-direction: column; gap: 16px;">
+          <a href="../index.html" class="sidebar-item" title="Homepage">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            <span class="sidebar-text">Homepage</span>
+          </a>
+
+          <a href="../jadwal-dinasan/jadwal-dinas.html" class="sidebar-item" title="Jadwal Dinasan">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span class="sidebar-text">Jadwal Dinasan</span>
+          </a>
+
+          <a href="./assesment.html" class="sidebar-item" title="Laporan Dinas">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1" fill="#1C2A5F" stroke="#1C2A5F"></rect>
+              <path d="M9 14l2 2 4-4" stroke="#F06400" stroke-width="2.5"></path>
+            </svg>
+            <span class="sidebar-text">Laporan Dinas</span>
+          </a>
+
+          <a href="./cetak.html" class="sidebar-item" title="Cetak Laporan Dinas">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span class="sidebar-text">Cetak Laporan Dinas</span>
+          </a>
+
+          <a href="./edit-premi.html" class="sidebar-item" title="Report G43A">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+              <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+              <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
+            </svg>
+            <span class="sidebar-text">Report G43A</span>
+          </a>
+
+          <a href="./premi.html" class="sidebar-item" title="Cetak Report G43A">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span class="sidebar-text">Cetak Report G43A</span>
+          </a>
+
+          <a href="./pantauan.html" class="sidebar-item active" title="Papan Pantauan">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            <span class="sidebar-text">Papan Pantauan</span>
+          </a>
+
+          <a href="./rekap-pegawai.html" class="sidebar-item" title="Rekapitulasi Pegawai">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+              <path d="M13 13h4"></path>
+              <path d="M13 17h4"></path>
+            </svg>
+            <span class="sidebar-text">Rekapitulasi Pegawai</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="app-main-content">
+      <div class="container">
+        <!-- HEADER -->
+        <div class="header-bar">
+          <div>
+            <h2>Kelola Papan Pantauan Lintas &amp; Taspat</h2>
+            <div class="header-sub" id="penyeliaInfoLabel">Penyelia: --</div>
+          </div>
+          <div class="header-actions">
+            <button class="btn-secondary" onclick="loadAll()">&#8635; Refresh Data</button>
+            <a href="./pantauan.html" target="_blank" class="btn-view">Buka Layar Penampil &#8599;</a>
+          </div>
+        </div>
+
+        <datalist id="crewDatalist"></datalist>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 1: PANTAUAN KEJADIAN, SARANA & PRASARANA DI LINTAS            -->
+        <!-- ===================================================================== -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="section-title">
+              1. Pantauan Kejadian, Kondisi Sarana &amp; Prasarana di Lintas
+              <span class="section-badge" id="countKejadian">0 Data</span>
+            </h3>
+            <button class="btn-add" onclick="openModalKejadian()">+ Tambah Kejadian</button>
+          </div>
+
+          <div class="info-note">
+            <strong>Info Otomatisasi:</strong> Data kejadian yang sudah berganti bulan dan berstatus <strong>CLOSED</strong> akan terhapus otomatis. Data yang masih <strong>OPEN</strong> tetap tampil hingga statusnya diubah menjadi <strong>CLOSED</strong>.
+          </div>
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 5%;" class="text-center">No</th>
+                  <th style="width: 8%;" class="text-center">KA</th>
+                  <th style="width: 13%;" class="text-center">Tanggal</th>
+                  <th style="width: 21%;">Awak KA (Masinis &amp; Asmas)</th>
+                  <th style="width: 26%;">Kejadian</th>
+                  <th style="width: 14%;">Tindak Lanjut KUPT</th>
+                  <th style="width: 6%;" class="text-center">Status</th>
+                  <th style="width: 7%;" class="text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="listKejadian">
+                <tr><td colspan="8" class="text-center">Memuat seluruh data kejadian...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 2: PANTAUAN TASPAT (TERPISAH PER LINTAS: KIS-MDN, KIS-RAP, KIS-TNB) -->
+        <!-- ===================================================================== -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="section-title">
+              2. Pantauan Taspat Per Lintas (KIS-MDN, KIS-RAP, KIS-TNB)
+              <span class="section-badge" id="countTaspat">0 Data</span>
+            </h3>
+            <button class="btn-add" onclick="openModalTaspat(null, 'KIS-MDN')">+ Tambah Taspat</button>
+          </div>
+
+          <div class="taspat-grid">
+            <!-- KOLOM 1: LINTAS KIS-MDN -->
+            <div class="taspat-col-card">
+              <div class="taspat-col-header">
+                <div class="taspat-col-title">
+                  <span>LINTAS KIS-MDN</span>
+                  <span class="taspat-col-count" id="countTaspatKisMdn">0</span>
+                </div>
+                <button class="btn-add-sm" onclick="openModalTaspat(null, 'KIS-MDN')">+ Tambah</button>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width: 8%;" class="text-center">No</th>
+                      <th style="width: 30%;">Petak Jalan</th>
+                      <th style="width: 32%;">Letak KM</th>
+                      <th style="width: 15%;" class="text-center">Kec.</th>
+                      <th style="width: 15%;" class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="listTaspatKisMdn">
+                    <tr><td colspan="5" class="text-center">Memuat...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- KOLOM 2: LINTAS KIS-RAP -->
+            <div class="taspat-col-card">
+              <div class="taspat-col-header">
+                <div class="taspat-col-title">
+                  <span>LINTAS KIS-RAP</span>
+                  <span class="taspat-col-count" id="countTaspatKisRap">0</span>
+                </div>
+                <button class="btn-add-sm" onclick="openModalTaspat(null, 'KIS-RAP')">+ Tambah</button>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width: 8%;" class="text-center">No</th>
+                      <th style="width: 30%;">Petak Jalan</th>
+                      <th style="width: 32%;">Letak KM</th>
+                      <th style="width: 15%;" class="text-center">Kec.</th>
+                      <th style="width: 15%;" class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="listTaspatKisRap">
+                    <tr><td colspan="5" class="text-center">Memuat...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- KOLOM 3: LINTAS KIS-TNB -->
+            <div class="taspat-col-card">
+              <div class="taspat-col-header">
+                <div class="taspat-col-title">
+                  <span>LINTAS KIS-TNB</span>
+                  <span class="taspat-col-count" id="countTaspatKisTnb">0</span>
+                </div>
+                <button class="btn-add-sm" onclick="openModalTaspat(null, 'KIS-TNB')">+ Tambah</button>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width: 8%;" class="text-center">No</th>
+                      <th style="width: 30%;">Petak Jalan</th>
+                      <th style="width: 32%;">Letak KM</th>
+                      <th style="width: 15%;" class="text-center">Kec.</th>
+                      <th style="width: 15%;" class="text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="listTaspatKisTnb">
+                    <tr><td colspan="5" class="text-center">Memuat...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 3: LINK GOOGLE DRIVE (DOKUMEN & JADWAL DINASAN)               -->
+        <!-- ===================================================================== -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="section-title">
+              3. Link Google Drive (MALKA, WAM, WAD, PPK &amp; Jadwal Dinasan)
+              <span class="section-badge">6 Slot</span>
+            </h3>
+            <button class="btn-add" onclick="openModalDokumen()">+ Tambah / Ubah Link GDrive</button>
+          </div>
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 22%;">Kolom Papan</th>
+                  <th style="width: 25%;">Label / Nomor Dokumen</th>
+                  <th style="width: 41%;">Link Google Drive</th>
+                  <th style="width: 12%;" class="text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="listDokumen">
+                <tr><td colspan="4" class="text-center">Memuat daftar tautan...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 4: PENGUMUMAN PAPAN                                           -->
+        <!-- ===================================================================== -->
+        <div class="section-card">
+          <div class="section-header">
+            <h3 class="section-title">4. Pengumuman Papan</h3>
+            <button class="btn-primary" onclick="openModalPengumuman()">Edit Pengumuman</button>
+          </div>
+          <div class="pengumuman-preview" id="previewPengumuman">-</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: TAMBAH / EDIT KEJADIAN                                         -->
+  <!-- ======================================================================= -->
+  <div class="modal-overlay" id="modalKejadian">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="titleModalKejadian">Tambah Kejadian Lintas</h3>
+        <button class="modal-close" onclick="closeModal('modalKejadian')">&times;</button>
+      </div>
+      <input type="hidden" id="kejRowIndex">
+      <div class="form-grid">
+        <div><label>No KA</label><input type="text" id="kejKa" placeholder="Contoh: U53A"></div>
+        <div><label>Tanggal Kejadian</label><input type="text" id="kejTanggal" placeholder="Pilih tanggal..."></div>
+        <div>
+          <label>Status Keterangan</label>
+          <select id="kejKeterangan">
+            <option value="OPEN">OPEN</option>
+            <option value="CLOSED">CLOSED</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label>Masinis (Orang 1)</label>
+          <input type="text" id="kejMasinis" list="crewDatalist" placeholder="Ketik nama atau NIPP Masinis...">
+        </div>
+        <div>
+          <label>Asisten Masinis (Orang 2)</label>
+          <input type="text" id="kejAsmas" list="crewDatalist" placeholder="Ketik nama atau NIPP Asisten Masinis...">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Uraian Kejadian</label>
+        <textarea id="kejUraian" placeholder="Detail kejadian, KM, petak jalan..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Tindak Lanjut KUPT</label>
+        <textarea id="kejTindak" placeholder="Koordinasi unit terkait"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('modalKejadian')">Batal</button>
+        <button class="btn-primary" onclick="simpanKejadian()">Simpan Kejadian</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: TAMBAH / EDIT TASPAT                                           -->
+  <!-- ======================================================================= -->
+  <div class="modal-overlay" id="modalTaspat">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="titleModalTaspat">Tambah Data Taspat</h3>
+        <button class="modal-close" onclick="closeModal('modalTaspat')">&times;</button>
+      </div>
+      <input type="hidden" id="tasRowIndex">
+      <div class="form-grid">
+        <div>
+          <label>Lintas</label>
+          <select id="tasLintas">
+            <option value="KIS-MDN">KIS-MDN</option>
+            <option value="KIS-RAP">KIS-RAP</option>
+            <option value="KIS-TNB">KIS-TNB</option>
+          </select>
+        </div>
+        <div><label>Petak Jalan</label><input type="text" id="tasPetak" placeholder="Contoh: KIS - BNJ"></div>
+      </div>
+      <div class="form-grid">
+        <div><label>Letak Kilometer</label><input type="text" id="tasKm" placeholder="Contoh: KM 102+400 s.d 103+100"></div>
+        <div><label>Kecepatan</label><input type="text" id="tasKecepatan" placeholder="Contoh: 40 KM/JAM"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('modalTaspat')">Batal</button>
+        <button class="btn-primary" onclick="simpanTaspat()">Simpan Taspat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: TAMBAH / EDIT LINK GOOGLE DRIVE                                -->
+  <!-- ======================================================================= -->
+  <div class="modal-overlay" id="modalDokumen">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Atur Link Google Drive</h3>
+        <button class="modal-close" onclick="closeModal('modalDokumen')">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Pilih Kolom Papan</label>
+        <select id="docKategori">
+          <option value="MALKA">MALKA</option>
+          <option value="WAM">WAM</option>
+          <option value="WAD">WAD</option>
+          <option value="PPK">PPK</option>
+          <option value="JADWAL_HARI_INI">JADWAL DINASAN - HARI INI</option>
+          <option value="JADWAL_ESOK_HARI">JADWAL DINASAN - ESOK HARI</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Label / Nomor Dokumen</label>
+        <input type="text" id="docJudul" placeholder="Contoh: MALKA No. 14 / Jadwal 15 Nov">
+      </div>
+      <div class="form-group">
+        <label>URL Google Drive</label>
+        <input type="url" id="docUrl" placeholder="https://drive.google.com/...">
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('modalDokumen')">Batal</button>
+        <button class="btn-primary" onclick="simpanDokumen()">Simpan Link GDrive</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 4: EDIT PENGUMUMAN                                                -->
+  <!-- ======================================================================= -->
+  <div class="modal-overlay" id="modalPengumuman">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Edit Pengumuman Papan</h3>
+        <button class="modal-close" onclick="closeModal('modalPengumuman')">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Teks Pengumuman</label>
+        <textarea id="cfgPengumuman" style="min-height: 150px;" placeholder="Tulis pengumuman untuk awak KA..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('modalPengumuman')">Batal</button>
+        <button class="btn-primary" onclick="simpanPengaturan()">Simpan Pengumuman</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    
+    const API_URL = "https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec";
+    let cacheData = {};
+    let fpKejadian = null;
+
+    // Cek Login Penyelia
+    const loggedInNama = localStorage.getItem("loggedInUserNama");
+    const loggedInNipp = localStorage.getItem("loggedInUserNipp");
+    const loggedInJabatan = localStorage.getItem("loggedInUserJabatan");
+
+    if (!loggedInNama || !loggedInNipp) {
+      Swal.fire({
+        title: 'Akses Ditolak!', text: 'Anda harus login terlebih dahulu.', icon: 'warning', confirmButtonColor: '#1C2A5F'
+      }).then(() => { window.location.href = "login.html"; });
+    } else {
+      document.getElementById("penyeliaInfoLabel").textContent = `Penyelia: ${loggedInNama} (NIPP. ${loggedInNipp})`;
+    }
+
+    function handleLogout() {
+      Swal.fire({
+        title: 'Konfirmasi Logout',
+        text: 'Apakah Anda yakin ingin keluar dari sistem?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Ya, Logout',
+        cancelButtonText: 'Batal'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          localStorage.clear();
+          Swal.fire({
+            title: 'Berhasil Keluar',
+            text: 'Mengalihkan ke halaman login...',
+            icon: 'success',
+            timer: 1500,
+            showConfirmButton: false
+          }).then(() => {
+            window.location.href = "login.html";
+          });
+        }
+      });
+    }
+
+    function toggleSidebar() {
+      document.getElementById('app-sidebar').classList.toggle('collapsed');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function renderTaspatGroup(tbodyId, countId, rows, emptyLabel) {
+      const tbody = document.getElementById(tbodyId);
+      const countEl = document.getElementById(countId);
+      if (countEl) countEl.textContent = rows.length;
+      if (!tbody) return;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center" style="color:#64748b; padding:14px 8px;">${emptyLabel}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((t, idx) => `
+        <tr>
+          <td class="text-center">${idx + 1}</td>
+          <td>${t.PETAK_JALAN || '-'}</td>
+          <td>${t.LETAK_KM || '-'}</td>
+          <td class="text-center"><strong>${t.KECEPATAN || '-'}</strong></td>
+          <td class="text-center" style="white-space:nowrap;">
+            <button class="btn-edit" onclick="openModalTaspat(${t._rowIndex})">Edit</button>
+            <button class="btn-danger" onclick="hapusData('deleteTaspat', ${t._rowIndex})">Hapus</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    // ===========================================================================
+    // LOAD SELURUH DATA KE SEMUA SECTION
+    // ===========================================================================
+    async function loadAll() {
+      renderPantauanSkeleton();
+      try {
+        const res = await fetch(`${API_URL}?action=getPantauanAll`);
+        const json = await res.json();
+        if (json.status !== "success") {
+          Swal.fire("Error Server", json.message || "Gagal memuat data", "error");
+          return;
+        }
+        cacheData = json;
+
+        // Datalist Autocomplete Awak KA
+        if (Array.isArray(json.crewList)) {
+          document.getElementById("crewDatalist").innerHTML = json.crewList
+            .map(name => `<option value="${name}">`)
+            .join("");
+        }
+
+        // 1. RENDER SELURUH KEJADIAN
+        const listKej = json.kejadian || [];
+        document.getElementById("countKejadian").textContent = `${listKej.length} Data`;
+        if (listKej.length === 0) {
+          document.getElementById("listKejadian").innerHTML = `<tr><td colspan="8" class="text-center">Belum ada data kejadian lintas.</td></tr>`;
+        } else {
+          document.getElementById("listKejadian").innerHTML = listKej.map((k, idx) => {
+            const isClose = String(k.KETERANGAN).toUpperCase().includes("CLOSE");
+            return `
+              <tr>
+                <td class="text-center">${idx + 1}</td>
+                <td class="text-center"><strong>${k.KA}</strong></td>
+                <td class="text-center">${k.TANGGAL}</td>
+                <td>
+                  <div>${k.MASINIS || '-'}</div>
+                  <div style="border-top:1px dashed #cbd5e1; margin-top:4px; padding-top:4px;">${k.ASISTEN_MASINIS || '-'}</div>
+                </td>
+                <td>${String(k.KEJADIAN || '-').replace(/\n/g, "<br>")}</td>
+                <td>${k.TINDAK_LANJUT || '-'}</td>
+                <td class="text-center"><span class="${isClose ? 'badge-closed' : 'badge-open'}">${k.KETERANGAN}</span></td>
+                <td class="text-center" style="white-space:nowrap;">
+                  <button class="btn-edit" onclick="openModalKejadian(${idx})">Edit</button>
+                  <button class="btn-danger" onclick="hapusData('deleteKejadian', ${k._rowIndex})">Hapus</button>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        // 2. RENDER TASPAT TERPISAH PER LINTAS (KIS-MDN, KIS-RAP, KIS-TNB)
+        const listTas = json.taspat || [];
+        document.getElementById("countTaspat").textContent = `${listTas.length} Data`;
+
+        const normLintas = (val) => String(val || "").trim().toUpperCase();
+        const tasKisMdn = listTas.filter(t => normLintas(t.LINTAS) === "KIS-MDN");
+        const tasKisRap = listTas.filter(t => normLintas(t.LINTAS) === "KIS-RAP");
+        const tasKisTnb = listTas.filter(t => normLintas(t.LINTAS) === "KIS-TNB");
+
+        renderTaspatGroup("listTaspatKisMdn", "countTaspatKisMdn", tasKisMdn, "Belum ada taspat KIS-MDN.");
+        renderTaspatGroup("listTaspatKisRap", "countTaspatKisRap", tasKisRap, "Belum ada taspat KIS-RAP.");
+        renderTaspatGroup("listTaspatKisTnb", "countTaspatKisTnb", tasKisTnb, "Belum ada taspat KIS-TNB.");
+
+        // 3. RENDER SELURUH SLOT LINK GDRIVE (6 SLOT TETAP)
+        const docMap = {};
+        (json.dokumen || []).forEach(d => { docMap[String(d.KATEGORI).toUpperCase()] = d; });
+
+        const allSlots = [
+          { key: "MALKA", label: "MALKA" },
+          { key: "WAM", label: "WAM" },
+          { key: "WAD", label: "WAD" },
+          { key: "PPK", label: "PPK" },
+          { key: "JADWAL_HARI_INI", label: "JADWAL DINASAN - HARI INI" },
+          { key: "JADWAL_ESOK_HARI", label: "JADWAL DINASAN - ESOK HARI" }
+        ];
+
+        document.getElementById("listDokumen").innerHTML = allSlots.map(slot => {
+          const d = docMap[slot.key];
+          const judulVal = d ? d.JUDUL : "-";
+          const btnHtml = (d && d.URL)
+            ? `<a href="${d.URL}" target="_blank" rel="noopener noreferrer" class="btn-gdrive">Buka GDrive &#8599;</a>`
+            : `<span class="btn-gdrive btn-gdrive-disabled">Belum Ada Link</span>`;
+          return `
+            <tr>
+              <td><strong>${slot.label}</strong></td>
+              <td>${judulVal}</td>
+              <td class="text-center">${btnHtml}</td>
+              <td class="text-center">
+                <button class="btn-edit" onclick="openModalDokumen('${slot.key}')">Edit Link</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        // 4. RENDER PENGUMUMAN
+        const pengumumanText = json.pengaturan?.pengumuman || "-";
+        document.getElementById("previewPengumuman").textContent = pengumumanText;
+        document.getElementById("cfgPengumuman").value = pengumumanText === "-" ? "" : pengumumanText;
+
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function postApi(payload, modalToClose) {
+      Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+        const json = await res.json();
+        if (json.status === "success") {
+          if (modalToClose) closeModal(modalToClose);
+          Swal.fire("Berhasil", json.message, "success");
+          loadAll();
+        } else {
+          Swal.fire("Gagal", json.message, "error");
+        }
+      } catch (err) {
+        Swal.fire("Error", "Gagal terhubung ke server.", "error");
+      }
+    }
+
+    function renderPantauanSkeleton() {
+      // 1. Tabel Kejadian (6 kolom di pantauan.html, 8 kolom di edit-pantauan.html)
+      const tbodyKej = document.getElementById("tbodyKejadian") || document.getElementById("listKejadian");
+      const isEdit = !!document.getElementById("listKejadian");
+      if (tbodyKej) {
+        let rows = "";
+        for (let i = 0; i < 4; i++) {
+          rows += `
+            <tr>
+              ${isEdit ? `<td><span class="skeleton-box" style="width:20px;"></span></td>` : ""}
+              <td><span class="skeleton-box" style="width:45px;"></span></td>
+              <td><span class="skeleton-box" style="width:80px;"></span></td>
+              <td>
+                <div style="display:flex; flex-direction:column; gap:5px;">
+                  <span class="skeleton-box sm" style="width:90%;"></span>
+                  <span class="skeleton-box sm" style="width:80%;"></span>
+                </div>
+              </td>
+              <td><span class="skeleton-box" style="width:95%;"></span></td>
+              <td><span class="skeleton-box" style="width:85%;"></span></td>
+              <td><span class="skeleton-box pill"></span></td>
+              ${isEdit ? `<td><span class="skeleton-box lg"></span></td>` : ""}
+            </tr>`;
+        }
+        tbodyKej.innerHTML = rows;
+      }
+
+      // 2. Tabel Taspat
+      ["tbodyKisMdn", "tbodyKisRap", "tbodyKisTnb", "listTaspatKisMdn", "listTaspatKisRap", "listTaspatKisTnb"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const colCount = id.startsWith("listTaspat") ? 5 : 4;
+        let tRows = "";
+        for (let i = 0; i < 2; i++) {
+          tRows += `<tr>${Array(colCount).fill(`<td><span class="skeleton-box sm"></span></td>`).join("")}</tr>`;
+        }
+        el.innerHTML = tRows;
+      });
+
+      // 3. Slot GDrive (hanya di pantauan.html)
+      ["MALKA", "WAM", "WAD", "PPK", "JADWAL_HARI_INI", "JADWAL_ESOK_HARI"].forEach(kat => {
+        const box = document.getElementById(`box${kat}`);
+        if (box) {
+          box.innerHTML = `
+            <span class="skeleton-box sm" style="width:75%; margin-bottom:6px;"></span>
+            <span class="skeleton-box lg" style="width:100%;"></span>
+          `;
+        }
+      });
+    }
+
+    // ===========================================================================
+    // HANDLER MODAL & SIMPAN DATA
+    // ===========================================================================
+    function openModalKejadian(idx = null) {
+      if (idx !== null && cacheData.kejadian[idx]) {
+        const k = cacheData.kejadian[idx];
+        document.getElementById("titleModalKejadian").textContent = "Edit Kejadian Lintas";
+        document.getElementById("kejRowIndex").value = k._rowIndex;
+        document.getElementById("kejKa").value = k.KA;
+        document.getElementById("kejTanggal").value = k.TANGGAL;
+        document.getElementById("kejMasinis").value = k.MASINIS || "";
+        document.getElementById("kejAsmas").value = k.ASISTEN_MASINIS || "";
+        document.getElementById("kejUraian").value = k.KEJADIAN;
+        document.getElementById("kejTindak").value = k.TINDAK_LANJUT;
+        document.getElementById("kejKeterangan").value = k.KETERANGAN;
+      } else {
+        document.getElementById("titleModalKejadian").textContent = "Tambah Kejadian Lintas";
+        ["kejRowIndex", "kejKa", "kejMasinis", "kejAsmas", "kejUraian", "kejTindak"].forEach(id => {
+          document.getElementById(id).value = "";
+        });
+        document.getElementById("kejKeterangan").value = "OPEN";
+        if (fpKejadian) fpKejadian.setDate(new Date());
+      }
+      document.getElementById("modalKejadian").classList.add("open");
+    }
+
+    function simpanKejadian() {
+      postApi({
+        action: "saveKejadian",
+        rowIndex: document.getElementById("kejRowIndex").value,
+        ka: document.getElementById("kejKa").value,
+        tanggal: document.getElementById("kejTanggal").value,
+        masinis: document.getElementById("kejMasinis").value,
+        asisten_masinis: document.getElementById("kejAsmas").value,
+        kejadian: document.getElementById("kejUraian").value,
+        tindak_lanjut: document.getElementById("kejTindak").value,
+        keterangan: document.getElementById("kejKeterangan").value
+      }, "modalKejadian");
+    }
+
+    function openModalTaspat(rowIndex = null, defaultLintas = "KIS-MDN") {
+      const existing = rowIndex !== null
+        ? (cacheData.taspat || []).find(item => Number(item._rowIndex) === Number(rowIndex))
+        : null;
+
+      if (existing) {
+        document.getElementById("titleModalTaspat").textContent = "Edit Data Taspat";
+        document.getElementById("tasRowIndex").value = existing._rowIndex;
+        document.getElementById("tasLintas").value = existing.LINTAS;
+        document.getElementById("tasPetak").value = existing.PETAK_JALAN;
+        document.getElementById("tasKm").value = existing.LETAK_KM;
+        document.getElementById("tasKecepatan").value = existing.KECEPATAN;
+      } else {
+        document.getElementById("titleModalTaspat").textContent = `Tambah Data Taspat (${defaultLintas})`;
+        ["tasRowIndex", "tasPetak", "tasKm", "tasKecepatan"].forEach(id => document.getElementById(id).value = "");
+        document.getElementById("tasLintas").value = defaultLintas;
+      }
+      document.getElementById("modalTaspat").classList.add("open");
+    }
+
+    function simpanTaspat() {
+      postApi({
+        action: "saveTaspat",
+        rowIndex: document.getElementById("tasRowIndex").value,
+        lintas: document.getElementById("tasLintas").value,
+        petak_jalan: document.getElementById("tasPetak").value,
+        letak_km: document.getElementById("tasKm").value,
+        kecepatan: document.getElementById("tasKecepatan").value
+      }, "modalTaspat");
+    }
+
+    function openModalDokumen(kategori = "MALKA") {
+      document.getElementById("docKategori").value = kategori;
+      const existing = (cacheData.dokumen || []).find(d => String(d.KATEGORI).toUpperCase() === kategori);
+      document.getElementById("docJudul").value = existing ? existing.JUDUL : "";
+      document.getElementById("docUrl").value = existing ? existing.URL : "";
+      document.getElementById("modalDokumen").classList.add("open");
+    }
+
+    function simpanDokumen() {
+      postApi({
+        action: "saveDokumen",
+        kategori: document.getElementById("docKategori").value,
+        judul: document.getElementById("docJudul").value,
+        url: document.getElementById("docUrl").value
+      }, "modalDokumen");
+    }
+
+    function openModalPengumuman() {
+      document.getElementById("modalPengumuman").classList.add("open");
+    }
+
+    function simpanPengaturan() {
+      postApi({
+        action: "savePengaturan",
+        pengumuman: document.getElementById("cfgPengumuman").value
+      }, "modalPengumuman");
+    }
+
+    function hapusData(actionName, rowIndex) {
+      Swal.fire({
+        title: "Hapus data ini?",
+        text: "Data yang dihapus tidak dapat dikembalikan.",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#ef4444",
+        confirmButtonText: "Ya, Hapus"
+      }).then(r => {
+        if (r.isConfirmed) postApi({ action: actionName, rowIndex });
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      // Inisialisasi profil penyelia di Top Header (mengikuti assesment.html)
+      document.getElementById("penyeliaNama").textContent = loggedInNama || "--";
+      document.getElementById("penyeliaNipp").textContent = "NIPP. " + (loggedInNipp || "--");
+      document.getElementById("penyeliaJabatan").textContent = loggedInJabatan || "PENYELIA";
+
+      const imgEl = document.getElementById("penyeliaFoto");
+      if (imgEl && loggedInNipp) {
+        const cleanNipp = String(loggedInNipp).trim();
+        const jpgPath = `../assets/struktur-organisasi/${cleanNipp}.jpg`;
+        const pngPath = `../assets/struktur-organisasi/${cleanNipp}.png`;
+        const defaultAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(loggedInNama || "User")}&background=1C2A5F&color=fff`;
+
+        imgEl.src = jpgPath;
+        imgEl.onerror = function() {
+          if (this.src.endsWith(".jpg")) {
+            this.src = pngPath;
+          } else {
+            this.src = defaultAvatar;
+          }
+        };
+      }
+
+      fpKejadian = flatpickr("#kejTanggal", {
+        locale: "id",
+        dateFormat: "d F Y",
+        defaultDate: new Date()
+      });
+      loadAll();
+    });
+  </script>
+</body>
+</html>

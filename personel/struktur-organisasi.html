@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Struktur Organisasi - UPT Crew KA Kisaran</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+/* ==========================================================================
+   1. LAYOUT UMUM & KONTAINER CANVAS PAN 2D (NO SCROLLBAR)
+   ========================================================================== */
+html, body {
+    width: 100% !important;
+    height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+.app-layout-wrapper {
+    display: flex !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    overflow: hidden !important;
+    position: relative !important;
+}
+
+.app-main-content {
+    display: flex !important;
+    flex: 1 !important;
+    width: 100% !important;
+    height: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    position: relative !important;
+    cursor: grab;
+    background-color: #f8fafc;
+}
+
+.dashboard-content {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+}
+
+/* ==========================================================================
+   2. KONTAINER BAGAN FISIK & TRANSFORM CANVAS
+   ========================================================================== */
+.so-physical-wrapper {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    width: max-content !important;
+    margin: 0 !important;
+    padding: 30px 40px 60px 40px !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+    transform-origin: 0 0 !important;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(18, 29, 66, 0.08);
+    border: 1px solid #cbd5e1;
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    will-change: transform;
+}
+
+.so-physical-wrapper img,
+.so-physical-wrapper span,
+.so-physical-wrapper div {
+    -webkit-user-drag: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+body.is-dragging, 
+body.is-dragging *,
+.app-main-content.is-dragging {
+    cursor: grabbing !important;
+}
+
+.so-board-header {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    width: 100% !important;
+    margin-bottom: 24px !important;
+    padding-bottom: 14px !important;
+    border-bottom: 2px solid #121d42 !important;
+}
+
+.so-board-title {
+    text-align: center !important;
+    font-size: 1.25rem !important;
+    font-weight: 800 !important;
+    color: #121d42 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    line-height: 1.35 !important;
+}
+
+/* ==========================================================================
+   3. GAYA FOTO & KARTU ORGANISASI
+   ========================================================================== */
+.so-avatar-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    position: relative;
+    cursor: pointer;
+}
+
+.so-avatar {
+    object-fit: cover;
+    border-radius: 50%;
+    background-color: #f1f5f9;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    border: 3px solid #ffffff;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: block;
+}
+
+.so-avatar:hover {
+    transform: scale(1.06);
+    box-shadow: 0 6px 16px rgba(240, 100, 0, 0.35);
+}
+
+.card-kupt-node {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    margin: 0 auto !important;
+    padding: 18px 24px !important;
+    min-width: 240px !important;
+    max-width: 280px !important;
+    background: #121d42 !important;
+    border-radius: 12px !important;
+    box-shadow: 0 6px 16px rgba(18, 29, 66, 0.2) !important;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.card-kupt-node:hover {
+    transform: translateY(-2px);
+}
+
+.card-kupt-node .so-avatar {
+    width: 130px !important;
+    height: 130px !important;
+    margin-bottom: 12px !important;
+    border: 3.5px solid #f06400 !important;
+}
+
+.card-kupt-node .so-role {
+    color: #f06400 !important;
+    font-weight: 800;
+    font-size: 0.74rem;
+    letter-spacing: 0.8px;
+}
+
+.card-kupt-node .so-name {
+    color: #ffffff !important;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-top: 5px;
+    margin-bottom: 2px;
+}
+
+.card-kupt-node .so-nipp {
+    color: #cbd5e1 !important;
+    font-size: 0.74rem;
+    font-weight: 500;
+}
+
+/* ==========================================================================
+   4. GARIS DAN POHON STRUKTUR
+   ========================================================================== */
+.line-v-center {
+    width: 2px !important;
+    height: 24px !important;
+    background: #121d42 !important;
+    margin: 0 auto !important;
+}
+
+.so-main-tree {
+    display: flex !important;
+    justify-content: center !important;
+    gap: 40px !important;
+    width: 100% !important;
+    position: relative !important;
+    padding-top: 20px !important;
+}
+
+.so-main-tree::before {
+    content: '' !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 110px !important;
+    right: 110px !important;
+    height: 2px !important;
+    background: #121d42 !important;
+}
+
+.so-instruktur-section {
+    display: flex;
+    gap: 32px;
+    position: relative;
+}
+
+.so-instruktur-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+}
+
+.so-instruktur-column::before {
+    content: '';
+    position: absolute;
+    top: -20px;
+    width: 2px;
+    height: 20px;
+    background: #121d42;
+}
+
+.so-node-card {
+    background: #ffffff;
+    border: 1.5px solid #121d42;
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    cursor: pointer;
+}
+
+.so-node-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+
+.card-instruktur-node, 
+.card-penyelia-node, 
+.card-penyelia {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 8px !important;
+    padding: 14px 16px !important;
+    min-width: 190px !important;
+    max-width: 230px !important;
+}
+
+.card-instruktur-node {
+    border-top: 4px solid #f06400;
+}
+
+.card-penyelia-node, .card-penyelia {
+    width: 100%;
+    border-left: 4px solid #0284c7;
+    margin-bottom: 10px;
+}
+
+.card-instruktur-node .so-avatar,
+.card-penyelia-node .so-avatar,
+.card-penyelia .so-avatar {
+    width: 110px !important;
+    height: 110px !important;
+    border: 3px solid #121d42 !important;
+}
+
+.so-penyelia-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 230px;
+    position: relative;
+    padding-left: 20px;
+}
+
+.so-penyelia-section::before {
+    content: '' !important;
+    position: absolute !important;
+    top: -20px !important;
+    left: 0 !important;
+    width: 2px !important;
+    height: calc(100% - 30px) !important;
+    background: #121d42 !important;
+    transform: none;
+}
+
+.card-penyelia-node, .card-penyelia {
+    width: 100%;
+    border-left: 4px solid #0284c7;
+    margin-bottom: 0;
+    position: relative;
+}
+
+.card-penyelia-node::before, 
+.card-penyelia::before {
+    content: '';
+    position: absolute;
+    left: -20px;
+    top: 50%;
+    width: 20px;
+    height: 2px;
+    background: #121d42;
+    transform: translateY(-50%);
+}
+
+.binaan-container {
+    background: #f8fafc;
+    border: 5px dashed #cbd5e1;
+    border-radius: 10px;
+    padding: 14px 12px;
+    margin-top: 12px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+}
+
+.binaan-header {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #475569;
+    text-transform: uppercase;
+    text-align: center;
+    letter-spacing: 0.8px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.so-asp-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+.card-asp {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    justify-content: flex-start !important;
+    padding: 10px 8px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    box-sizing: border-box !important;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card-asp:hover {
+    transform: translateY(-2px);
+    border-color: #f06400 !important;
+    box-shadow: 0 4px 10px rgba(240, 100, 0, 0.15);
+}
+
+.card-asp .so-avatar {
+    width: 96px !important;
+    height: 96px !important;
+    margin-bottom: 6px !important;
+    border: 2.5px solid #cbd5e1 !important;
+}
+
+.so-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
+.so-role { 
+    font-size: 0.65rem !important; 
+    font-weight: 700 !important; 
+    color: #64748b !important; 
+    text-transform: uppercase; 
+    letter-spacing: 0.3px;
+}
+
+.so-name { 
+    font-size: 0.8rem !important; 
+    font-weight: 700 !important; 
+    color: #0f172a !important; 
+    margin-top: 2px !important;
+    line-height: 1.25 !important;
+}
+
+.card-asp .so-name {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: break-word;
+}
+
+.so-nipp { 
+    font-size: 0.68rem !important; 
+    color: #64748b !important; 
+    margin-top: 2px !important;
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   5. WIDGET TOMBOL ZOOM & RESET MELAYANG
+   ========================================================================== */
+.zoom-controls-widget {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    background: #121d42;
+    padding: 6px 12px;
+    border-radius: 30px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    gap: 8px;
+    user-select: none;
+}
+
+.zoom-btn {
+    background: rgba(255, 255, 255, 0.12);
+    border: none;
+    color: #ffffff;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1.15rem;
+    font-weight: 700;
+    transition: background 0.15s ease;
+}
+
+.zoom-btn:hover { 
+    background: #f06400; 
+}
+
+.zoom-display {
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    min-width: 48px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   6. MODAL LIGHTBOX FOTO & DETAIL PERSONEL LENGKAP
+   ========================================================================== */
+.so-lightbox-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(18, 29, 66, 0.85);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    padding: 20px;
+    animation: fadeInLightbox 0.2s ease-out;
+}
+
+@keyframes fadeInLightbox {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.so-lightbox-content {
+    background: #ffffff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 460px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    animation: zoomInLightbox 0.2s ease-out;
+}
+
+@keyframes zoomInLightbox {
+    from { transform: scale(0.92); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.so-lightbox-header {
+    width: 100%;
+    background: #121d42;
+    color: #ffffff;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 3px solid #f06400;
+}
+
+.so-lightbox-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #ff9d54;
+    text-transform: uppercase;
+}
+
+.so-lightbox-close {
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-size: 1.6rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 4px;
+    opacity: 0.85;
+    transition: opacity 0.15s ease;
+}
+
+.so-lightbox-close:hover {
+    opacity: 1;
+    color: #f06400;
+}
+
+.so-lightbox-body {
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.so-lightbox-img-frame {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    border: 4px solid #121d42;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+    overflow: hidden;
+    margin-bottom: 12px;
+    background: #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.so-lightbox-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.so-lightbox-name {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #121d42;
+    margin-bottom: 4px;
+    line-height: 1.3;
+}
+
+.so-lightbox-nipp {
+    font-size: 0.85rem;
+    color: #64748b;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.so-lightbox-role-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    background: #edf1fa;
+    color: #1c2a5f;
+    border: 1px solid rgba(28, 42, 95, 0.2);
+    border-radius: 20px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 14px;
+}
+
+.so-detail-table {
+    width: 100%;
+    text-align: left;
+    font-size: 0.82rem;
+    border-collapse: collapse;
+    margin-top: 8px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.so-detail-table td {
+    padding: 7px 0;
+}
+
+.so-detail-table tr {
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.so-detail-label {
+    font-weight: 700;
+    color: #475569;
+    width: 42%;
+}
+
+.so-detail-val {
+    color: #0f172a;
+    font-weight: 500;
+}
+.so-loading-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 500;
+    background: rgba(248, 250, 252, 0.92);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #121d42;
+    font-size: 0.85rem;
+    font-weight: 700;
+    transition: opacity 0.2s ease;
+}
+
+.so-loading-overlay.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    display: none;
+}
+
+.so-spinner-ring {
+    width: 34px;
+    height: 34px;
+    border: 3.5px solid rgba(28, 42, 95, 0.18);
+    border-top-color: #f06400;
+    border-radius: 50%;
+    animation: soSpinRing 0.75s linear infinite;
+}
+
+@keyframes soSpinRing {
+    to { transform: rotate(360deg); }
+}
+    </style>
+</head>
+<body>
+
+    <header class="top-header" role="banner">
+        <div class="top-header-inner">
+            <div class="header-left-group">
+                <button id="btn-toggle-menu" type="button" title="Buka/Tutup Menu" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer;">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+                <div class="brand-affiliation">
+                    <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
+                </div> 
+            </div>
+        </div>
+    </header>
+
+    <div class="app-layout-wrapper">
+        <!-- SIDEBAR -->
+        <!-- SIDEBAR -->
+        <aside class="app-sidebar collapsed" id="app-sidebar" aria-label="Sidebar Navigasi">
+            <div>
+                <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
+                
+                <nav style="display: flex; flex-direction: column; gap: 6px;">
+                    <a href="../index.html" class="sidebar-item" title="Homepage">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <span class="sidebar-text">Homepage</span>
+                    </a>
+                    <a href="./personel.html" class="sidebar-item active" title="Homepage">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                        <span class="sidebar-text">Personel</span>
+                    </a>
+                    <div class="sidebar-sub-menu" style="display: flex; flex-direction: column; gap: 2px; padding-left: 16px; margin-top: 2px; border-left: 2px solid rgba(240, 100, 0, 0.3);">
+                         <a href="./ibpr.html" class="sidebar-sub-item" style="color:#cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px; transition: all 0.2s ease;">
+                            <span class="sidebar-text">IBPR</span>
+                        </a>                         
+                        <a href="../jadwal-dinasan/jadwal-dinas-viewer.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px; transition: all 0.2s ease;">
+                            <span class="sidebar-text">O.241</span>
+                        </a> 
+                        <a href="./struktur-organisasi.html" class="sidebar-sub-item " style="color: var(--kai-orange); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px; transition: all 0.2s ease;">
+                            <span class="sidebar-text">Struktur Organisasi</span>
+                        </a>
+                    </div>
+
+                    <a href="../cuti/dashboard-cuti.html" class="sidebar-item" title="Dashboard Cuti">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                        <span class="sidebar-text">Cuti</span>
+                    </a>
+
+                    <a href="../sertifikasi/dashboard-sertifikasi.html" class="sidebar-item" title="Pantauan Sertifikasi">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="16" rx="2" ry="2"></rect>
+                            <circle cx="9" cy="10" r="2.5"></circle>
+                            <path d="M15 8h2"></path>
+                            <path d="M15 12h2"></path>
+                            <path d="M7 16c0-1.5 1.5-2.5 3-2.5s3 1 3 2.5"></path>
+                        </svg>
+                        <span class="sidebar-text">Sertifikasi</span>
+                    </a>
+                </nav>    
+            </div>
+        </aside>
+
+        <main class="app-main-content" id="pan-viewport">
+            <div class="so-loading-overlay" id="so-loading-overlay" aria-live="polite">
+                <span class="so-spinner-ring"></span>
+                <span>Memuat struktur organisasi...</span>
+            </div>
+            <div class="dashboard-content" id="main-content">
+                <div class="dashboard-content" id="main-content">
+                <div class="so-physical-wrapper" id="so-physical-wrapper">
+                    <div class="so-board-header">
+                        <div class="so-board-title" style="width:100%;">
+                            STRUKTUR ORGANISASI<br>UPT CREW KA KELAS C KISARAN
+                        </div>
+                    </div>
+
+                    <div class="so-node-card card-kupt-node" id="kupt-card-container">
+                        <div class="so-role">KUPT CREW KA KELAS C KISARAN</div>
+                        <div class="so-name" id="so-kupt-name">Memuat data...</div>
+                        <div class="so-nipp" id="so-kupt-nipp">-</div>
+                    </div>
+
+                    <div class="line-v-center"></div>
+
+                    <div class="so-main-tree">
+                        <div class="so-instruktur-section" id="so-instruktur-wrapper"></div>
+                        <div class="so-penyelia-section" id="so-penyelia-wrapper"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- WIDGET TOMBOL ZOOM & RESET MELAYANG -->
+    <div class="zoom-controls-widget" role="region" aria-label="Kontrol Perbesaran Bagan">
+        <button type="button" class="zoom-btn" id="btn-zoom-out" title="Perkecil (Zoom Out)">-</button>
+        <span class="zoom-display" id="zoom-value-text">100%</span>
+        <button type="button" class="zoom-btn" id="btn-zoom-in" title="Perbesar (Zoom In)">+</button>
+        <button type="button" class="zoom-btn" id="btn-zoom-reset" title="Kembalikan Semula (Reset Zoom)" style="font-size: 1rem;">&#x21bb;</button>
+    </div>
+
+    <!-- MODAL LIGHTBOX FOTO & DETAIL PERSONEL LENGKAP -->
+    <div id="so-lightbox-modal" class="so-lightbox-overlay" role="dialog" aria-modal="true" aria-labelledby="lightbox-person-name">
+        <div class="so-lightbox-content">
+            <div class="so-lightbox-header">
+                <span class="so-lightbox-title">Detail Informasi Personel</span>
+                <button type="button" id="so-lightbox-close-btn" class="so-lightbox-close" aria-label="Tutup jendela">&times;</button>
+            </div>
+            <div class="so-lightbox-body">
+                <div class="so-lightbox-img-frame">
+                    <img id="so-lightbox-img" class="so-lightbox-img" src="" alt="Foto Personel">
+                </div>
+                <div class="so-lightbox-name" id="lightbox-person-name">-</div>
+                <div class="so-lightbox-nipp" id="lightbox-person-nipp">-</div>
+                <div class="so-lightbox-role-badge" id="lightbox-person-role">-</div>
+
+                <!-- TABEL DETAIL PERSONEL -->
+                <table class="so-detail-table">
+                    <tbody>
+                        <tr>
+                            <td class="so-detail-label">Tempat, Tgl Lahir</td>
+                            <td class="so-detail-val" id="lightbox-detail-ttl">-</td>
+                        </tr>
+                        <tr>
+                            <td class="so-detail-label">Pendidikan Diakui</td>
+                            <td class="so-detail-val" id="lightbox-detail-pendidikan">-</td>
+                        </tr>
+                        <tr>
+                            <td class="so-detail-label">Mulai Bekerja</td>
+                            <td class="so-detail-val" id="lightbox-detail-mulai-kerja">-</td>
+                        </tr>
+                        <tr>
+                            <td class="so-detail-label">No. ASP</td>
+                            <td class="so-detail-val" id="lightbox-detail-no-asp">-</td>
+                        </tr>
+                        <tr>
+                            <td class="so-detail-label">Tingkat ASP</td>
+                            <td class="so-detail-val" id="lightbox-detail-tingkat">-</td>
+                        </tr>
+                        <tr style="border-bottom: none;">
+                            <td class="so-detail-label">Expired Smartcard</td>
+                            <td class="so-detail-val" style="color: #d97706; font-weight: 700;" id="lightbox-detail-expired">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT UTAMA -->
+    <script src="../js/main.js"></script>
+
+    <!-- LOGIKA STRUKTUR ORGANISASI -->
+    <script>
+    const loadingOverlay = document.getElementById("so-loading-overlay");
+
+        function setLoadingState(isLoading) {
+            if (!loadingOverlay) return;
+            if (isLoading) {
+                loadingOverlay.classList.remove("is-hidden");
+                loadingOverlay.style.display = "flex";
+            } else {
+                loadingOverlay.classList.add("is-hidden");
+                loadingOverlay.style.display = "none";
+            }
+        }
+    (function() {
+        const URL_DATABASE = 'https://docs.google.com/spreadsheets/d/1g4GYx89S9pRe4214Z7DKAPoFP84fP4JyUjCzp-THIBM/export?format=csv&gid=1567798541';
+        const URL_SERTIFIKASI = 'https://docs.google.com/spreadsheets/d/1g4GYx89S9pRe4214Z7DKAPoFP84fP4JyUjCzp-THIBM/export?format=csv&gid=392940711';
+
+        function getBaseAssetsFolder() {
+            const path = window.location.pathname;
+            if (path.includes('/personel/') || path.includes('/cuti/') || path.includes('/sertifikasi/')) {
+                return '../assets/struktur-organisasi/';
+            }
+            return 'assets/struktur-organisasi/';
+        }
+
+        function generateInitialsAvatarSvg(nama) {
+            const words = (nama || 'Pegawai').trim().split(/\s+/);
+            const initials = words.length >= 2 
+                ? (words[0][0] + words[1][0]).toUpperCase() 
+                : (words[0].substring(0, 2)).toUpperCase();
+            
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="130" height="130" viewBox="0 0 130 130">' +
+                '<defs><linearGradient id="kaiGrad" x1="0%" y1="0%" x2="100%" y2="100%">' +
+                '<stop offset="0%" stop-color="#1c2a5f"/><stop offset="100%" stop-color="#121d42"/>' +
+                '</linearGradient></defs>' +
+                '<circle cx="65" cy="65" r="63" fill="url(#kaiGrad)"/>' +
+                '<circle cx="65" cy="65" r="58" fill="none" stroke="#f06400" stroke-width="3" stroke-dasharray="5 3"/>' +
+                '<text x="65" y="74" font-family="\'Montserrat\', sans-serif" font-size="38" font-weight="800" fill="#ffffff" text-anchor="middle">' + initials + '</text>' +
+                '</svg>';
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        }
+
+        window.handleAvatarLoadError = function(img, nama, cleanNipp) {
+            const base = getBaseAssetsFolder();
+            const nippBersih = String(cleanNipp).replace(/\D/g, '').trim();
+
+            if (!img.dataset.caseAttempt) {
+                img.dataset.caseAttempt = 'upper';
+                img.src = base + nippBersih + '.PNG';
+            } else if (img.dataset.caseAttempt === 'upper') {
+                img.dataset.caseAttempt = 'jpg';
+                img.src = base + nippBersih + '.jpg';
+            } else if (img.dataset.caseAttempt === 'jpg') {
+                img.dataset.caseAttempt = 'done';
+                img.src = generateInitialsAvatarSvg(nama);
+            }
+        };
+
+function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeJsSingleQuote(str) {
+            return String(str ?? '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/\r/g, '\\r')
+                .replace(/\n/g, '\\n');
+        }
+
+        function createAvatarHtml(nama, nipp, extraClass) {
+            extraClass = extraClass || '';
+            const cleanNipp = nipp ? String(nipp).replace(/\D/g, '').trim() : '00000';
+            const safeNamaAttr = escapeHtml(nama || '');
+            const safeNamaJs = escapeJsSingleQuote(nama || '');
+            const safeExtraClass = escapeHtml(extraClass);
+            const directPngSrc = escapeHtml(getBaseAssetsFolder() + cleanNipp + '.png');
+
+            return '<div class="so-avatar-wrapper">' +
+                '<img src="' + directPngSrc + '" alt="' + safeNamaAttr + '" class="so-avatar ' + safeExtraClass + '" ' +
+                'onerror="handleAvatarLoadError(this, \'' + safeNamaJs + '\', \'' + cleanNipp + '\')">' +
+                '</div>';
+        }
+
+        function parseCSVLine(line) {
+            return line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(function(col) {
+                return col ? col.replace(/^"|"$/g, '').trim() : '';
+            });
+        }
+
+        const lightboxModal = document.getElementById('so-lightbox-modal');
+        const lightboxImg = document.getElementById('so-lightbox-img');
+        const lightboxName = document.getElementById('lightbox-person-name');
+        const lightboxNipp = document.getElementById('lightbox-person-nipp');
+        const lightboxRole = document.getElementById('lightbox-person-role');
+        const lightboxCloseBtn = document.getElementById('so-lightbox-close-btn');
+
+        function openLightbox(data) {
+            if (!lightboxModal) return;
+
+            if (lightboxImg) {
+                lightboxImg.onerror = function() {
+                    this.src = generateInitialsAvatarSvg(data.nama);
+                };
+                lightboxImg.src = data.imgSrc || generateInitialsAvatarSvg(data.nama);
+            }
+
+            if (lightboxName) lightboxName.textContent = data.nama || '-';
+            if (lightboxNipp) lightboxNipp.textContent = data.nipp ? 'NIPP. ' + data.nipp : '-';
+            if (lightboxRole) lightboxRole.textContent = data.jabatan || '-';
+
+            document.getElementById('lightbox-detail-ttl').textContent = data.ttl || '-';
+            document.getElementById('lightbox-detail-pendidikan').textContent = data.pendidikan || '-';
+            document.getElementById('lightbox-detail-mulai-kerja').textContent = data.mulaiKerja || '-';
+            document.getElementById('lightbox-detail-no-asp').textContent = data.noAsp || '-';
+            document.getElementById('lightbox-detail-tingkat').textContent = data.tingkat || '-';
+            document.getElementById('lightbox-detail-expired').textContent = data.expired || '-';
+
+            lightboxModal.style.display = 'flex';
+        }
+
+        function closeLightbox() {
+            if (lightboxModal) lightboxModal.style.display = 'none';
+        }
+
+        if (lightboxCloseBtn) lightboxCloseBtn.addEventListener('click', closeLightbox);
+        if (lightboxModal) {
+            lightboxModal.addEventListener('click', function(e) {
+                if (e.target === lightboxModal) closeLightbox();
+            });
+        }
+        window.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') closeLightbox();
+        });
+
+        async function muatStrukturOrganisasi() {
+            try {
+                const [resDb, resSert] = await Promise.all([
+                    fetch(URL_DATABASE),
+                    fetch(URL_SERTIFIKASI)
+                ]);
+
+                const csvDbText = await resDb.text();
+                const csvSertText = await resSert.text();
+
+                const dbLines = csvDbText.split('\n');
+                const sertLines = csvSertText.split('\n');
+
+                const sertifikasiMap = {};
+                for (let j = 1; j < sertLines.length; j++) {
+                    const line = sertLines[j].trim();
+                    if (!line) continue;
+                    const cols = parseCSVLine(line);
+                    if (cols.length >= 3) {
+                        const nipp = cols[2].replace(/\D/g, '');
+                        if (nipp) {
+                            sertifikasiMap[nipp] = {
+                                tingkat: cols[4] || '-',
+                                expired: cols[6] || '-',
+                                noAsp: cols[7] || '-'
+                            };
+                        }
+                    }
+                }
+
+                const kuptCardEl = document.getElementById("kupt-card-container");
+                const instrukturWrapper = document.getElementById("so-instruktur-wrapper");
+                const penyeliaWrapper = document.getElementById("so-penyelia-wrapper");
+
+                if (instrukturWrapper) instrukturWrapper.innerHTML = "";
+                if (penyeliaWrapper) penyeliaWrapper.innerHTML = "";
+
+                const listInstruktur = [];
+                const listPenyelia = [];
+                const listMasinis = [];
+
+                for (let i = 1; i < dbLines.length; i++) {
+                    const line = dbLines[i].trim();
+                    if (!line) continue;
+
+                    const cols = parseCSVLine(line);
+
+                    if (cols.length >= 5) {
+                        const nama = cols[1] || '';
+                        const nipp = cols[2] || '';
+                        const ttl = cols[3] || '-';
+                        const jabatan = (cols[4] || '').toUpperCase();
+                        const pendidikan = cols[5] || '-';
+                        const mulaiKerja = cols[6] || '-';
+                        const binaan = (cols[7] || '').toUpperCase();
+
+                        const nippClean = nipp.replace(/\D/g, '');
+
+                        if (nippClean !== '' && nippClean.length >= 4) {
+                            const dataSert = sertifikasiMap[nippClean] || { tingkat: '-', expired: '-', noAsp: '-' };
+
+                            const pData = {
+                                nama: nama,
+                                nipp: nippClean,
+                                ttl: ttl,
+                                jabatan: jabatan,
+                                pendidikan: pendidikan,
+                                mulaiKerja: mulaiKerja,
+                                binaan: binaan,
+                                tingkat: dataSert.tingkat,
+                                expired: dataSert.expired,
+                                noAsp: dataSert.noAsp
+                            };
+
+                            if (jabatan.includes("KUPT")) {
+                                if (kuptCardEl) {
+                                    kuptCardEl.dataset.nama = pData.nama;
+                                    kuptCardEl.dataset.nipp = pData.nipp;
+                                    kuptCardEl.dataset.ttl = pData.ttl;
+                                    kuptCardEl.dataset.jabatan = pData.jabatan;
+                                    kuptCardEl.dataset.pendidikan = pData.pendidikan;
+                                    kuptCardEl.dataset.mulaiKerja = pData.mulaiKerja;
+                                    kuptCardEl.dataset.tingkat = pData.tingkat;
+                                    kuptCardEl.dataset.expired = pData.expired;
+                                    kuptCardEl.dataset.noAsp = pData.noAsp;
+
+                                    kuptCardEl.innerHTML = createAvatarHtml(nama, nippClean) +
+                                        '<div class="so-role">KUPT CREW KA KELAS C KISARAN</div>' +
+                                        '<div class="so-name">' + nama + '</div>' +
+                                        '<div class="so-nipp">NIPP. ' + nippClean + '</div>';
+                                }
+                            } else if (jabatan.includes("INSTRUKTUR")) {
+                                listInstruktur.push(pData);
+                            } else if (jabatan.includes("PENYELIA") && !jabatan.includes("INSTRUKTUR")) {
+                                listPenyelia.push(pData);
+                            } else if (jabatan.includes("MASINIS") || jabatan.includes("ASP")) {
+                                listMasinis.push(pData);
+                            }
+                        }
+                    }
+                }
+
+                if (penyeliaWrapper) {
+                    listPenyelia.forEach(function(p) {
+                        penyeliaWrapper.innerHTML += '<div class="so-node-card card-penyelia-node" ' +
+                            'data-nama="' + p.nama + '" data-nipp="' + p.nipp + '" data-ttl="' + p.ttl + '" ' +
+                            'data-jabatan="' + p.jabatan + '" data-pendidikan="' + p.pendidikan + '" ' +
+                            'data-mulai-kerja="' + p.mulaiKerja + '" data-tingkat="' + p.tingkat + '" ' +
+                            'data-expired="' + p.expired + '" data-no-asp="' + p.noAsp + '">' +
+                            createAvatarHtml(p.nama, p.nipp) +
+                            '<div class="so-info">' +
+                            '<div class="so-role">PENYELIA DINAS</div>' +
+                            '<div class="so-name">' + p.nama + '</div>' +
+                            '<div class="so-nipp">NIPP. ' + p.nipp + '</div>' +
+                            '</div>' +
+                            '</div>';
+                    });
+                }
+
+                if (instrukturWrapper && listInstruktur.length > 0) {
+                    listInstruktur.forEach(function(ins) {
+                        const safeNameId = ins.nama.toLowerCase().replace(/[^a-z0-9]/g, '-');
+                        const colId = 'grid-binaan-' + safeNameId;
+
+                        instrukturWrapper.innerHTML += '<div class="so-instruktur-column">' +
+                            '<div class="so-node-card card-instruktur-node" ' +
+                            'data-nama="' + ins.nama + '" data-nipp="' + ins.nipp + '" data-ttl="' + ins.ttl + '" ' +
+                            'data-jabatan="' + ins.jabatan + '" data-pendidikan="' + ins.pendidikan + '" ' +
+                            'data-mulai-kerja="' + ins.mulaiKerja + '" data-tingkat="' + ins.tingkat + '" ' +
+                            'data-expired="' + ins.expired + '" data-no-asp="' + ins.noAsp + '">' +
+                            createAvatarHtml(ins.nama, ins.nipp) +
+                            '<div class="so-info">' +
+                            '<div class="so-role">PENYELIA INSTRUKTUR</div>' +
+                            '<div class="so-name">' + ins.nama + '</div>' +
+                            '<div class="so-nipp">NIPP. ' + ins.nipp + '</div>' +
+                            '</div>' +
+                            '</div>' +
+                            '<div class="line-v-center" style="height: 16px;"></div>' +
+                            '<div class="binaan-container">' +
+                            '<div class="binaan-header">BINAAN</div>' +
+                            '<div class="so-asp-grid" id="' + colId + '"></div>' +
+                            '</div>' +
+                            '</div>';
+                    });
+
+                    listMasinis.forEach(function(m) {
+                        let targetGrid = null;
+                        if (m.binaan) {
+                            listInstruktur.forEach(function(ins) {
+                                if (ins.nama.toUpperCase().includes(m.binaan) || m.binaan.includes(ins.nama.toUpperCase())) {
+                                    const safeNameId = ins.nama.toLowerCase().replace(/[^a-z0-9]/g, '-');
+                                    targetGrid = document.getElementById('grid-binaan-' + safeNameId);
+                                }
+                            });
+                        }
+
+                        if (!targetGrid) {
+                            const defaultSafeNameId = listInstruktur[0].nama.toLowerCase().replace(/[^a-z0-9]/g, '-');
+                            targetGrid = document.getElementById('grid-binaan-' + defaultSafeNameId);
+                        }
+
+                        if (targetGrid) {
+                            targetGrid.innerHTML += '<div class="card-asp" ' +
+                                'data-nama="' + m.nama + '" data-nipp="' + m.nipp + '" data-ttl="' + m.ttl + '" ' +
+                                'data-jabatan="' + m.jabatan + '" data-pendidikan="' + m.pendidikan + '" ' +
+                                'data-mulai-kerja="' + m.mulaiKerja + '" data-tingkat="' + m.tingkat + '" ' +
+                                'data-expired="' + m.expired + '" data-no-asp="' + m.noAsp + '">' +
+                                createAvatarHtml(m.nama, m.nipp) +
+                                '<div class="so-role">' + m.jabatan + '</div>' +
+                                '<div class="so-name">' + m.nama + '</div>' +
+                                '<div class="so-nipp">NIPP. ' + m.nipp + '</div>' +
+                                '</div>';
+                        }
+                    });
+                }
+
+            } catch (err) {
+                console.error("Gagal memuat data struktur organisasi & sertifikasi:", err);
+            }
+        }
+
+        const wrapper = document.getElementById("so-physical-wrapper");
+        const viewport = document.getElementById("pan-viewport");
+        const zoomText = document.getElementById("zoom-value-text");
+        const btnIn = document.getElementById("btn-zoom-in");
+        const btnOut = document.getElementById("btn-zoom-out");
+        const btnReset = document.getElementById("btn-zoom-reset");
+
+        let currentScale = 1.0;
+        let panX = 0;
+        let panY = 0;
+
+        const minScale = 0.2;
+        const maxScale = 2.5;
+        const step = 0.15;
+
+// FUNGSI RESET POSITION & ZOOM (KEMBALI KE SEMULA 100%)
+        function setInitialCenterPosition() {
+            if (!wrapper || !viewport) return;
+
+            // Reset transform sementara agar ukuran asli (unscaled) bagan terbaca akurat
+            const prevTransform = wrapper.style.transform;
+            wrapper.style.transform = 'translate(0px, 0px) scale(1)';
+
+            const viewportWidth = viewport.clientWidth || window.innerWidth;
+            const viewportHeight = viewport.clientHeight || window.innerHeight;
+            const contentWidth = wrapper.scrollWidth || wrapper.offsetWidth || 1;
+            const contentHeight = wrapper.scrollHeight || wrapper.offsetHeight || 1;
+
+            wrapper.style.transform = prevTransform;
+
+            const padX = 32;
+            const padY = 28;
+            const availW = Math.max(200, viewportWidth - padX);
+            const availH = Math.max(200, viewportHeight - padY);
+
+            const fitScale = Math.min(availW / contentWidth, availH / contentHeight, 1.0);
+            currentScale = Math.min(Math.max(fitScale, minScale), maxScale);
+
+            const scaledWidth = contentWidth * currentScale;
+            const scaledHeight = contentHeight * currentScale;
+
+            panX = Math.max(12, (viewportWidth - scaledWidth) / 2);
+            panY = Math.max(12, (viewportHeight - scaledHeight) / 2);
+
+            updateTransform();
+        }
+
+        function updateTransform() {
+            if (wrapper) {
+                wrapper.style.transform = 'translate(' + panX + 'px, ' + panY + 'px) scale(' + currentScale + ')';
+            }
+            if (zoomText) {
+                zoomText.textContent = Math.round(currentScale * 100) + '%';
+            }
+        }
+
+        function applyZoom(newScale) {
+            currentScale = Math.min(Math.max(newScale, minScale), maxScale);
+            updateTransform();
+        }
+
+        if (btnIn) btnIn.addEventListener("click", function() { applyZoom(currentScale + step); });
+        if (btnOut) btnOut.addEventListener("click", function() { applyZoom(currentScale - step); });
+        if (btnReset) btnReset.addEventListener("click", setInitialCenterPosition);
+
+        let isMouseDown = false;
+        let isDragged = false;
+        let startX = 0, startY = 0;
+
+        document.addEventListener('dragstart', function(e) { e.preventDefault(); });
+
+        if (viewport) {
+            // MOUSE DRAGGING (DESKTOP)
+            viewport.addEventListener('mousedown', function(e) {
+                if (e.target.closest('button, a, input, select, textarea, .zoom-controls-widget, .so-lightbox-overlay')) return;
+                if (e.button !== 0) return;
+
+                isMouseDown = true;
+                isDragged = false;
+                document.body.classList.add('is-dragging');
+                viewport.classList.add('is-dragging');
+
+                startX = e.clientX - panX;
+                startY = e.clientY - panY;
+            });
+
+            window.addEventListener('mousemove', function(e) {
+                if (!isMouseDown) return;
+                e.preventDefault();
+
+                const deltaX = e.clientX - startX;
+                const deltaY = e.clientY - startY;
+
+                if (Math.abs(deltaX - panX) > 5 || Math.abs(deltaY - panY) > 5) {
+                    isDragged = true;
+                }
+
+                panX = deltaX;
+                panY = deltaY;
+                updateTransform();
+            });
+
+            function stopDragging() {
+                if (isMouseDown) {
+                    isMouseDown = false;
+                    document.body.classList.remove('is-dragging');
+                    viewport.classList.remove('is-dragging');
+                }
+            }
+
+            window.addEventListener('mouseup', stopDragging);
+            window.mouseleave && window.addEventListener('mouseleave', stopDragging);
+
+            // TOUCH PANNING (MOBILE) - DIPERBAIKI
+            let isTouchPanning = false;
+            let touchStartX = 0, touchStartY = 0;
+
+            viewport.addEventListener('touchstart', function(e) {
+                if (e.target.closest('button, a, input, select, textarea, .zoom-controls-widget, .so-lightbox-overlay')) return;
+
+                if (e.touches.length === 1) {
+                    isTouchPanning = true;
+                    // PERBAIKAN: Gunakan panY untuk menghitung offset Y awal
+                    touchStartX = e.touches[0].clientX - panX;
+                    touchStartY = e.touches[0].clientY - panY; 
+                }
+            }, { passive: true });
+
+            viewport.addEventListener('touchmove', function(e) {
+                if (!isTouchPanning || e.touches.length !== 1) return;
+
+                panX = e.touches[0].clientX - touchStartX;
+                panY = e.touches[0].clientY - touchStartY;
+                updateTransform();
+            }, { passive: true });
+
+            viewport.addEventListener('touchend', function(e) {
+                if (e.touches.length === 0) {
+                    isTouchPanning = false;
+                }
+            });
+        }
+        function applyZoomAtPoint(newScale, clientX, clientY) {
+            if (!viewport) return;
+            const prevScale = currentScale;
+            const clampedScale = Math.min(Math.max(newScale, minScale), maxScale);
+            if (clampedScale === prevScale) return;
+
+            const rect = viewport.getBoundingClientRect();
+            const originX = typeof clientX === "number" ? clientX - rect.left : rect.width / 2;
+            const originY = typeof clientY === "number" ? clientY - rect.top : rect.height / 2;
+
+            // Pertahankan titik di bawah kursor tetap berada di posisi layar yang sama
+            const worldX = (originX - panX) / prevScale;
+            const worldY = (originY - panY) / prevScale;
+
+            currentScale = clampedScale;
+            panX = originX - worldX * currentScale;
+            panY = originY - worldY * currentScale;
+
+            updateTransform();
+        }
+
+        function applyZoom(newScale) {
+            applyZoomAtPoint(newScale);
+        }
+
+        if (btnIn) btnIn.addEventListener("click", function() { applyZoom(currentScale + step); });
+        if (btnOut) btnOut.addEventListener("click", function() { applyZoom(currentScale - step); });
+        if (btnReset) btnReset.addEventListener("click", setInitialCenterPosition);
+
+        if (viewport) {
+            viewport.addEventListener("wheel", function(e) {
+                if (e.target.closest(".zoom-controls-widget, .so-lightbox-overlay")) return;
+                e.preventDefault();
+
+                // Normalisasi deltaY agar responsif di mouse wheel maupun trackpad
+                const rawDelta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+                const zoomFactor = Math.exp(-rawDelta * 0.0015);
+                applyZoomAtPoint(currentScale * zoomFactor, e.clientX, e.clientY);
+            }, { passive: false });
+        }
+
+        document.addEventListener('click', function(e) {
+            if (isDragged) return;
+
+            const card = e.target.closest('.card-kupt-node, .card-instruktur-node, .card-penyelia-node, .card-asp');
+            if (card) {
+                const imgEl = card.querySelector('img.so-avatar');
+                if (imgEl) {
+                    openLightbox({
+                        imgSrc: imgEl.src,
+                        nama: card.dataset.nama || '',
+                        nipp: card.dataset.nipp || '',
+                        ttl: card.dataset.ttl || '-',
+                        jabatan: card.dataset.jabatan || '',
+                        pendidikan: card.dataset.pendidikan || '-',
+                        mulaiKerja: card.dataset.mulaiKerja || '-',
+                        tingkat: card.dataset.tingkat || '-',
+                        expired: card.dataset.expired || '-',
+                        noAsp: card.dataset.noAsp || '-'
+                    });
+                }
+            }
+        });
+
+        document.addEventListener("DOMContentLoaded", function() {
+            setLoadingState(true);
+            muatStrukturOrganisasi().finally(function() {
+                setTimeout(function() {
+                    setInitialCenterPosition();
+                    setLoadingState(false);
+                }, 150);
+            });
+        });
+        window.addEventListener('resize', setInitialCenterPosition);
+    })();
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const btnToggle = document.getElementById("btn-toggle-menu");
+        const sidebar = document.getElementById("app-sidebar");
+        
+        if (btnToggle && sidebar) {
+            btnToggle.addEventListener("click", function() {
+                sidebar.classList.toggle("collapsed");
+                setTimeout(function() {
+                    window.dispatchEvent(new Event('resize'));
+                }, 250);
+            });
+        }
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+const { test, expect } = require('@playwright/test');
+
+test.describe('Audit Pengujian Halaman Admin dengan Login Nyata', () => {
+
+  // Lakukan login sungguhan sebelum setiap tes berjalan
+  test.beforeEach(async ({ page }) => {
+    // 1. Buka halaman login utama
+    await page.goto('http://127.0.0.1:5500/login.html');
+
+    // 2. Jika form login Anda menggunakan input email/password, masukkan kredensial di sini
+    // (Sesuaikan selector jika ID input di login.html Anda berbeda)
+    await page.fill('input[type="email"], #emailInput', 'hadiwira745@gmail.com'); // Ganti dengan email Anda
+    await page.fill('input[type="password"], #passwordInput', 'Asmas123!'); // Ganti dengan password Anda
+    
+    // 3. Klik tombol masuk
+    await page.click('button[type="submit"], #btnLogin');
+
+    // 4. Tunggu sampai berhasil masuk ke dashboard/admin homepage
+    await page.waitForURL(/.*homepage-admin\.html/, { timeout: 15000 });
+  });
+
+  test('Uji Halaman Kelola Personel', async ({ page }) => {
+    await page.goto('http://127.0.0.1:5500/admin/kelola-personel.html', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.section-title')).toContainText('Kelola Database Personel');
+  });
+
+  test('Uji Halaman Edit Progress Sertifikasi', async ({ page }) => {
+    await page.goto('http://127.0.0.1:5500/admin/edit-pengajuan.html', { waitUntil: 'domcontentloaded' });
+    const sectionTitle = page.locator('.section-title');
+    await expect(sectionTitle).toBeVisible({ timeout: 15000 });
+    await expect(sectionTitle).toContainText('Monitoring Progress Sertifikasi');
+  });
+
+});

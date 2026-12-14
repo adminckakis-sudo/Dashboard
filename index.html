@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPT Crew KA Kelas C Kisaran</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- FIREBASE SDK (WAJIB ADA UNTUK MEMBACA KELUARAN FIREBASE AUTH) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <!-- INISIALISASI FIREBASE ANDA CONTOH: -->
+    <!-- <script src="js/firebase-config.js"></script> -->
+
+    <style>
+        /* PERBAIKAN TATA LETAK & UKURAN KARTU PEGAWAI TERBAIK */
+        .dashboard-section {
+            width: 100%;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 16px;
+            box-sizing: border-box;
+        }
+
+        .eotm-card {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            background: #ffffff !important;
+            border-radius: 12px !important;
+            padding: 24px !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08) !important;
+            border: 1px solid #e2e8f0 !important;
+            gap: 24px !important;
+            box-sizing: border-box !important;
+        }
+
+        .eotm-badge-wrapper {
+            position: relative;
+            width: 130px !important;
+            height: 130px !important;
+            flex-shrink: 0 !important;
+        }
+
+        .eotm-avatar {
+            width: 130px !important;
+            height: 130px !important;
+            max-width: 130px !important;
+            max-height: 130px !important;
+            object-fit: cover !important;
+            border-radius: 50% !important;
+            border: 3.5px solid var(--kai-orange, #f06400) !important;
+            display: block !important;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.12) !important;
+        }
+
+        .eotm-trophy-icon {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background: #f06400;
+            color: #ffffff;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #ffffff;
+            font-size: 1rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .eotm-info {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .eotm-tag {
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: #f06400;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .eotm-name {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #121d42;
+            margin: 0 0 4px 0;
+            line-height: 1.25;
+        }
+
+        .eotm-role {
+            font-size: 0.9rem;
+            color: #64748b;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        @media (max-width: 640px) {
+            .eotm-card {
+                flex-direction: column !important;
+                text-align: center !important;
+            }
+        }
+
+        /* STYLING TOPBAR & POPUP */
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .settings-dropdown-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .gear-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .gear-btn:hover {
+            background: rgba(240, 100, 0, 0.2);
+            border-color: #f06400;
+            color: #f06400;
+        }
+
+        .user-popup {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 10px);
+            width: 210px;
+            background-color: #121d42;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            padding: 12px;
+            display: none; /* Sembunyi secara default */
+            z-index: 9999;
+        }
+
+        .user-popup.active {
+            display: block !important;
+            animation: popupFade 0.15s ease-in-out;
+        }
+
+        @keyframes popupFade {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user-info-header {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            margin-bottom: 6px;
+        }
+
+        .user-name {
+            font-weight: 700;
+            color: #ffffff;
+            font-size: 0.9rem;
+            word-break: break-all;
+        }
+
+        .user-role-badge {
+            font-size: 0.72rem;
+            color: #f06400;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .popup-divider {
+            border: 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin: 8px 0;
+        }
+
+        .popup-menu {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .popup-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 4px;
+            transition: background 0.2s ease;
+        }
+
+        .popup-item:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+        }
+
+        .logout-item:hover {
+            color: #ef4444;
+        }
+
+        .login-item {
+            background-color: var(--kai-orange, #f06400);
+            color: #ffffff !important;
+            justify-content: center;
+        }
+
+        .login-item:hover {
+            background-color: #d95700;
+        }
+        .btn-tv-monitor {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            padding: 11px 11px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        .btn-tv-monitor:hover {
+            background: var(--kai-orange, #f06400);
+            border-color: var(--kai-orange, #f06400);
+            color: #ffffff;
+        }
+        .gear-btn,
+        .btn-tv-monitor {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            box-sizing: border-box;
+            transition: all 0.2s ease;
+        }
+        /* SKELETON SHIMMER & BOUNCING DOTS */
+        .skeleton-shimmer {
+            background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 50%, #e2e8f0 75%);
+            background-size: 200% 100%;
+            animation: kaiShimmer 1.4s ease-in-out infinite;
+            border-radius: 6px;
+            display: inline-block;
+        }
+        .skeleton-circle {
+            border-radius: 50% !important;
+        }
+        @keyframes kaiShimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .bouncing-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            vertical-align: middle;
+        }
+        .bouncing-dots span {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: #f06400;
+            animation: kaiBounce 1.2s infinite ease-in-out both;
+        }
+        .bouncing-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .bouncing-dots span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes kaiBounce {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .stat-item.highlight .skeleton-shimmer {
+            background: linear-gradient(90deg, rgba(255,255,255,0.12) 25%, rgba(255,255,255,0.28) 50%, rgba(255,255,255,0.12) 75%);
+            background-size: 200% 100%;
+        }
+    </style>
+</head>
+<body>
+
+<!-- TOP UTILITY BAR -->
+<header class="top-header" role="banner">
+    <div class="top-header-inner" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+        <div class="header-left-group" style="display: flex; align-items: center; gap: 14px;">
+            <button onclick="toggleSidebar()" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Buka/Tutup Menu">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <div class="brand-affiliation">
+                <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
+            </div> 
+        </div>
+
+        <div class="topbar-right">
+            <!-- Settings & Account Dropdown Wrapper -->
+            <div class="settings-dropdown-wrapper">
+                <button id="gear-btn" class="gear-btn" onclick="toggleUserPopup(event)" title="Pengaturan & Akun">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                </button>
+                <div id="user-popup" class="user-popup"></div>
+            </div>
+                <a href="./tv-dashboard.html" class="btn-tv-monitor" title="Buka TV Overview Monitoring">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="20" height="15" x="2" y="3" rx="2" ry="2"></rect>
+                    <polyline points="8 21 12 17 16 21"></polyline>
+                    <line x1="6" y1="21" x2="18" y2="21"></line>
+                </svg>
+            </a>
+        </div>
+    </div>
+</header>
+
+    <!-- WRAPPER UTAMA -->
+    <div class="app-layout-wrapper">
+        
+        <!-- SIDEBAR -->
+        <aside class="app-sidebar collapsed" id="app-sidebar" aria-label="Sidebar Navigasi">
+            <div>
+                <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
+                
+                <nav style="display: flex; flex-direction: column; gap: 6px;">
+                    <a href="./index.html" class="sidebar-item active" title="Homepage">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <span class="sidebar-text">Homepage</span>
+                    </a>
+                    <a href="./personel/personel.html" class="sidebar-item" title="Personel">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                        <span class="sidebar-text">Personel</span>
+                    </a>
+
+                    <a href="./cuti/dashboard-cuti.html" class="sidebar-item" title="Dashboard Cuti">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                        <span class="sidebar-text">Cuti</span>
+                    </a>
+
+                    <a href="./sertifikasi/dashboard-sertifikasi.html" class="sidebar-item" title="Pantauan Sertifikasi">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="4" width="18" height="16" rx="2" ry="2"></rect>
+                            <circle cx="9" cy="10" r="2.5"></circle>
+                            <path d="M15 8h2"></path>
+                            <path d="M15 12h2"></path>
+                            <path d="M7 16c0-1.5 1.5-2.5 3-2.5s3 1 3 2.5"></path>
+                        </svg>
+                        <span class="sidebar-text">Sertifikasi</span>
+                    </a>
+                    <a href="./penyelia-dinas/login.html" class="sidebar-item" title="Laporan Dinas">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                            <rect x="8" y="2" width="8" height="4" rx="1" ry="1" fill="#1C2A5F" stroke="#1C2A5F"></rect>
+                            <path d="M9 14l2 2 4-4" stroke="#F06400" stroke-width="2.5"></path>
+                            </svg>
+                            <span class="sidebar-text">Menu Penyelia Dinas</span>
+                        </a>
+                              <a href="./penyelia-dinas/pantauan.html" class="sidebar-item" title="Papan Pantauan">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <!-- Contoh path untuk ikon tautan/eksternal -->
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            <span class="sidebar-text">Papan Pantauan</span>
+          </a>
+                </nav>    
+            </div>
+        </aside>
+
+        <!-- KONTEN UTAMA -->
+        <main class="app-main-content">
+            <section class="kai-banner-homepage" aria-label="Identitas Dashboard">
+                <div class="banner-overlay"></div>
+                <div class="banner-container">
+                    <div class="banner-badge">UPT CREW KA KELAS C KISARAN</div>
+                    <div id="greeting-text" style="font-size: 1.15rem; font-weight: 700; color: var(--kai-orange); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px;"></div>
+                    <h1 class="banner-title">DASHBOARD UPT CREW KA KELAS C KISARAN</h1>
+                    <p class="banner-subtitle" style="font-size: 1.1rem; color: #cbd5e1; margin-top: 8px; max-width: 800px;">
+                        Portal Informasi UPT Crew KA Kelas C Kisaran
+                    </p>
+                </div>
+            </section>  
+    
+            <!-- TENTANG KAMI -->
+            <section class="about-section">
+                <div class="about-label">TENTANG KAMI</div>
+                <div class="about-content">
+                    <h2 class="about-headline">
+                        UPT Crew KA Kelas C Kisaran adalah Unit Pelaksana Teknis yang berada di wilayah Divisi Regional I Sumatera Utara (DIVRE I SU) yang memiliki wewenang dan bertanggung jawab dalam penugasan Masinis dan Asisten Masinis untuk dinas Kereta Api, Langsir, atau dinas cadangan di Stasiun awal pemberangkatan Kereta Api atau di Stasiun pergantian Awak KA.
+                    </h2>
+
+                    <div class="about-links">
+                        <a href="./personel/struktur-organisasi.html" class="about-link">Struktur Organisasi &rarr;</a>
+                    </div>
+
+                    <div class="about-stats-grid">
+                        <div class="stat-item highlight">
+                            <div class="stat-number" id="stat-total"><span class="skeleton-shimmer" style="width: 44px; height: 28px;"></span></div>
+                            <div class="stat-label">Total Personel Aktif</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="stat-kupt"><span class="skeleton-shimmer" style="width: 32px; height: 28px;"></span></div>
+                            <div class="stat-label">KUPT Crew KA</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="stat-instruktur"><span class="skeleton-shimmer" style="width: 32px; height: 28px;"></span></div>
+                            <div class="stat-label">Penyelia Instruktur</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="stat-penyelia"><span class="skeleton-shimmer" style="width: 32px; height: 28px;"></span></div>
+                            <div class="stat-label">Penyelia Dinas</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="stat-madya"><span class="skeleton-shimmer" style="width: 36px; height: 28px;"></span></div>
+                            <div class="stat-label">Masinis Madya</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="stat-muda"><span class="skeleton-shimmer" style="width: 36px; height: 28px;"></span></div>
+                            <div class="stat-label">Masinis Muda</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" id="stat-pertama"><span class="skeleton-shimmer" style="width: 36px; height: 28px;"></span></div>
+                            <div class="stat-label">Masinis Pertama</div>
+                        </div> 
+                    </div>
+                </div>
+            </section>
+
+            <!-- KARTU PEGAWAI TERBAIK -->
+            <section class="dashboard-section">
+                <div class="eotm-card">
+                    <div class="eotm-badge-wrapper">
+                        <img id="eotmAvatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Pegawai Terbaik" class="eotm-avatar skeleton-shimmer skeleton-circle">
+                        <div class="eotm-trophy-icon">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                    </div>
+                    <div class="eotm-info">
+                        <span class="eotm-tag">PEGAWAI TERBAIK BULAN INI</span>
+                        <h3 id="eotmName" class="eotm-name">
+                            <span class="skeleton-shimmer" style="width: 220px; height: 22px;"></span>
+                        </h3>
+                        <p id="eotmRole" class="eotm-role" style="margin-top: 4px;">
+                            <span class="skeleton-shimmer" style="width: 160px; height: 15px;"></span>
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- LOKASI -->
+            <section class="location-card" style="max-width: 1200px; margin: 32px auto; padding: 16px;">
+                <div class="location-header">
+                    <div class="location-title">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="location-icon">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        Lokasi UPT Crew KA Kisaran
+                    </div>
+                </div>
+                <div class="location-address">
+                    Jl. Akasia, Mekar Baru, Kec. Kota Kisaran Barat, Kabupaten Asahan, Sumatera Utara 21211
+                </div>
+                <div class="map-wrapper" style="margin-top: 12px; border-radius: 8px; overflow: hidden;">
+                    <iframe 
+                        src="https://maps.google.com/maps?q=UPT%20Crew%20KA%20Kisaran&t=&z=17&ie=UTF8&iwloc=&output=embed" 
+                        loading="lazy" 
+                        style="width: 100%; height: 350px; border: 0;"
+                        referrerpolicy="no-referrer-when-downgrade">
+                    </iframe>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- SCRIPT LOGIKA -->
+    <script>
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbycTmSZR5MyhRkhrP-T_JqRlOuL56DkquxPJPmMLTXCuZjbwcgLdRJpsFJTX6ZeKEEr1A/exec";
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('app-sidebar');
+            if (sidebar) {
+                sidebar.classList.toggle('collapsed');
+            }
+        }
+
+        function cleanNipp(val) {
+            if (!val) return "";
+            return String(val).replace(/\D/g, "").trim();
+        }
+
+        function generateInitialsAvatarSvg(nama) {
+            const words = (nama || 'Pegawai').trim().split(/\s+/);
+            const initials = words.length >= 2 
+                ? (words[0][0] + words[1][0]).toUpperCase() 
+                : (words[0].substring(0, 2)).toUpperCase();
+            
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="130" height="130" viewBox="0 0 130 130">
+                <rect width="130" height="130" fill="#1c2a5f"/>
+                <circle cx="65" cy="65" r="58" fill="none" stroke="#f06400" stroke-width="3"/>
+                <text x="65" y="74" font-family="'Montserrat', sans-serif" font-size="38" font-weight="800" fill="#ffffff" text-anchor="middle">${initials}</text>
+            </svg>`;
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        }
+
+        async function loadEotmHomepage() {
+            const eotmAvatar = document.getElementById("eotmAvatar");
+            const eotmName = document.getElementById("eotmName");
+            const eotmRole = document.getElementById("eotmRole");
+            if (eotmAvatar) {
+                eotmAvatar.classList.remove("skeleton-shimmer", "skeleton-circle");
+            }
+            try {
+                const resEotm = await fetch(`${APPS_SCRIPT_URL}?action=getEotm`);
+                const eotmResult = await resEotm.json();
+
+                if (eotmResult.result !== "success" || !eotmResult.nipp) {
+                    if (eotmName) eotmName.innerText = "Belum Ada Data";
+                    if (eotmRole) eotmRole.innerText = "-";
+                    if (eotmAvatar) eotmAvatar.src = generateInitialsAvatarSvg("Pegawai");
+                    return;
+                }
+
+                const nippClean = cleanNipp(eotmResult.nipp);
+
+                const resAll = await fetch(APPS_SCRIPT_URL);
+                const allData = await resAll.json();
+
+                let namaFound = "Pegawai Terbaik";
+                let jabatanFound = "Masinis";
+
+                if (allData.result === "success" && allData.data) {
+                    const listDatabase = allData.data["Database"] || Object.values(allData.data)[0] || [];
+                    const matchPegawai = listDatabase.find(j => cleanNipp(j.NIPP || j.NIP) === nippClean);
+
+                    if (matchPegawai) {
+                        namaFound = matchPegawai.NAMA || matchPegawai.Nama || namaFound;
+                        jabatanFound = (matchPegawai.Jabatan || matchPegawai.JABATAN || jabatanFound).trim();
+                    }
+                }
+
+                if (eotmName) eotmName.innerText = namaFound;
+                if (eotmRole) eotmRole.innerText = `NIPP. ${nippClean} • ${jabatanFound}`;
+
+                if (eotmAvatar) {
+                    const pngPath = `./assets/struktur-organisasi/${nippClean}.png`;
+                    const jpgPath = `./assets/struktur-organisasi/${nippClean}.jpg`;
+                    const svgFallback = generateInitialsAvatarSvg(namaFound);
+
+                    eotmAvatar.onerror = function() {
+                        if (!this.dataset.triedJpg) {
+                            this.dataset.triedJpg = "true";
+                            this.src = jpgPath;
+                        } else {
+                            this.onerror = null;
+                            this.src = svgFallback;
+                        }
+                    };
+                    eotmAvatar.src = pngPath;
+                }
+
+            } catch (err) {
+                console.error("Gagal memuat EOTM Homepage:", err);
+                if (eotmName) eotmName.innerText = "Gagal Memuat Data";
+                if (eotmAvatar) eotmAvatar.src = generateInitialsAvatarSvg("Pegawai");
+            }
+        }
+
+// 1. Fungsi Toggle Pop-up Global (Mendukung onclick dari HTML)
+function toggleUserPopup(e) {
+    if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+    const userPopup = document.getElementById("user-popup");
+    if (userPopup) {
+        userPopup.classList.toggle("active");
+    }
+}
+
+// 2. Fungsi Deteksi Sesi Login (Firebase + LocalStorage Fallback)
+function getAuthenticatedUser() {
+    // A. Cek apakah ada data sesi Firebase Auth bawaan di LocalStorage
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("firebase:authUser:")) {
+            try {
+                const firebaseUser = JSON.parse(localStorage.getItem(key));
+                if (firebaseUser && (firebaseUser.email || firebaseUser.uid)) {
+                    const email = firebaseUser.email || "";
+                    const username = email ? email.split("@")[0] : (firebaseUser.displayName || "User");
+                    return {
+                        isLoggedIn: true,
+                        name: username,
+                        role: localStorage.getItem("userRole") || "admin"
+                    };
+                }
+            } catch (e) {
+                console.error("Gagal membaca token Firebase Auth:", e);
+            }
+        }
+    }
+
+    // B. Cek fallback LocalStorage manual
+    const localLogged = localStorage.getItem("isLoggedIn") === "true";
+    let localName = localStorage.getItem("userName") || "";
+    if (localName.includes("@")) {
+        localName = localName.split("@")[0];
+    }
+    const localRole = localStorage.getItem("userRole") || "admin";
+
+    if (localLogged) {
+        return {
+            isLoggedIn: true,
+            name: localName || "User",
+            role: localRole
+        };
+    }
+
+    return { isLoggedIn: false, name: "", role: "user" };
+}
+
+// 3. Render Pop-up UI
+document.addEventListener("DOMContentLoaded", () => {
+    loadEotmHomepage();
+    const userPopup = document.getElementById("user-popup");
+    if (!userPopup) return;
+
+    const auth = getAuthenticatedUser();
+
+    if (auth.isLoggedIn) {
+        const userRole = auth.role.toLowerCase();
+        let adminOptionHtml = "";
+        
+        if (userRole === "admin") {
+            adminOptionHtml = `
+                <li>
+                    <a href="./admin/homepage-admin.html" class="popup-item">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                        <span>Panel Administrator</span>
+                    </a>
+                </li>
+            `;
+        }
+
+        userPopup.innerHTML = `
+            <div class="user-info-header">
+                <span class="user-name">${auth.name}</span>
+                <span class="user-role-badge">${userRole}</span>
+            </div>
+            <hr class="popup-divider" />
+            <ul class="popup-menu">
+                ${adminOptionHtml}
+                <li>
+                    <a href="#" onclick="prosesLogout(event)" class="popup-item logout-item">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        <span>Keluar / Logout</span>
+                    </a>
+                </li>
+            </ul>
+        `;
+    } else {
+        userPopup.innerHTML = `
+            <ul class="popup-menu">
+                <li>
+                    <a href="./login-admin.html" class="popup-item login-item">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>
+                        <span>Login Sistem</span>
+                    </a>
+                </li>
+            </ul>
+        `;
+    }
+
+    // Sembunyikan Pop-up saat klik di luar area
+    document.addEventListener("click", (e) => {
+        const gearBtn = document.getElementById("gear-btn");
+        if (userPopup && gearBtn && !userPopup.contains(e.target) && !gearBtn.contains(e.target)) {
+            userPopup.classList.remove("active");
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            userPopup.classList.remove("active");
+        }
+    });
+});
+
+// 4. Pembersihan Sesi saat Logout
+function prosesLogout(e) {
+    if (e) e.preventDefault();
+    localStorage.clear();
+    try {
+        if (typeof firebase !== "undefined" && firebase.apps && firebase.apps.length > 0) {
+            firebase.auth().signOut().finally(() => {
+                window.location.href = "./login.html";
+            });
+            return;
+        }
+    } catch (err) {}
+    window.location.href = "./login.html";
+}
+
+    </script>
+    <script src="./js/main.js"></script>
+    <script src="./js/data-about.js"></script>
+</body>
+</html>
