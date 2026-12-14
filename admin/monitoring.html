@@ -142,7 +142,6 @@
             font-variant-numeric: tabular-nums;
         }
 
-        /* GATE OVERLAY SEBELUM VERIFIKASI SELESAI */
         #authGate {
             position: fixed;
             inset: 0;
@@ -166,7 +165,6 @@
             animation: spinIcon 0.9s linear infinite;
         }
 
-        /* HEADER CONTROLS (IDENTIK HOMEPAGE-ADMIN) */
         .btn-menu-toggle {
             background: rgba(255, 255, 255, 0.08);
             border: 1px solid rgba(255, 255, 255, 0.2);
@@ -208,7 +206,6 @@
             background-color: #b91c1c;
         }
 
-        /* PORTAL BANNER */
         .admin-portal-banner {
             background: var(--surface-card, #ffffff);
             border: 1px solid var(--border-color, #e2e8f0);
@@ -311,7 +308,6 @@
             background: #fee2e2;
         }
 
-        /* SECTION HEADER */
         .section-heading {
             font-size: 0.78rem;
             font-weight: 800;
@@ -321,7 +317,6 @@
             margin: 0 0 12px 0;
         }
 
-        /* API HEALTH CARDS */
         .health-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
@@ -384,7 +379,6 @@
         .pill-wait { background: #f1f5f9; color: #475569; }
         .pill-wait .status-dot { background: #64748b; }
 
-        /* KPI SUMMARY CARDS */
         .kpi-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -421,7 +415,55 @@
             font-weight: 500;
         }
 
-        /* PANEL LOG TABLE (MATCHING APPROVAL-PANEL) */
+        /* SOURCE TABS */
+        .source-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 12px;
+        }
+
+        .source-tab-btn {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s ease;
+        }
+
+        .source-tab-btn:hover {
+            background: #f1f5f9;
+            color: var(--kai-blue, #1C2A5F);
+        }
+
+        .source-tab-btn.active {
+            background: var(--kai-blue, #1C2A5F);
+            border-color: var(--kai-blue, #1C2A5F);
+            color: #ffffff;
+        }
+
+        .tab-count-pill {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 1px 7px;
+            border-radius: 9999px;
+            font-size: 0.7rem;
+        }
+
+        .source-tab-btn:not(.active) .tab-count-pill {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
         .log-panel {
             background: #ffffff;
             border: 1px solid var(--border-color, #e2e8f0);
@@ -468,7 +510,7 @@
             gap: 8px;
         }
 
-        .filter-select {
+        .filter-select, .filter-input {
             min-height: 36px;
             padding: 6px 12px;
             border-radius: 6px;
@@ -478,10 +520,13 @@
             font-family: inherit;
             font-size: 0.8rem;
             font-weight: 600;
+        }
+
+        .filter-select {
             cursor: pointer;
         }
 
-        .filter-select:focus {
+        .filter-select:focus, .filter-input:focus {
             outline: 2px solid var(--kai-orange, #f06400);
             outline-offset: 1px;
         }
@@ -538,10 +583,11 @@
         }
 
         .badge-ERROR { background: #fee2e2; color: #991b1b; }
-        .badge-API_ERROR { background: #fef3c7; color: #92400e; }
-        .badge-PAGE_VIEW { background: #e0f2fe; color: #075985; }
-        .badge-ADMIN_ACTION { background: #dcfce7; color: #166534; }
+        .badge-WARN, .badge-API_ERROR { background: #fef3c7; color: #92400e; }
+        .badge-INFO, .badge-PAGE_VIEW { background: #e0f2fe; color: #075985; }
+        .badge-ADMIN_ACTION, .badge-DATALOGGER { background: #dcfce7; color: #166534; }
         .badge-RESOLVED { background: #f1f5f9; color: #475569; }
+        .badge-SOURCE { background: #ede9fe; color: #5b21b6; }
 
         .detail-code {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -552,7 +598,10 @@
             border-radius: 6px;
             padding: 6px 8px;
             margin-top: 6px;
-            max-width: 400px;
+            max-width: 440px;
+            max-height: 120px;
+            overflow-y: auto;
+            white-space: pre-wrap;
             word-break: break-word;
         }
 
@@ -693,6 +742,9 @@
                             </svg>
                             Kembali
                         </a>
+                        <button type="button" class="btn-secondary-nav" onclick="inspectSystemSettings()">
+                            Cek System Settings
+                        </button>
                         <button type="button" class="btn-primary-action" onclick="refreshAllMonitoring()">
                             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <polyline points="23 4 23 10 17 10"></polyline>
@@ -707,7 +759,7 @@
                 </div>
 
                 <!-- STATUS KONEKSI LAYANAN API -->
-                <h2 class="section-heading">Status Koneksi Layanan &amp; Endpoint API</h2>
+                <h2 class="section-heading">Status Koneksi Layanan &amp; Endpoint API (Ping Health Check)</h2>
                 <section class="health-grid" id="healthGrid"></section>
 
                 <!-- RINGKASAN METRIK -->
@@ -719,24 +771,39 @@
                         <div class="kpi-meta">JS Runtime &amp; API Error belum selesai</div>
                     </div>
                     <div class="kpi-card">
-                        <div class="kpi-label">Total Kunjungan Tercatat</div>
-                        <div class="kpi-value tabular-nums" id="kpiPageViews">0</div>
-                        <div class="kpi-meta" id="kpiTopPage">Halaman terpopuler: -</div>
+                        <div class="kpi-label">Error Backend GAS</div>
+                        <div class="kpi-value tabular-nums" id="kpiBackendErrors" style="color: #d97706;">0</div>
+                        <div class="kpi-meta" id="kpiBackendMeta">System_Error_Log (Edit_Database &amp; API_PREMI)</div>
                     </div>
                     <div class="kpi-card">
                         <div class="kpi-label">Aktivitas Audit Admin</div>
                         <div class="kpi-value tabular-nums" id="kpiAdminActions" style="color: #16a34a;">0</div>
-                        <div class="kpi-meta">Tindakan perubahan data tercatat</div>
+                        <div class="kpi-meta">Monitoring &amp; Datalogger Spreadsheet</div>
                     </div>
                     <div class="kpi-card">
-                        <div class="kpi-label">Total Baris Log</div>
-                        <div class="kpi-value tabular-nums" id="kpiTotalRows">0</div>
-                        <div class="kpi-meta" id="lastUpdatedText">Menunggu pembaruan...</div>
+                        <div class="kpi-label">Total Kunjungan (PAGE_VIEW)</div>
+                        <div class="kpi-value tabular-nums" id="kpiPageViews">0</div>
+                        <div class="kpi-meta" id="kpiTopPage">Halaman terpopuler: -</div>
                     </div>
                 </section>
 
                 <!-- TABEL LOG AKTIVITAS & ERROR -->
                 <section class="log-panel" aria-labelledby="logPanelTitle">
+                    <div class="source-tabs" role="tablist" aria-label="Sumber Log">
+                        <button type="button" class="source-tab-btn active" data-source="FRONTEND" onclick="switchLogSource('FRONTEND')">
+                            Monitoring Frontend &amp; Umum
+                            <span class="tab-count-pill tabular-nums" id="countFrontend">0</span>
+                        </button>
+                        <button type="button" class="source-tab-btn" data-source="BACKEND_GAS" onclick="switchLogSource('BACKEND_GAS')">
+                            System_Error_Log (Backend GAS)
+                            <span class="tab-count-pill tabular-nums" id="countBackend">0</span>
+                        </button>
+                        <button type="button" class="source-tab-btn" data-source="DATALOGGER" onclick="switchLogSource('DATALOGGER')">
+                            Audit Datalogger Database
+                            <span class="tab-count-pill tabular-nums" id="countDatalogger">0</span>
+                        </button>
+                    </div>
+
                     <div class="log-panel-header">
                         <h2 id="logPanelTitle" class="log-panel-title">
                             <span class="panel-title-icon">
@@ -744,16 +811,19 @@
                                     <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
                                 </svg>
                             </span>
-                            Riwayat Log Sistem (300 Terbaru)
+                            <span id="logPanelTitleText">Riwayat Log Sistem Frontend (300 Terbaru)</span>
                         </h2>
 
                         <div class="filter-controls">
+                            <input type="text" id="filterSearch" class="filter-input" placeholder="Cari fungsi, pesan, NIPP..." oninput="renderTable()" aria-label="Cari log" />
                             <select id="filterType" class="filter-select" onchange="renderTable()" aria-label="Filter kategori log">
                                 <option value="ALL">Semua Kategori</option>
-                                <option value="ERROR">JS Error (ERROR)</option>
-                                <option value="API_ERROR">API Error (API_ERROR)</option>
-                                <option value="ADMIN_ACTION">Audit Admin (ADMIN_ACTION)</option>
-                                <option value="PAGE_VIEW">Kunjungan (PAGE_VIEW)</option>
+                                <option value="ERROR">ERROR</option>
+                                <option value="API_ERROR">API_ERROR</option>
+                                <option value="WARN">WARN (Backend)</option>
+                                <option value="INFO">INFO (Backend)</option>
+                                <option value="ADMIN_ACTION">ADMIN_ACTION</option>
+                                <option value="PAGE_VIEW">PAGE_VIEW</option>
                             </select>
                             <select id="filterStatus" class="filter-select" onchange="renderTable()" aria-label="Filter status log">
                                 <option value="ALL">Semua Status</option>
@@ -765,12 +835,12 @@
 
                     <div class="table-responsive-wrapper">
                         <table class="data-table">
-                            <thead>
+                            <thead id="logTableHead">
                                 <tr>
                                     <th>Waktu (WIB)</th>
                                     <th>Kategori</th>
-                                    <th>Halaman &amp; Perangkat</th>
-                                    <th>Pengguna</th>
+                                    <th>Halaman / Sumber</th>
+                                    <th>Pengguna / Fungsi</th>
                                     <th>Pesan &amp; Detail Teknis</th>
                                     <th style="text-align: center;">Status / Aksi</th>
                                 </tr>
@@ -789,6 +859,9 @@
                             </tbody>
                         </table>
                     </div>
+                    <div style="margin-top: 10px; font-size: 0.74rem; color: #64748b; text-align: right;" id="lastUpdatedText">
+                        Menunggu pembaruan...
+                    </div>
                 </section>
 
             </div>
@@ -804,14 +877,24 @@
 
         const MONITOR_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyMiTjACFNIZbzjgqu3cWGTYXzO0A7qYZp7QzjUx7NvOYH-IvOMJiV1yNRhatvgRtbIUw/exec';
 
+        const API_ENDPOINTS = {
+            monitor: MONITOR_ENDPOINT,
+            premi:   'https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec',
+            jadwal:  'https://script.google.com/macros/s/AKfycbz4GQW0v95OHPM5UZ7vL-zT6F6UnZzw3kSTQ7lmYrbDbo7_C3a-JwAMa3qQBHTu0DcV/exec',
+            db:      'https://script.google.com/macros/s/AKfycbz5n0dQOljQC5akl_34b71_kIzSPeCwJ2e_rZ4BfG-EOjy9_V7Cjg1pPHf8EepoLdmZvw/exec'
+        };
+
         const MONITORED_SERVICES = [
-            { id: 'monitor', name: 'API Monitoring Logs', url: MONITOR_ENDPOINT },
-            { id: 'premi',   name: 'API Premi',           url: 'https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec' },
-            { id: 'jadwal',  name: 'API Jadwal Dinas',    url: 'https://script.google.com/macros/s/AKfycbz4GQW0v95OHPM5UZ7vL-zT6F6UnZzw3kSTQ7lmYrbDbo7_C3a-JwAMa3qQBHTu0DcV/exec' },
-            { id: 'db',      name: 'API Database',        url: 'https://script.google.com/macros/s/AKfycbz5n0dQOljQC5akl_34b71_kIzSPeCwJ2e_rZ4BfG-EOjy9_V7Cjg1pPHf8EepoLdmZvw/exec' }
+            { id: 'monitor', name: 'API Monitoring Logs', url: API_ENDPOINTS.monitor },
+            { id: 'premi',   name: 'API Premi (O241)',    url: API_ENDPOINTS.premi },
+            { id: 'jadwal',  name: 'API Jadwal Dinas',    url: API_ENDPOINTS.jadwal },
+            { id: 'db',      name: 'API Database & ASP',  url: API_ENDPOINTS.db }
         ];
 
-        let allLogs = [];
+        let frontendLogs = [];
+        let backendErrorLogs = [];
+        let dataloggerLogs = [];
+        let activeLogSource = 'FRONTEND';
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -827,6 +910,7 @@
             loadDashboardData();
         };
 
+        // 1. HEALTH CHECK MENGGUNAKAN ENDPOINT ?action=ping PADA MASING-MASING GAS
         async function checkAllServicesHealth() {
             const grid = document.getElementById('healthGrid');
             if (!grid) return;
@@ -835,7 +919,7 @@
                 <div class="health-card" id="card-${svc.id}">
                     <div>
                         <div class="health-name">${escapeHtml(svc.name)}</div>
-                        <div class="health-latency tabular-nums" id="lat-${svc.id}">Menguji respons...</div>
+                        <div class="health-latency tabular-nums" id="lat-${svc.id}">Menguji endpoint ?action=ping...</div>
                     </div>
                     <span class="status-pill pill-wait" id="pill-${svc.id}">
                         <span class="status-dot"></span>Mengecek
@@ -860,29 +944,36 @@
             MONITORED_SERVICES.forEach(async (svc) => {
                 const latEl = document.getElementById(`lat-${svc.id}`);
                 const pillEl = document.getElementById(`pill-${svc.id}`);
-                const pingUrl = svc.url.includes('?') ? `${svc.url}&action=ping` : `${svc.url}?action=ping`;
+                const pingUrl = `${svc.url}?action=ping&_t=${Date.now()}`;
                 const t0 = performance.now();
 
                 try {
-                    await fetch(pingUrl, { method: 'GET', mode: 'no-cors', cache: 'no-store' });
+                    const res = await fetch(pingUrl, { method: 'GET', cache: 'no-store' });
                     const ms = Math.round(performance.now() - t0);
+                    const json = await res.json();
 
-                    latEl.textContent = `Latensi respon: ${ms} ms`;
-                    if (ms > 2500) {
-                        pillEl.className = 'status-pill pill-slow';
-                        pillEl.innerHTML = '<span class="status-dot"></span>Lambat';
+                    if (json && json.status === 'ok') {
+                        const srvTag = json.service ? ` (${json.service})` : '';
+                        latEl.textContent = `Latensi: ${ms} ms${srvTag}`;
+                        if (ms > 3000) {
+                            pillEl.className = 'status-pill pill-slow';
+                            pillEl.innerHTML = '<span class="status-dot"></span>Lambat';
+                        } else {
+                            pillEl.className = 'status-pill pill-ok';
+                            pillEl.innerHTML = '<span class="status-dot"></span>Online';
+                        }
                     } else {
-                        pillEl.className = 'status-pill pill-ok';
-                        pillEl.innerHTML = '<span class="status-dot"></span>Online';
+                        throw new Error('Respons ping tidak valid');
                     }
                 } catch (err) {
-                    latEl.textContent = 'Gagal terhubung ke server';
+                    latEl.textContent = `Gagal merespons: ${err.message}`;
                     pillEl.className = 'status-pill pill-err';
                     pillEl.innerHTML = '<span class="status-dot"></span>Gangguan';
                 }
             });
         }
 
+        // 2. MUAT DATA DARI MONITORING ENDPOINT + DATALOGGER (API DB) + SYSTEM_ERROR_LOG (JIKA TERSEDIA)
         async function loadDashboardData() {
             const tbody = document.getElementById('logTableBody');
             tbody.innerHTML = `
@@ -892,25 +983,61 @@
                             <svg class="icon-spin" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
                             </svg>
-                            <span>Mengambil data dari Google Sheets...</span>
+                            <span>Mengambil data log dari server...</span>
                         </div>
                     </td>
                 </tr>
             `;
 
             try {
-                const res = await fetch(`${MONITOR_ENDPOINT}?action=getLogs`);
-                const data = await res.json();
+                const [monRes, dbRes, sysErrRes] = await Promise.allSettled([
+                    fetch(`${API_ENDPOINTS.monitor}?action=getLogs`).then(r => r.json()),
+                    fetch(`${API_ENDPOINTS.db}`).then(r => r.json()),
+                    fetch(`${API_ENDPOINTS.premi}?action=getSystemErrorLogs`).then(r => r.json()).catch(() => null)
+                ]);
 
-                if (data.status !== 'ok') throw new Error(data.message || 'Gagal membaca data log');
+                // A. Monitoring_Logs (Frontend)
+                if (monRes.status === 'fulfilled' && monRes.value && monRes.value.status === 'ok') {
+                    frontendLogs = monRes.value.logs || [];
+                } else {
+                    frontendLogs = [];
+                }
 
-                allLogs = data.logs || [];
-                document.getElementById('kpiTotalRows').textContent = data.totalRows ?? allLogs.length;
-                updateKPIs(allLogs);
+                // B. Datalogger dari API Database (doGet mengembalikan data.Datalogger)
+                dataloggerLogs = [];
+                if (dbRes.status === 'fulfilled' && dbRes.value && dbRes.value.data) {
+                    const rawDatalogger = dbRes.value.data.Datalogger || [];
+                    dataloggerLogs = rawDatalogger.map(r => ({
+                        rowIndex: r._rowIndex,
+                        no: r['No'] || '-',
+                        timestamp: r['Waktu'] || '-',
+                        userEmail: r['Admin Email'] || '-',
+                        nipp: r['NIPP'] || '-',
+                        nama: r['Nama Pegawai'] || '-',
+                        message: r['Aktivitas'] || '-',
+                        type: 'DATALOGGER',
+                        status: 'RECORDED'
+                    })).reverse();
+
+                    // Jika sheet System_Error_Log ikut terbaca atau dari sysErrRes
+                    if (Array.isArray(dbRes.value.data.System_Error_Log)) {
+                        backendErrorLogs = mapSystemErrorRows(dbRes.value.data.System_Error_Log);
+                    }
+                }
+
+                if (sysErrRes.status === 'fulfilled' && sysErrRes.value && Array.isArray(sysErrRes.value.logs)) {
+                    backendErrorLogs = mapSystemErrorRows(sysErrRes.value.logs);
+                }
+
+                document.getElementById('countFrontend').textContent = frontendLogs.length;
+                document.getElementById('countBackend').textContent = backendErrorLogs.length;
+                document.getElementById('countDatalogger').textContent = dataloggerLogs.length;
+
+                updateKPIs();
                 renderTable();
 
                 document.getElementById('lastUpdatedText').textContent =
-                    'Diperbarui: ' + new Date().toLocaleTimeString('id-ID');
+                    'Terakhir diperbarui: ' + new Date().toLocaleTimeString('id-ID') + ' WIB';
             } catch (err) {
                 tbody.innerHTML = `
                     <tr>
@@ -922,14 +1049,33 @@
             }
         }
 
-        function updateKPIs(logs) {
-            const openErrors = logs.filter(l => (l.type === 'ERROR' || l.type === 'API_ERROR') && l.status === 'OPEN').length;
-            const pageViews = logs.filter(l => l.type === 'PAGE_VIEW');
-            const adminActions = logs.filter(l => l.type === 'ADMIN_ACTION').length;
+        function mapSystemErrorRows(rows) {
+            return rows.map(r => ({
+                timestamp: r['WAKTU'] || r.waktu || '-',
+                sourceApi: r['SUMBER API'] || r.sumber_api || '-',
+                type: String(r['LEVEL'] || r.level || 'ERROR').toUpperCase(),
+                fnName: r['FUNGSI'] || r.fungsi || '-',
+                message: r['DIAGNOSIS DEVELOPER'] || r.diagnosis || '-',
+                detail: r['RAW ERROR & PAYLOAD'] || r.detail || '-',
+                status: 'BACKEND'
+            })).reverse();
+        }
+
+        function updateKPIs() {
+            const openErrors = frontendLogs.filter(
+                l => (l.type === 'ERROR' || l.type === 'API_ERROR') && l.status === 'OPEN'
+            ).length;
+            const pageViews = frontendLogs.filter(l => l.type === 'PAGE_VIEW');
+            const adminActionsFrontend = frontendLogs.filter(l => l.type === 'ADMIN_ACTION').length;
+            const totalAdminAudit = adminActionsFrontend + dataloggerLogs.length;
+            const backendErrCount = backendErrorLogs.filter(l => l.type === 'ERROR').length;
 
             document.getElementById('kpiOpenErrors').textContent = openErrors;
+            document.getElementById('kpiBackendErrors').textContent = backendErrCount;
+            document.getElementById('kpiBackendMeta').textContent =
+                `Total ${backendErrorLogs.length} catatan (ERROR & WARN) di System_Error_Log`;
+            document.getElementById('kpiAdminActions').textContent = totalAdminAudit;
             document.getElementById('kpiPageViews').textContent = pageViews.length;
-            document.getElementById('kpiAdminActions').textContent = adminActions;
 
             if (pageViews.length > 0) {
                 const counts = {};
@@ -941,60 +1087,223 @@
             }
         }
 
+        window.switchLogSource = function (sourceName) {
+            activeLogSource = sourceName;
+            document.querySelectorAll('.source-tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.source === sourceName);
+            });
+
+            const titleEl = document.getElementById('logPanelTitleText');
+            const filterTypeEl = document.getElementById('filterType');
+            const filterStatusEl = document.getElementById('filterStatus');
+
+            if (sourceName === 'FRONTEND') {
+                titleEl.textContent = 'Riwayat Log Sistem Frontend (Monitoring_Logs)';
+                filterTypeEl.style.display = '';
+                filterStatusEl.style.display = '';
+            } else if (sourceName === 'BACKEND_GAS') {
+                titleEl.textContent = 'Log Error & Peringatan Backend GAS (System_Error_Log)';
+                filterTypeEl.style.display = '';
+                filterStatusEl.style.display = 'none';
+            } else {
+                titleEl.textContent = 'Audit Aktivitas Administrator (Sheet Datalogger)';
+                filterTypeEl.style.display = 'none';
+                filterStatusEl.style.display = 'none';
+            }
+
+            renderTable();
+        };
+
         window.renderTable = function () {
             const typeFilter = document.getElementById('filterType').value;
             const statusFilter = document.getElementById('filterStatus').value;
+            const searchQuery = (document.getElementById('filterSearch').value || '').trim().toLowerCase();
+            const thead = document.getElementById('logTableHead');
             const tbody = document.getElementById('logTableBody');
 
-            const filtered = allLogs.filter(item => {
-                const matchType = typeFilter === 'ALL' || item.type === typeFilter;
-                const matchStatus = statusFilter === 'ALL' || item.status === statusFilter;
-                return matchType && matchStatus;
-            });
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = `
+            // MODE 1: MONITORING FRONTEND
+            if (activeLogSource === 'FRONTEND') {
+                thead.innerHTML = `
                     <tr>
-                        <td colspan="6" class="empty-state-cell">
-                            <div class="empty-state-box">
-                                <span>Tidak ada data log yang sesuai dengan filter saat ini.</span>
-                            </div>
-                        </td>
+                        <th>Waktu (WIB)</th>
+                        <th>Kategori</th>
+                        <th>Halaman &amp; Perangkat</th>
+                        <th>Pengguna</th>
+                        <th>Pesan &amp; Detail Teknis</th>
+                        <th style="text-align: center;">Status / Aksi</th>
                     </tr>
                 `;
+
+                const filtered = frontendLogs.filter(item => {
+                    const matchType = typeFilter === 'ALL' || item.type === typeFilter;
+                    const matchStatus = statusFilter === 'ALL' || item.status === statusFilter;
+                    const matchSearch = !searchQuery || JSON.stringify(item).toLowerCase().includes(searchQuery);
+                    return matchType && matchStatus && matchSearch;
+                });
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="empty-state-cell">Tidak ada data log frontend yang sesuai filter.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = filtered.map(item => {
+                    const parsedDate = new Date(item.timestamp);
+                    const timeStr = isNaN(parsedDate.getTime())
+                        ? item.timestamp
+                        : parsedDate.toLocaleString('id-ID', {
+                            day: '2-digit', month: 'short', year: 'numeric',
+                            hour: '2-digit', minute: '2-digit', second: '2-digit'
+                        });
+
+                    const isError = item.type === 'ERROR' || item.type === 'API_ERROR';
+                    const actionHtml = isError
+                        ? (item.status === 'OPEN'
+                            ? `<button type="button" class="btn-resolve" onclick="markResolved(${Number(item.rowIndex)})">Selesaikan</button>`
+                            : `<span class="log-badge badge-RESOLVED">RESOLVED</span>`)
+                        : `<span style="color: #94a3b8;">—</span>`;
+
+                    return `
+                        <tr>
+                            <td class="tabular-nums" style="white-space: nowrap; color: #475569;">${escapeHtml(timeStr)}</td>
+                            <td><span class="log-badge badge-${escapeHtml(item.type)}">${escapeHtml(item.type)}</span></td>
+                            <td>
+                                <div style="font-weight: 700; color: #0f172a;">${escapeHtml(item.page)}</div>
+                                <div style="font-size: 0.74rem; color: #64748b;">${escapeHtml(item.device)}</div>
+                            </td>
+                            <td style="font-weight: 600;">${escapeHtml(item.userEmail)}</td>
+                            <td>
+                                <div style="font-weight: 600;">${escapeHtml(item.message)}</div>
+                                <div class="detail-code">${escapeHtml(item.detail)}</div>
+                            </td>
+                            <td style="text-align: center;">${actionHtml}</td>
+                        </tr>
+                    `;
+                }).join('');
                 return;
             }
 
-            tbody.innerHTML = filtered.map(item => {
-                const timeStr = new Date(item.timestamp).toLocaleString('id-ID', {
-                    day: '2-digit', month: 'short', year: 'numeric',
-                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+            // MODE 2: BACKEND GAS (System_Error_Log dari Edit_Database & API_PREMI)
+            if (activeLogSource === 'BACKEND_GAS') {
+                thead.innerHTML = `
+                    <tr>
+                        <th>Waktu (WIB)</th>
+                        <th>Sumber API</th>
+                        <th>Level</th>
+                        <th>Fungsi GAS</th>
+                        <th>Diagnosis Developer &amp; Payload</th>
+                    </tr>
+                `;
+
+                const filtered = backendErrorLogs.filter(item => {
+                    const matchType = typeFilter === 'ALL' || item.type === typeFilter;
+                    const matchSearch = !searchQuery || JSON.stringify(item).toLowerCase().includes(searchQuery);
+                    return matchType && matchSearch;
                 });
 
-                const isError = item.type === 'ERROR' || item.type === 'API_ERROR';
-                const actionHtml = isError
-                    ? (item.status === 'OPEN'
-                        ? `<button type="button" class="btn-resolve" onclick="markResolved(${Number(item.rowIndex)})">Selesaikan</button>`
-                        : `<span class="log-badge badge-RESOLVED">RESOLVED</span>`)
-                    : `<span style="color: #94a3b8;">—</span>`;
+                if (filtered.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="empty-state-cell">
+                                Belum ada data log backend (System_Error_Log) yang ditampilkan atau tidak sesuai filter.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
 
-                return `
+                tbody.innerHTML = filtered.map(item => `
                     <tr>
-                        <td class="tabular-nums" style="white-space: nowrap; color: #475569;">${escapeHtml(timeStr)}</td>
+                        <td class="tabular-nums" style="white-space: nowrap; color: #475569;">${escapeHtml(item.timestamp)}</td>
+                        <td><span class="log-badge badge-SOURCE">${escapeHtml(item.sourceApi)}</span></td>
                         <td><span class="log-badge badge-${escapeHtml(item.type)}">${escapeHtml(item.type)}</span></td>
-                        <td>
-                            <div style="font-weight: 700; color: #0f172a;">${escapeHtml(item.page)}</div>
-                            <div style="font-size: 0.74rem; color: #64748b;">${escapeHtml(item.device)}</div>
-                        </td>
-                        <td style="font-weight: 600;">${escapeHtml(item.userEmail)}</td>
+                        <td style="font-weight: 700; color: #1C2A5F;">${escapeHtml(item.fnName)}</td>
                         <td>
                             <div style="font-weight: 600;">${escapeHtml(item.message)}</div>
                             <div class="detail-code">${escapeHtml(item.detail)}</div>
                         </td>
-                        <td style="text-align: center;">${actionHtml}</td>
                     </tr>
-                `;
-            }).join('');
+                `).join('');
+                return;
+            }
+
+            // MODE 3: DATALOGGER (Sheet Datalogger dari Edit_Database)
+            thead.innerHTML = `
+                <tr>
+                    <th>No</th>
+                    <th>Waktu</th>
+                    <th>Admin Email</th>
+                    <th>NIPP / Target</th>
+                    <th>Nama Pegawai</th>
+                    <th>Aktivitas</th>
+                </tr>
+            `;
+
+            const filteredDatalogger = dataloggerLogs.filter(item =>
+                !searchQuery || JSON.stringify(item).toLowerCase().includes(searchQuery)
+            );
+
+            if (filteredDatalogger.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="empty-state-cell">Tidak ada riwayat di sheet Datalogger.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filteredDatalogger.map(item => `
+                <tr>
+                    <td class="tabular-nums" style="font-weight: 700;">${escapeHtml(item.no)}</td>
+                    <td class="tabular-nums" style="white-space: nowrap; color: #475569;">${escapeHtml(item.timestamp)}</td>
+                    <td style="font-weight: 600;">${escapeHtml(item.userEmail)}</td>
+                    <td class="tabular-nums">${escapeHtml(item.nipp)}</td>
+                    <td style="font-weight: 600;">${escapeHtml(item.nama)}</td>
+                    <td><span class="log-badge badge-DATALOGGER">${escapeHtml(item.message)}</span></td>
+                </tr>
+            `).join('');
+        };
+
+        // 3. INSPEKSI SYSTEM SETTINGS (?action=getSystemSettings)
+        window.inspectSystemSettings = async function () {
+            Swal.fire({
+                title: 'Memuat Konfigurasi Sistem...',
+                text: 'Membaca System_Settings dari server GAS',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            try {
+                const res = await fetch(`${API_ENDPOINTS.db}?action=getSystemSettings`);
+                const json = await res.json();
+                if (json.status !== 'success' || !json.data) {
+                    throw new Error(json.message || 'Gagal mengambil System_Settings');
+                }
+
+                const rowsHtml = Object.entries(json.data).map(([k, v]) => `
+                    <tr>
+                        <td style="padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 0.75rem; color: #1C2A5F; text-align: left;">${escapeHtml(k)}</td>
+                        <td style="padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-family: monospace; font-size: 0.74rem; color: #334155; text-align: left; word-break: break-all;">${escapeHtml(v)}</td>
+                    </tr>
+                `).join('');
+
+                Swal.fire({
+                    title: 'Konfigurasi System_Settings Aktif',
+                    width: 680,
+                    html: `
+                        <div style="max-height: 380px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 6px;">
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="background: #f8fafc;">
+                                        <th style="padding: 8px; text-align: left; font-size: 0.72rem; border-bottom: 1px solid #cbd5e1;">KEY</th>
+                                        <th style="padding: 8px; text-align: left; font-size: 0.72rem; border-bottom: 1px solid #cbd5e1;">VALUE</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rowsHtml}</tbody>
+                            </table>
+                        </div>
+                    `,
+                    confirmButtonColor: '#1C2A5F',
+                    confirmButtonText: 'Tutup'
+                });
+            } catch (err) {
+                Swal.fire('Gagal', err.message, 'error');
+            }
         };
 
         window.markResolved = async function (rowIndex) {
