@@ -1042,6 +1042,19 @@
         seenRows.add(key);
         return true;
       });
+
+      loadedCurrentData.sort((a, b) => {
+        const orderA = getDinasanPriorityOrder(a);
+        const orderB = getDinasanPriorityOrder(b);
+        if (orderA !== orderB) return orderA - orderB;
+
+        const dinasA = String(a.no_dinasan || "").trim().toUpperCase();
+        const dinasB = String(b.no_dinasan || "").trim().toUpperCase();
+        if (dinasA !== dinasB) return dinasA.localeCompare(dinasB);
+
+        return getPositionSubOrder(a) - getPositionSubOrder(b);
+      });
+
       renderEditTable(loadedCurrentData);
     }
 
@@ -2051,18 +2064,6 @@
       if (pos === "BAWAH" || jbt === "ASMAS") return 2;
       return 3;
     }
-
-    finalRows.sort((a, b) => {
-      const orderA = getDinasanPriorityOrder(a);
-      const orderB = getDinasanPriorityOrder(b);
-      if (orderA !== orderB) return orderA - orderB;
-
-      const dinasA = String(a.no_dinasan || "").trim().toUpperCase();
-      const dinasB = String(b.no_dinasan || "").trim().toUpperCase();
-      if (dinasA !== dinasB) return dinasA.localeCompare(dinasB);
-
-      return getPositionSubOrder(a) - getPositionSubOrder(b);
-    });
 
     function renderUnregisteredNotification(list) {
       const box = document.getElementById("unregisteredAlertBox");
