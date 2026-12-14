@@ -271,6 +271,12 @@
                 const initUI = async () => {
                     const adminEmailEl = document.getElementById("admin-email");
                     if (adminEmailEl) adminEmailEl.textContent = user.email;
+                    
+                    const monitoringWidget = document.getElementById("widget-system-monitoring");
+                    const isPrimaryMonitorAdmin = (user.email || "").trim().toLowerCase() === "hadiwira745@gmail.com";
+                    if (monitoringWidget) {
+                        monitoringWidget.style.display = isPrimaryMonitorAdmin ? "flex" : "none";
+                    }
 
                     currentUserIsSuperAdmin = await checkIsSuperAdmin(user);
                     const approvalSection = document.querySelector(".approval-panel");
@@ -1030,6 +1036,28 @@
                         </div>
                         <div class="admin-card-footer">
                             <span>Buka Konfigurasi Backend</span>
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </div>
+                    </a>
+                    <!-- WIDGET PEMANTAUAN SISTEM (KHUSUS hadiwira745@gmail.com) -->
+                    <a href="./monitoring.html" id="widget-system-monitoring" class="admin-menu-card" style="display: none;">
+                        <div>
+                            <div class="admin-card-top">
+                                <div class="admin-card-icon-box">
+                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                                    </svg>
+                                </div>
+                                <span class="admin-card-tag">Monitoring</span>
+                            </div>
+                            <h2 class="admin-card-title">Pemantauan Sistem &amp; Log</h2>
+                            <p class="admin-card-desc">Pantau status koneksi API backend, latensi layanan, log error JavaScript, dan rekam audit aktivitas.</p>
+                        </div>
+                        <div class="admin-card-footer">
+                            <span>Buka Dashboard Monitoring</span>
                             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                                 <polyline points="12 5 19 12 12 19"></polyline>
