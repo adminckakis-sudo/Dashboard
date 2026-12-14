@@ -561,6 +561,30 @@
       align-items: start;
     }
 
+    .rest-pill {
+      display: inline-block;
+      background: #f0fdf4;
+      color: #166534;
+      border: 1px solid #86efac;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .rest-pill.short-rest {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+
+    .rest-na {
+      color: #94a3b8;
+      font-weight: 600;
+      font-size: 11px;
+    }
+
     @media (max-width: 1080px) {
       .editor-grid {
         grid-template-columns: 1fr;
@@ -1511,6 +1535,7 @@
                         <th>Lintas</th>
                         <th style="width:72px;">Mulai</th>
                         <th style="width:72px;">Habis</th>
+                        <th style="width:92px;" title="Selisih Habis Dinas sebelumnya ke Mulai Dinas berikutnya (tidak dihitung sebelum/sesudah LIBUR)">Jam Istirahat</th>
                         <th style="width:105px;">Berlaku Mulai</th>
                         <th style="width:142px;">Aksi</th>
                       </tr>
@@ -2935,7 +2960,7 @@
       const isSelectedTarget = pendingInsertAfterIndex === afterIdx;
       return `
         <tr class="between-row">
-          <td colspan="9">
+          <td colspan="10">
             <div class="between-strip ${isSelectedTarget ? "is-target" : ""}">
               <span class="between-line"></span>
               <div class="between-actions">
@@ -2987,8 +3012,64 @@
           <td><div class="skeleton-bar"></div></td>
           <td><div class="skeleton-bar"></div></td>
           <td><div class="skeleton-bar"></div></td>
+          <td><div class="skeleton-bar"></div></td>
         </tr>
       `).join("");
+    }
+
+    function parseMinutesFromJam(val) {
+      const formatted = formatJam24(val);
+      const match = String(formatted || "").match(/^(\d{2})\.(\d{2})$/);
+      if (!match) return null;
+      const hh = Number(match[1]);
+      const mm = Number(match[2]);
+      if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+      return hh * 60 + mm;
+    }
+
+    function formatRestDuration(minutes) {
+      if (minutes === null || minutes === undefined || !Number.isFinite(minutes)) return "-";
+      const hrs = Math.floor(minutes / 60);
+      const mins = minutes % 60;
+      return `${hrs}j ${String(mins).padStart(2, "0")}m`;
+    }
+
+    function computeRestBeforeUnit(units, unitIndex) {
+      const currUnit = units[unitIndex];
+      if (!currUnit || currUnit.type !== "DINAS") {
+        return { valid: false, minutes: null, text: "-" };
+      }
+
+      // Abaikan jika ini unit pertama atau tepat setelah LIBUR
+      if (unitIndex <= 0) {
+        return { valid: false, minutes: null, text: "-" };
+      }
+      const prevUnit = units[unitIndex - 1];
+      if (!prevUnit || prevUnit.type === "LIBUR") {
+        return { valid: false, minutes: null, text: "-" };
+      }
+
+      // Ambil Habis Dinas terakhir dari dinasan sebelumnya & Mulai Dinas pertama dari dinasan saat ini
+      const prevLastRow = prevUnit.rows[prevUnit.rows.length - 1];
+      const currFirstRow = currUnit.rows[0];
+
+      const endPrevMin = parseMinutesFromJam(prevLastRow?.habis_dinas);
+      const startCurrMin = parseMinutesFromJam(currFirstRow?.mulai_dinas);
+
+      if (endPrevMin === null || startCurrMin === null) {
+        return { valid: false, minutes: null, text: "-" };
+      }
+
+      let diff = startCurrMin - endPrevMin;
+      if (diff < 0) {
+        diff += 24 * 60; // Lintas pergantian hari
+      }
+
+      return {
+        valid: true,
+        minutes: diff,
+        text: formatRestDuration(diff)
+      };
     }
 
     function renderMasterTable() {
@@ -3038,7 +3119,7 @@
       document.getElementById("totalKodeCount").textContent = `${uniqueKodes.size} kode (${baseItems.length} baris)`;
 
       if (filteredUnits.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">Belum ada data pola dinasan aktif.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-state">Belum ada data pola dinasan aktif.</td></tr>`;
         return;
       }
 
@@ -3071,7 +3152,7 @@
               <td style="text-align:center;">
                 ${buildDragHandleHtml(unitIndex, canReorder, "LIBUR")}
               </td>
-              <td colspan="6" style="text-align:center;">
+              <td colspan="7" style="text-align:center;">
                 <span class="libur-banner">LIBUR</span>
               </td>
               <td style="text-align:center;">
@@ -3091,6 +3172,11 @@
           const summary = getKodePatternSummary(unit.rows);
           const kodeEsc = escapeHtml(unit.kode);
           const berlakuEsc = escapeHtml(unit.berlakuMulai || "");
+
+          const restInfo = computeRestBeforeUnit(units, unitIndex);
+          const restCellHtml = restInfo.valid
+            ? `<span class="rest-pill mono ${restInfo.minutes < 480 ? "short-rest" : ""}" title="Istirahat dari habis dinas sebelumnya (${escapeHtml(units[unitIndex - 1].kode)}) ke mulai dinas ${kodeEsc}">${escapeHtml(restInfo.text)}</span>`
+            : `<span class="rest-na mono" title="Tidak dihitung (awal pola atau setelah LIBUR)">-</span>`;
 
           const sharedActionHtml = `
             <div class="action-group">
@@ -3128,6 +3214,9 @@
                 <td class="mono" style="text-align:center;">${escapeHtml(formatJam24(row.mulai_dinas))}</td>
                 <td class="mono" style="text-align:center;">${escapeHtml(formatJam24(row.habis_dinas))}</td>
                 ${isFirst ? `
+                  <td rowspan="${spanCount}" class="${isPair ? "pair-span-cell" : ""}" style="text-align:center;">
+                    ${restCellHtml}
+                  </td>
                   <td rowspan="${spanCount}" class="${isPair ? "pair-span-cell" : ""}" style="text-align:center;">
                     ${berlakuBadge}
                   </td>
