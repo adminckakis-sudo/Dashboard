@@ -211,4 +211,8 @@ async function loadAndRenderSpreadsheetData() {
     }
 }
 
+<<<<<<< HEAD
 document.addEventListener("DOMContentLoaded", loadAndRenderSpreadsheetData);
+=======
+document.addEventListener("DOMContentLoaded", loadAndRenderSpreadsheetData);
+>>>>>>> origin/main
