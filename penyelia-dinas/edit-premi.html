@@ -1886,9 +1886,22 @@
     }
 
     async function runAutoSyncAndLoad() {
-      // Cukup muat data awal dalam 1 request cepat tanpa memblokir dengan full-sheet sync
+      // 1. Tampilkan data awal secepat mungkin (< 1 detik) agar layar langsung bisa dipakai
       await initEditPremiPage();
-      setSyncStatusBanner("success", "Data dimuat. Klik 'Sync O.241' jika perlu menarik data terbaru dari O.241.");
+
+      // 2. Jalankan auto-sync cepat khusus untuk tanggal terpilih di latar belakang
+      const tanggal = document.getElementById("inputTanggalEdit")?.value || "";
+      if (!tanggal) return;
+
+      const cacheKey = `lastO241Sync_${tanggal}`;
+      const lastSync = Number(sessionStorage.getItem(cacheKey) || 0);
+      // Jika baru saja di-sync dalam 45 detik terakhir di tab yang sama, lewati
+      if (Date.now() - lastSync < 45000) {
+        setSyncStatusBanner("success", `Data tanggal ${tanggal} sudah tersinkronisasi.`);
+        return;
+      }
+
+      await executeSyncO241Request(false);
     }
 
     document.addEventListener("DOMContentLoaded", function() {
@@ -1915,8 +1928,9 @@
         altInput: true,
         altFormat: "d/m/Y",
         defaultDate: new Date(),
-        onChange: function() {
-          loadEditData();
+        onChange: async function() {
+          await loadEditData();
+          await executeSyncO241Request(false);
         }
       });
 
