@@ -473,9 +473,18 @@
       
       <div class="filter-card-container no-print">
         <div class="filter-card">
-          <div class="filter-group">
-            <label for="inputTanggalCetak" class="filter-label">Pilih Tanggal Dinas:</label>
-            <input type="text" id="inputTanggalCetak" class="filter-input" placeholder="dd/mm/yyyy" readonly>
+          <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+            <div class="filter-group">
+              <label for="inputTanggalCetak" class="filter-label">Pilih Tanggal Dinas:</label>
+              <input type="text" id="inputTanggalCetak" class="filter-input" placeholder="dd/mm/yyyy" readonly>
+            </div>
+
+            <div class="filter-group" id="filterKedudukanGroup" style="display: none;">
+              <label for="filterKedudukanSelect" class="filter-label">Kedudukan:</label>
+              <select id="filterKedudukanSelect" class="filter-input" onchange="applyKedudukanFilterAndRender()">
+                <option value="ALL">Semua Kedudukan</option>
+              </select>
+            </div>
           </div>
 
           <div class="btn-action-group">
@@ -620,6 +629,9 @@
     const API_URL = "https://script.google.com/macros/s/AKfycbz5n0dQOljQC5akl_34b71_kIzSPeCwJ2e_rZ4BfG-EOjy9_V7Cjg1pPHf8EepoLdmZvw/exec";
     let activePrintMode = 'awal';
     let flatpickrInstance = null;
+    let cachedAwalDinasData = [];
+    let cachedAkhirDinasData = [];
+    const IS_SPECIAL_KEDUDUKAN_FILTER_USER = String(localStorage.getItem("loggedInUserNipp") || "").trim() === "74258";
 
     const loggedInNama = localStorage.getItem("loggedInUserNama");
     const loggedInNipp = localStorage.getItem("loggedInUserNipp");
@@ -739,6 +751,142 @@
       }
     }
 
+    function extractKedudukanTokens(rawKedudukan) {
+      return String(rawKedudukan || "")
+        .split("/")
+        .map(s => s.trim().toUpperCase())
+        .filter(s => s && s !== "-");
+    }
+
+    function updateKedudukanFilterOptions(reportList) {
+      if (!IS_SPECIAL_KEDUDUKAN_FILTER_USER) return;
+      const selectEl = document.getElementById("filterKedudukanSelect");
+      if (!selectEl) return;
+
+      const prevVal = selectEl.value || "ALL";
+      const uniqueKedudukan = new Set();
+
+      (reportList || []).forEach(item => {
+        extractKedudukanTokens(item.kedudukan).forEach(k => uniqueKedudukan.add(k));
+      });
+
+      const sortedList = Array.from(uniqueKedudukan).sort((a, b) => a.localeCompare(b));
+      let optsHtml = `<option value="ALL">Semua Kedudukan</option>`;
+      sortedList.forEach(ked => {
+        optsHtml += `<option value="${escapeHtml(ked)}">${escapeHtml(ked)}</option>`;
+      });
+      selectEl.innerHTML = optsHtml;
+
+      if (prevVal !== "ALL" && sortedList.includes(prevVal)) {
+        selectEl.value = prevVal;
+      } else {
+        selectEl.value = "ALL";
+      }
+    }
+
+    function filterBySelectedKedudukan(reportList) {
+      if (!IS_SPECIAL_KEDUDUKAN_FILTER_USER) return reportList;
+      const selectEl = document.getElementById("filterKedudukanSelect");
+      const selectedKed = selectEl ? String(selectEl.value || "ALL").trim().toUpperCase() : "ALL";
+      if (!selectedKed || selectedKed === "ALL") return reportList;
+
+      return (reportList || []).filter(item => {
+        const tokens = extractKedudukanTokens(item.kedudukan);
+        return tokens.includes(selectedKed);
+      });
+    }
+
+    function applyKedudukanFilterAndRender() {
+      const tanggalDisplay = document.getElementById("inputTanggalCetak").value;
+      if (activePrintMode === 'awal') {
+        renderAwalDinasTable(cachedAwalDinasData, tanggalDisplay);
+      } else {
+        renderAkhirDinasTable(cachedAkhirDinasData, tanggalDisplay);
+      }
+    }
+
+    function renderAwalDinasTable(rawList, formattedDisplayDate) {
+      const tbody = document.getElementById("tablePrintBodyAwal");
+      const reportList = filterBySelectedKedudukan(rawList);
+
+      if (reportList.length === 0) {
+        renderPrintStatusRow(tbody, 6, `Tidak ada data awal dinas pada tanggal ${formattedDisplayDate}.`, '#64748b');
+        return;
+      }
+
+      let html = "";
+      reportList.forEach(item => {
+        const masinis = escapeHtml(item.masinis || "-");
+        const asisten = escapeHtml(item.asistenMasinis || "-");
+        let kedMasinis = item.kedudukan || "-";
+        let kedAsisten = item.kedudukan || "-";
+        if (item.kedudukan && item.kedudukan.includes(" / ")) {
+          const parts = item.kedudukan.split(" / ");
+          kedMasinis = parts[0] || "-";
+          kedAsisten = parts[1] || "-";
+        }
+
+        html += `
+          <tr>
+            <td>${escapeHtml(item.noKa || '-')}</td>
+            <td><div class="double-row-box"><div class="double-row-item">${masinis}</div><div class="double-row-item">${asisten}</div></div></td>
+            <td><div class="double-row-box"><div class="double-row-item">${escapeHtml(kedMasinis)}</div><div class="double-row-item">${escapeHtml(kedAsisten)}</div></div></td>
+            <td>${escapeHtml(item.noLokomotif || '-')}</td>
+            <td>${escapeHtml(item.tonase || '0')}</td>
+            <td class="text-left">${escapeHtml(item.keterangan || '-')}</td>
+          </tr>
+        `;
+      });
+
+      const remainingRows = 8 - reportList.length;
+      for (let i = 0; i < remainingRows; i++) {
+        html += `<tr><td style="height:32px;"></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function renderAkhirDinasTable(rawList, formattedDisplayDate) {
+      const tbody = document.getElementById("tablePrintBodyAkhir");
+      const reportList = filterBySelectedKedudukan(rawList);
+
+      if (reportList.length === 0) {
+        renderPrintStatusRow(tbody, 8, `Tidak ada data akhir dinas pada tanggal ${formattedDisplayDate}.`, '#64748b');
+        return;
+      }
+
+      let html = "";
+      reportList.forEach(item => {
+        const masinis = escapeHtml(item.masinis || "-");
+        const asisten = escapeHtml(item.asistenMasinis || "-");
+        let kedMasinis = item.kedudukan || "-";
+        let kedAsisten = item.kedudukan || "-";
+        if (item.kedudukan && item.kedudukan.includes(" / ")) {
+          const parts = item.kedudukan.split(" / ");
+          kedMasinis = parts[0] || "-";
+          kedAsisten = parts[1] || "-";
+        }
+
+        html += `
+          <tr>
+            <td>${escapeHtml(item.noKa || '-')}</td>
+            <td>${escapeHtml(item.noLokomotif || '-')}</td>
+            <td>${escapeHtml(item.jamDatang || '-')}</td>
+            <td>${escapeHtml(item.lambat || '0')}</td>
+            <td><div class="double-row-box"><div class="double-row-item">${masinis}</div><div class="double-row-item">${asisten}</div></div></td>
+            <td><div class="double-row-box"><div class="double-row-item">${escapeHtml(kedMasinis)}</div><div class="double-row-item">${escapeHtml(kedAsisten)}</div></div></td>
+            <td class="text-left">${escapeHtml(item.kejadian || '-')}</td>
+            <td class="text-left">${escapeHtml(item.keterangan || '-')}</td>
+          </tr>
+        `;
+      });
+
+      const remainingRows = 8 - reportList.length;
+      for (let i = 0; i < remainingRows; i++) {
+        html += `<tr><td style="height:32px;"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
     async function loadAwalDinasData(tanggalYMD, formattedDisplayDate) {
       const tbody = document.getElementById("tablePrintBodyAwal");
       renderPrintSkeleton(tbody, 'awal');
@@ -748,41 +896,9 @@
         const result = await response.json();
 
         if (result.status === "success" || result.result === "success") {
-          let reportList = Array.isArray(result.data) ? result.data : [];
-
-          if (reportList.length === 0) {
-            renderPrintStatusRow(tbody, 6, `Tidak ada data awal dinas pada tanggal ${formattedDisplayDate}.`, '#64748b');
-          } else {
-            let html = "";
-            reportList.forEach(item => {
-              const masinis = escapeHtml(item.masinis || "-");
-              const asisten = escapeHtml(item.asistenMasinis || "-");
-              let kedMasinis = item.kedudukan || "-";
-              let kedAsisten = item.kedudukan || "-";
-              if (item.kedudukan && item.kedudukan.includes(" / ")) {
-                const parts = item.kedudukan.split(" / ");
-                kedMasinis = parts[0] || "-";
-                kedAsisten = parts[1] || "-";
-              }
-
-              html += `
-                <tr>
-                  <td>${escapeHtml(item.noKa || '-')}</td>
-                  <td><div class="double-row-box"><div class="double-row-item">${masinis}</div><div class="double-row-item">${asisten}</div></div></td>
-                  <td><div class="double-row-box"><div class="double-row-item">${escapeHtml(kedMasinis)}</div><div class="double-row-item">${escapeHtml(kedAsisten)}</div></div></td>
-                  <td>${escapeHtml(item.noLokomotif || '-')}</td>
-                  <td>${escapeHtml(item.tonase || '0')}</td>
-                  <td class="text-left">${escapeHtml(item.keterangan || '-')}</td>
-                </tr>
-              `;
-            });
-
-            const remainingRows = 8 - reportList.length;
-            for (let i = 0; i < remainingRows; i++) {
-              html += `<tr><td style="height:32px;"></td><td></td><td></td><td></td><td></td><td></td></tr>`;
-            }
-            tbody.innerHTML = html;
-          }
+          cachedAwalDinasData = Array.isArray(result.data) ? result.data : [];
+          updateKedudukanFilterOptions(cachedAwalDinasData);
+          renderAwalDinasTable(cachedAwalDinasData, formattedDisplayDate);
 
           const penyeliaData = result.penyelia || {};
           document.getElementById("namaPenyeliaPagiAwal").textContent = penyeliaData.pagi?.nama || "-";
@@ -813,43 +929,9 @@
         const result = await response.json();
 
         if (result.status === "success" || result.result === "success") {
-          let reportList = Array.isArray(result.data) ? result.data : [];
-
-          if (reportList.length === 0) {
-            renderPrintStatusRow(tbody, 8, `Tidak ada data akhir dinas pada tanggal ${formattedDisplayDate}.`, '#64748b');
-          } else {
-            let html = "";
-            reportList.forEach(item => {
-              const masinis = escapeHtml(item.masinis || "-");
-              const asisten = escapeHtml(item.asistenMasinis || "-");
-              let kedMasinis = item.kedudukan || "-";
-              let kedAsisten = item.kedudukan || "-";
-              if (item.kedudukan && item.kedudukan.includes(" / ")) {
-                const parts = item.kedudukan.split(" / ");
-                kedMasinis = parts[0] || "-";
-                kedAsisten = parts[1] || "-";
-              }
-
-              html += `
-                <tr>
-                  <td>${escapeHtml(item.noKa || '-')}</td>
-                  <td>${escapeHtml(item.noLokomotif || '-')}</td>
-                  <td>${escapeHtml(item.jamDatang || '-')}</td>
-                  <td>${escapeHtml(item.lambat || '0')}</td>
-                  <td><div class="double-row-box"><div class="double-row-item">${masinis}</div><div class="double-row-item">${asisten}</div></div></td>
-                  <td><div class="double-row-box"><div class="double-row-item">${escapeHtml(kedMasinis)}</div><div class="double-row-item">${escapeHtml(kedAsisten)}</div></div></td>
-                  <td class="text-left">${escapeHtml(item.kejadian || '-')}</td>
-                  <td class="text-left">${escapeHtml(item.keterangan || '-')}</td>
-                </tr>
-              `;
-            });
-
-            const remainingRows = 8 - reportList.length;
-            for (let i = 0; i < remainingRows; i++) {
-              html += `<tr><td style="height:32px;"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
-            }
-            tbody.innerHTML = html;
-          }
+          cachedAkhirDinasData = Array.isArray(result.data) ? result.data : [];
+          updateKedudukanFilterOptions(cachedAkhirDinasData);
+          renderAkhirDinasTable(cachedAkhirDinasData, formattedDisplayDate);
 
           const penyeliaData = result.penyelia || {};
           document.getElementById("namaPenyeliaPagiAkhir").textContent = penyeliaData.pagi?.nama || "-";
@@ -876,6 +958,12 @@
       document.getElementById("penyeliaNama").textContent = loggedInNama || "--";
       document.getElementById("penyeliaNipp").textContent = "NIPP. " + (loggedInNipp || "--");
       document.getElementById("penyeliaJabatan").textContent = loggedInJabatan || "PENYELIA";
+
+      // Tampilkan filter kedudukan khusus NIPP 74258
+      if (IS_SPECIAL_KEDUDUKAN_FILTER_USER) {
+        const kedGroup = document.getElementById("filterKedudukanGroup");
+        if (kedGroup) kedGroup.style.display = "flex";
+      }
 
       flatpickrInstance = flatpickr("#inputTanggalCetak", {
         dateFormat: "d/m/Y",
