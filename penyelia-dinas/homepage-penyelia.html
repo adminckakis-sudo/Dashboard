@@ -37,16 +37,8 @@
       font-family: 'Montserrat', sans-serif;
       background-color: var(--bg-canvas);
       color: var(--text-primary);
+      margin: 0;
       -webkit-font-smoothing: antialiased;
-    }
-
-    @keyframes pulseBeacon {
-      0%, 100% {
-        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55);
-      }
-      50% {
-        box-shadow: 0 0 0 6px rgba(34, 197, 94, 0);
-      }
     }
 
     @keyframes enterSlideUp {
@@ -58,6 +50,18 @@
         opacity: 1;
         transform: translateY(0);
       }
+    }
+
+    /* OVERRIDE LAYOUT TANPA SIDEBAR & JAGA JARAK DARI FIXED TOPBAR */
+    .app-main-content {
+      margin-left: 0 !important;
+      width: 100% !important;
+      padding: calc(var(--header-height, 60px) + 24px) 28px 40px !important;
+    }
+    .dashboard-content {
+      max-width: 1320px;
+      margin: 0 auto;
+      width: 100%;
     }
 
     .topbar-profile-container {
@@ -95,7 +99,6 @@
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
-
     .topbar-penyelia-avatar {
       width: 40px;
       height: 40px;
@@ -137,7 +140,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 20px;
-      margin-bottom: 26px;
+      margin-bottom: 28px;
       position: relative;
       overflow: hidden;
       border-bottom: 3px solid var(--kai-accent);
@@ -168,7 +171,7 @@
     .header-left {
       position: relative;
       z-index: 1;
-      max-width: 600px;
+      max-width: 620px;
     }
 
     .header-status-line {
@@ -183,29 +186,13 @@
       margin-bottom: 8px;
     }
 
-    .status-beacon {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background-color: #22c55e;
-      animation: pulseBeacon 2.2s infinite;
-    }
-
     .page-title {
       font-size: 1.5rem;
       font-weight: 800;
       color: #ffffff;
-      margin: 0 0 6px 0;
+      margin: 0;
       letter-spacing: -0.3px;
       line-height: 1.25;
-    }
-
-    .page-subtitle {
-      font-size: 0.82rem;
-      color: #cbd5e1;
-      margin: 0;
-      font-weight: 500;
-      line-height: 1.5;
     }
 
     .header-right-actions {
@@ -240,6 +227,7 @@
       letter-spacing: 0.6px;
       line-height: 1.2;
     }
+
     .quick-action-row {
       display: flex;
       flex-wrap: wrap;
@@ -344,8 +332,8 @@
     /* GRID KARTU TANPA ICON DENGAN MICRO-INTERACTION */
     .penyelia-menu-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 16px;
     }
 
     .penyelia-menu-card {
@@ -364,10 +352,6 @@
       transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
                   box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
                   border-color 0.2s ease;
-    }
-
-    .penyelia-menu-card.card-primary {
-      border-top-color: var(--kai-accent);
     }
 
     .penyelia-menu-card:hover {
@@ -414,12 +398,6 @@
       background: var(--surface-subtle);
       color: var(--text-secondary);
       border: 1px solid var(--border-hairline);
-    }
-
-    .card-tag-accent {
-      background: #fff7ed;
-      color: #c2410c;
-      border-color: #fed7aa;
     }
 
     .menu-card-title {
@@ -471,6 +449,9 @@
     }
 
     @media (max-width: 768px) {
+      .app-main-content {
+        padding: calc(var(--header-height, 60px) + 16px) 16px 32px !important;
+      }
       .command-header {
         padding: 20px;
       }
@@ -497,14 +478,7 @@
   <!-- TOP UTILITY BAR -->
   <header class="top-header" role="banner">
     <div class="top-header-inner" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-      <div class="header-left-group" style="display: flex; align-items: center; gap: 14px;">
-        <button type="button" onclick="toggleSidebar()" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 7px 10px; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center;" title="Buka/Tutup Menu">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
-        </button>
+      <div class="header-left-group" style="display: flex; align-items: center; gap: 12px;">
         <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
       </div>
 
@@ -522,259 +496,173 @@
     </div>
   </header>
 
-  <!-- WRAPPER UTAMA -->
-  <div class="app-layout-wrapper">
+  <!-- KONTEN UTAMA -->
+  <main class="app-main-content">
+    <div class="dashboard-content">
 
-    <!-- SIDEBAR -->
-    <aside class="app-sidebar collapsed no-print" id="app-sidebar" aria-label="Sidebar Navigasi">
-      <div>
-        <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange, #F06400); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
+      <!-- HEADER COMMAND BANNER -->
+      <section class="command-header" aria-label="Header Portal Penyelia Dinas">
+        <div class="header-left">
+          <div class="header-status-line">
+            <span>Portal Penyelia Dinas UPT Crew KA Kelas C Kisaran</span>
+          </div>
+          <h1 class="page-title"><span id="bannerGreetingText">Selamat Bertugas</span>, <span id="bannerPenyeliaNama">--</span></h1>
+        </div>
 
-        <nav style="display: flex; flex-direction: column; gap: 16px;">
-          <a href="../index.html" class="sidebar-item" title="Homepage">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-            </svg>
-            <span class="sidebar-text">Homepage</span>
-          </a>
+        <div class="header-right-actions">
+          <div class="shift-status-pill">
+            <span id="liveShiftBadge" class="shift-badge">DINAS --</span>
+            <span id="liveClockDisplay">Memuat waktu...</span>
+          </div>
+          <div class="quick-action-row">
+            <a href="./assesment.html" class="btn-quick-primary">Input Laporan Dinas</a>
+            <a href="./pantauan.html" class="btn-quick-secondary">Papan Pantauan</a>
+          </div>
+        </div>
+      </section>
 
-          <a href="../jadwal-dinasan/jadwal-dinas.html" class="sidebar-item" title="Jadwal Dinasan">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-            <span class="sidebar-text">Jadwal Dinasan</span>
-          </a>
+      <!-- GRUP 1: OPERASIONAL HARIAN -->
+      <section class="module-group" aria-labelledby="group-operasional">
+        <div class="module-group-header">
+          <h2 id="group-operasional" class="module-group-title">Operasional Harian</h2>
+          <span class="module-group-count">4 Modul (Tombol 1–4)</span>
+        </div>
 
-          <a href="./assesment.html" class="sidebar-item" title="Laporan Dinas">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-              <rect x="8" y="2" width="8" height="4" rx="1" ry="1" fill="#1C2A5F" stroke="#1C2A5F"></rect>
-              <path d="M9 14l2 2 4-4" stroke="#F06400" stroke-width="2.5"></path>
-            </svg>
-            <span class="sidebar-text">Laporan Dinas</span>
-          </a>
-
-          <a href="./cetak.html" class="sidebar-item" title="Cetak Laporan Dinas">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 6 2 18 2 18 9"></polyline>
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-              <rect x="6" y="14" width="12" height="8"></rect>
-            </svg>
-            <span class="sidebar-text">Cetak Laporan Dinas</span>
-          </a>
-
-          <a href="./edit-premi.html" class="sidebar-item" title="Report G43A">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
-              <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
-              <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
-            </svg>
-            <span class="sidebar-text">Report G43A</span>
-          </a>
-
-          <a href="./premi.html" class="sidebar-item" title="Cetak Report G43A">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 6 2 18 2 18 9"></polyline>
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-              <rect x="6" y="14" width="12" height="8"></rect>
-            </svg>
-            <span class="sidebar-text">Cetak Report G43A</span>
-          </a>
-
-          <a href="./pantauan.html" class="sidebar-item" title="Papan Pantauan">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-              <polyline points="15 3 21 3 21 9"></polyline>
-              <line x1="10" y1="14" x2="21" y2="3"></line>
-            </svg>
-            <span class="sidebar-text">Papan Pantauan</span>
-          </a>
-
-          <a href="./rekap-pegawai.html" class="sidebar-item" title="Rekapitulasi Pegawai">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="3" y1="9" x2="21" y2="9"></line>
-              <line x1="9" y1="21" x2="9" y2="9"></line>
-              <path d="M13 13h4"></path>
-              <path d="M13 17h4"></path>
-            </svg>
-            <span class="sidebar-text">Rekapitulasi Pegawai</span>
-          </a>
-        </nav>
-      </div>
-    </aside>
-
-    <!-- KONTEN UTAMA -->
-    <main class="app-main-content">
-      <div class="dashboard-content">
-
-        <!-- HEADER COMMAND BANNER -->
-        <section class="command-header" aria-label="Header Portal Penyelia Dinas">
-          <div class="header-left">
-            <div class="header-status-line">
-              <span>Portal Penyelia Dinas UPT Crew KA Kelas C Kisaran</span>
+        <div class="penyelia-menu-grid">
+          <a href="../jadwal-dinasan/jadwal-dinas.html" class="penyelia-menu-card" data-shortcut="1">
+            <div>
+              <div class="card-top-meta">
+                <span class="card-code">01</span>
+                <span class="card-tag">Jadwal</span>
+              </div>
+              <h3 class="menu-card-title">Jadwal Dinasan</h3>
+              <p class="menu-card-desc">Jadwal dinasan harian awak KA sesuai pembagian tugas.</p>
             </div>
-            <h1 class="page-title"><span id="bannerGreetingText">Selamat Bertugas</span>, <span id="bannerPenyeliaNama">--</span></h1>
-          </div>
-
-          <div class="header-right-actions">
-            <div class="shift-status-pill">
-              <span id="liveShiftBadge" class="shift-badge">DINAS --</span>
-              <span id="liveClockDisplay">Memuat waktu...</span>
+            <div class="menu-card-footer">
+              <span>Buka Modul</span>
+              <span class="card-arrow">&rarr;</span>
             </div>
-            <div class="quick-action-row">
-              <a href="./assesment.html" class="btn-quick-primary">Input Laporan Dinas</a>
-              <a href="./pantauan.html" class="btn-quick-secondary">Papan Pantauan</a>
+          </a>
+
+          <a href="./assesment.html" class="penyelia-menu-card" data-shortcut="2">
+            <div>
+              <div class="card-top-meta">
+                <span class="card-code">02</span>
+                <span class="card-tag">Input Harian</span>
+              </div>
+              <h3 class="menu-card-title">Laporan Dinas</h3>
+              <p class="menu-card-desc">Input awal dinas, akhir dinas, serta dinasan langsir atau serep.</p>
             </div>
-          </div>
-        </section>
+            <div class="menu-card-footer">
+              <span>Buka Modul</span>
+              <span class="card-arrow">&rarr;</span>
+            </div>
+          </a>
 
-        <!-- GRUP 1: OPERASIONAL HARIAN -->
-        <section class="module-group" aria-labelledby="group-operasional">
-          <div class="module-group-header">
-            <h2 id="group-operasional" class="module-group-title">Operasional Harian</h2>
-            <span class="module-group-count">4 Modul (Tombol 1–4)</span>
-          </div>
+          <a href="./edit.html" class="penyelia-menu-card" data-shortcut="3">
+            <div>
+              <div class="card-top-meta">
+                <span class="card-code">03</span>
+                <span class="card-tag">Koreksi Data</span>
+              </div>
+              <h3 class="menu-card-title">Edit Data Laporan</h3>
+              <p class="menu-card-desc">Perbarui atau koreksi data laporan dinas yang tersimpan.</p>
+            </div>
+            <div class="menu-card-footer">
+              <span>Buka Modul</span>
+              <span class="card-arrow">&rarr;</span>
+            </div>
+          </a>
 
-          <div class="penyelia-menu-grid">
-            <a href="../jadwal-dinasan/jadwal-dinas.html" class="penyelia-menu-card" data-shortcut="1">
-              <div>
-                <div class="card-top-meta">
-                  <span class="card-code">01</span>
-                  <span class="card-tag">Jadwal</span>
-                </div>
-                <h3 class="menu-card-title">Jadwal Dinasan</h3>
-                <p class="menu-card-desc">Jadwal dinasan harian awak KA sesuai pembagian tugas.</p>
+          <a href="./pantauan.html" class="penyelia-menu-card" data-shortcut="4">
+            <div>
+              <div class="card-top-meta">
+                <span class="card-code">04</span>
+                <span class="card-tag">Monitoring</span>
               </div>
-              <div class="menu-card-footer">
-                <span>Buka Modul</span>
-                <span class="card-arrow">&rarr;</span>
-              </div>
-            </a>
+              <h3 class="menu-card-title">Papan Pantauan</h3>
+              <p class="menu-card-desc">Status kesiapan, kehadiran, dan posisi dinasan kru.</p>
+            </div>
+            <div class="menu-card-footer">
+              <span>Buka Modul</span>
+              <span class="card-arrow">&rarr;</span>
+            </div>
+          </a>
+        </div>
+      </section>
 
-            <a href="./assesment.html" class="penyelia-menu-card" data-shortcut="2">
-              <div>
-                <div class="card-top-meta">
-                  <span class="card-code">02</span>
-                  <span class="card-tag">Input Harian</span>
-                </div>
-                <h3 class="menu-card-title">Laporan Dinas</h3>
-                <p class="menu-card-desc">Input awal dinas, akhir dinas, serta dinasan langsir atau serep.</p>
-              </div>
-              <div class="menu-card-footer">
-                <span>Buka Modul</span>
-                <span class="card-arrow">&rarr;</span>
-              </div>
-            </a>
+      <!-- GRUP 2: PREMI G43A, PENCETAKAN & REKAP -->
+      <section class="module-group" aria-labelledby="group-administrasi">
+        <div class="module-group-header">
+          <h2 id="group-administrasi" class="module-group-title">Premi G43A, Pencetakan &amp; Rekapitulasi</h2>
+          <span class="module-group-count">4 Modul (Tombol 5–8)</span>
+        </div>
 
-            <a href="./edit.html" class="penyelia-menu-card" data-shortcut="3">
-              <div>
-                <div class="card-top-meta">
-                  <span class="card-code">03</span>
-                  <span class="card-tag">Koreksi Data</span>
-                </div>
-                <h3 class="menu-card-title">Edit Data Laporan</h3>
-                <p class="menu-card-desc">Perbarui atau koreksi data laporan dinas yang tersimpan.</p>
+        <div class="penyelia-menu-grid">
+          <a href="./cetak.html" class="penyelia-menu-card" data-shortcut="5">
+            <div>
+              <div class="card-top-meta">
+                <span class="card-code">05</span>
+                <span class="card-tag">Cetak Form</span>
               </div>
-              <div class="menu-card-footer">
-                <span>Buka Modul</span>
-                <span class="card-arrow">&rarr;</span>
-              </div>
-            </a>
+              <h3 class="menu-card-title">Cetak Laporan Dinas</h3>
+              <p class="menu-card-desc">Cetak formulir awal dinas dan akhir dinas per shift.</p>
+            </div>
+            <div class="menu-card-footer">
+              <span>Buka Modul</span>
+              <span class="card-arrow">&rarr;</span>
+            </div>
+          </a>
 
-            <a href="./pantauan.html" class="penyelia-menu-card" data-shortcut="4">
-              <div>
-                <div class="card-top-meta">
-                  <span class="card-code">04</span>
-                  <span class="card-tag">Monitoring</span>
-                </div>
-                <h3 class="menu-card-title">Papan Pantauan</h3>
-                <p class="menu-card-desc">Status kesiapan, kehadiran, dan posisi dinasan kru.</p>
+          <a href="./edit-premi.html" class="penyelia-menu-card" data-shortcut="6">
+            <div>
+              <div class="card-top-meta">
+                <span class="card-code">06</span>
+                <span class="card-tag">Verifikasi</span>
               </div>
-              <div class="menu-card-footer">
-                <span>Buka Modul</span>
-                <span class="card-arrow">&rarr;</span>
-              </div>
-            </a>
-          </div>
-        </section>
+              <h3 class="menu-card-title">Report G43A</h3>
+              <p class="menu-card-desc">Verifikasi rincian premi dan kilometer tempuh awak KA.</p>
+            </div>
+            <div class="menu-card-footer">
+              <span>Buka Modul</span>
+              <span class="card-arrow">&rarr;</span>
+            </div>
+          </a>
 
-        <!-- GRUP 2: PREMI G43A, PENCETAKAN & REKAP -->
-        <section class="module-group" aria-labelledby="group-administrasi">
-          <div class="module-group-header">
-            <h2 id="group-administrasi" class="module-group-title">Premi G43A, Pencetakan &amp; Rekapitulasi</h2>
-            <span class="module-group-count">4 Modul (Tombol 5–8)</span>
-          </div>
+          <a href="./premi.html" class="penyelia-menu-card" data-shortcut="7">
+            <div>
+              <div class="card-top-meta">
+                <span class="card-code">07</span>
+                <span class="card-tag">Cetak Premi</span>
+              </div>
+              <h3 class="menu-card-title">Cetak Report G43A</h3>
+              <p class="menu-card-desc">Cetak formulir premi G43A per periode tanggal dan nomor KA.</p>
+            </div>
+            <div class="menu-card-footer">
+              <span>Buka Modul</span>
+              <span class="card-arrow">&rarr;</span>
+            </div>
+          </a>
 
-          <div class="penyelia-menu-grid">
-            <a href="./cetak.html" class="penyelia-menu-card" data-shortcut="5">
-              <div>
-                <div class="card-top-meta">
-                  <span class="card-code">05</span>
-                  <span class="card-tag">Cetak Form</span>
-                </div>
-                <h3 class="menu-card-title">Cetak Laporan Dinas</h3>
-                <p class="menu-card-desc">Cetak formulir awal dinas dan akhir dinas per shift.</p>
+          <a href="./rekap-pegawai.html" class="penyelia-menu-card" data-shortcut="8">
+            <div>
+              <div class="card-top-meta">
+                <span class="card-code">08</span>
+                <span class="card-tag">Rekapitulasi</span>
               </div>
-              <div class="menu-card-footer">
-                <span>Buka Modul</span>
-                <span class="card-arrow">&rarr;</span>
-              </div>
-            </a>
+              <h3 class="menu-card-title">Rekapitulasi Pegawai</h3>
+              <p class="menu-card-desc">Ringkasan riwayat dinasan dan aktivitas perjalanan awak KA.</p>
+            </div>
+            <div class="menu-card-footer">
+              <span>Buka Modul</span>
+              <span class="card-arrow">&rarr;</span>
+            </div>
+          </a>
+        </div>
+      </section>
 
-            <a href="./edit-premi.html" class="penyelia-menu-card" data-shortcut="6">
-              <div>
-                <div class="card-top-meta">
-                  <span class="card-code">06</span>
-                  <span class="card-tag">Verifikasi</span>
-                </div>
-                <h3 class="menu-card-title">Report G43A</h3>
-                <p class="menu-card-desc">Verifikasi rincian premi dan kilometer tempuh awak KA.</p>
-              </div>
-              <div class="menu-card-footer">
-                <span>Buka Modul</span>
-                <span class="card-arrow">&rarr;</span>
-              </div>
-            </a>
-
-            <a href="./premi.html" class="penyelia-menu-card" data-shortcut="7">
-              <div>
-                <div class="card-top-meta">
-                  <span class="card-code">07</span>
-                  <span class="card-tag">Cetak Premi</span>
-                </div>
-                <h3 class="menu-card-title">Cetak Report G43A</h3>
-                <p class="menu-card-desc">Cetak formulir premi G43A per periode tanggal dan nomor KA.</p>
-              </div>
-              <div class="menu-card-footer">
-                <span>Buka Modul</span>
-                <span class="card-arrow">&rarr;</span>
-              </div>
-            </a>
-
-            <a href="./rekap-pegawai.html" class="penyelia-menu-card" data-shortcut="8">
-              <div>
-                <div class="card-top-meta">
-                  <span class="card-code">08</span>
-                  <span class="card-tag">Rekapitulasi</span>
-                </div>
-                <h3 class="menu-card-title">Rekapitulasi Pegawai</h3>
-                <p class="menu-card-desc">Ringkasan riwayat dinasan dan aktivitas perjalanan awak KA.</p>
-              </div>
-              <div class="menu-card-footer">
-                <span>Buka Modul</span>
-                <span class="card-arrow">&rarr;</span>
-              </div>
-            </a>
-          </div>
-        </section>
-
-      </div>
-    </main>
-  </div>
+    </div>
+  </main>
 
   <script>
     const loggedInNama = localStorage.getItem("loggedInUserNama");
@@ -790,13 +678,6 @@
       }).then(() => {
         window.location.href = "./login.html";
       });
-    }
-
-    function toggleSidebar() {
-      const sidebar = document.getElementById("app-sidebar");
-      if (sidebar) {
-        sidebar.classList.toggle("collapsed");
-      }
     }
 
     function updateOperationalClock() {
