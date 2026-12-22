@@ -2533,8 +2533,15 @@
         ? getMasterMapsForDate(dateIso)
         : { list: masterItems, orderMap: masterKodeOrder };
 
+      const sortedList = [...(Array.isArray(list) ? list : [])].sort((a, b) => {
+        const kA = String(a.kode_dinasan || "").trim().toUpperCase();
+        const kB = String(b.kode_dinasan || "").trim().toUpperCase();
+        if (kA !== kB) return (orderMap.get(kA) ?? 9999) - (orderMap.get(kB) ?? 9999);
+        return (Number(a.urutan_leg) || 1) - (Number(b.urutan_leg) || 1);
+      });
+
       const map = new Map();
-      (Array.isArray(list) ? list : []).forEach((item, idx) => {
+      sortedList.forEach((item, idx) => {
         const kode = String(item.kode_dinasan || "").trim().toUpperCase();
         if (!kode || kode === "LIBUR" || kode.startsWith("LIBUR")) return;
         if (masterPenyeliaMap.has(kode)) return;
@@ -2558,55 +2565,37 @@
       });
       return map;
     }
-
     function pairLiburRows(rawLiburRows) {
-      if (!Array.isArray(rawLiburRows) || rawLiburRows.length === 0) return [];
+  if (!Array.isArray(rawLiburRows) || rawLiburRows.length === 0) return [];
 
-      const paired = [];
-      const pendingMasinisRows = [];
-      const pendingAsmasRows = [];
+  const masinisQueue = [];
+  const asmasQueue = [];
 
-      rawLiburRows.forEach(row => {
-        const mList = Array.isArray(row.masinis) ? row.masinis.filter(Boolean) : [];
-        const aList = Array.isArray(row.asmas) ? row.asmas.filter(Boolean) : [];
+  rawLiburRows.forEach(row => {
+    const mList = Array.isArray(row.masinis) ? row.masinis.filter(Boolean) : [];
+    const aList = Array.isArray(row.asmas) ? row.asmas.filter(Boolean) : [];
+    mList.forEach(m => masinisQueue.push(m));
+    aList.forEach(a => asmasQueue.push(a));
+  });
 
-        if (mList.length > 0 && aList.length > 0) {
-          paired.push({ ...row, masinis: mList, asmas: aList });
-          return;
-        }
-
-        if (mList.length > 0) {
-          if (pendingAsmasRows.length > 0) {
-            const partner = pendingAsmasRows.shift();
-            paired.push({
-              ...row,
-              masinis: mList,
-              asmas: partner.asmas
-            });
-          } else {
-            pendingMasinisRows.push({ ...row, masinis: mList, asmas: [] });
-          }
-          return;
-        }
-
-        if (aList.length > 0) {
-          if (pendingMasinisRows.length > 0) {
-            const partner = pendingMasinisRows.shift();
-            paired.push({
-              ...partner,
-              asmas: aList
-            });
-          } else {
-            pendingAsmasRows.push({ ...row, masinis: [], asmas: aList });
-          }
-          return;
-        }
-
-        paired.push({ ...row, masinis: [], asmas: [] });
-      });
-
-      return [...paired, ...pendingMasinisRows, ...pendingAsmasRows];
-    }
+  const maxLen = Math.max(masinisQueue.length, asmasQueue.length);
+  const paired = [];
+  for (let i = 0; i < maxLen; i++) {
+    paired.push({
+      no: "",
+      kode: "LIBUR",
+      statusKa: "JALAN",
+      ka: ["LIBUR"],
+      lintas: [""],
+      mulai: [""],
+      habis: [""],
+      masinis: masinisQueue[i] ? [masinisQueue[i]] : [],
+      asmas: asmasQueue[i] ? [asmasQueue[i]] : [],
+      libur: true
+    });
+  }
+  return paired;
+}
 
     function finalizeRowsWithExtraLiburAtBottom(baseRows, liburRows, orderMap = masterKodeOrder) {
       const masterLiburKeys = Array.from((orderMap || masterKodeOrder).keys())
@@ -2615,14 +2604,26 @@
         no_urut: (orderMap || masterKodeOrder).get(k) ?? (idx + 1)
       }));
 
-      const flattenedLibur = (Array.isArray(liburRows) ? liburRows : []).map((row, idx) => {
-        const m = row.masinis_nama || row.masinis_nipp
-          ? { nama: row.masinis_nama || "", nipp: row.masinis_nipp || "" }
-          : splitCrewString(row.masinis?.[0] || "");
-        const a = row.asisten_nama || row.asisten_nipp
-          ? { nama: row.asisten_nama || "", nipp: row.asisten_nipp || "" }
-          : splitCrewString(row.asmas?.[0] || "");
+      const pairedLibur = pairLiburRows(
+        (Array.isArray(liburRows) ? liburRows : []).map((row, idx) => {
+          const mStr = row.masinis_nama || row.masinis_nipp
+            ? formatCrew(row.masinis_nama, row.masinis_nipp)
+            : (row.masinis?.[0] || "");
+          const aStr = row.asisten_nama || row.asisten_nipp
+            ? formatCrew(row.asisten_nama, row.asisten_nipp)
+            : (row.asmas?.[0] || "");
+          return {
+            ...row,
+            no_urut: row.no_urut ?? (idx + 1),
+            masinis: mStr ? [mStr] : [],
+            asmas: aStr ? [aStr] : []
+          };
+        })
+      );
 
+      const flattenedLibur = pairedLibur.map((row, idx) => {
+        const m = splitCrewString(row.masinis?.[0] || "");
+        const a = splitCrewString(row.asmas?.[0] || "");
         return {
           ...row,
           no_urut: row.no_urut ?? (idx + 1),
@@ -2778,45 +2779,65 @@
           let key;
           if (!isManualRecord && kodeUpper) {
             if (kodeToGroupKey.has(kodeUpper)) {
-            key = kodeToGroupKey.get(kodeUpper);
-            const existingGrp = groupMap.get(key);
+              key = kodeToGroupKey.get(kodeUpper);
+              const existingGrp = groupMap.get(key);
 
-            if (mStr) {
-              const mKey = extractPersonIdentity(mStr).key;
-              if (existingGrp.masinis.length === 0) {
-                existingGrp.masinis.push(mStr);
-              } else {
-                const isSameMasinis = existingGrp.masinis.some(
-                  existingM => extractPersonIdentity(existingM).key === mKey
-                );
-                if (!isSameMasinis) {
-                  if (!duplicateKodeMasinis.has(kodeUpper)) duplicateKodeMasinis.set(kodeUpper, []);
-                  if (!duplicateKodeMasinis.get(kodeUpper).includes(mStr)) {
-                    duplicateKodeMasinis.get(kodeUpper).push(mStr);
+              // 1. Tetap tambahkan leg KA / Lintas / Jam jika belum ada di existingGrp
+              const kaVal = String(r.nomor_ka || "").trim();
+              const lintasVal = String(r.lintas || "").trim();
+              const mulaiVal = formatJamDisplay(r.mulai_dinas);
+              const habisVal = formatJamDisplay(r.habis_dinas);
+              const legSig = `${kaVal}|${lintasVal}|${mulaiVal}|${habisVal}`;
+
+              const sudahAdaLeg = existingGrp.ka.some((_, i) =>
+                `${existingGrp.ka[i] || ""}|${existingGrp.lintas[i] || ""}|${existingGrp.mulai[i] || ""}|${existingGrp.habis[i] || ""}` === legSig
+              );
+
+              if (!sudahAdaLeg && (kaVal || lintasVal || mulaiVal || habisVal)) {
+                existingGrp.ka.push(kaVal);
+                existingGrp.lintas.push(lintasVal);
+                existingGrp.mulai.push(mulaiVal);
+                existingGrp.habis.push(habisVal);
+              }
+
+              // 2. Cek duplikasi Masinis (kode lama tetap)
+              if (mStr) {
+                const mKey = extractPersonIdentity(mStr).key;
+                if (existingGrp.masinis.length === 0) {
+                  existingGrp.masinis.push(mStr);
+                } else {
+                  const isSameMasinis = existingGrp.masinis.some(
+                    existingM => extractPersonIdentity(existingM).key === mKey
+                  );
+                  if (!isSameMasinis) {
+                    if (!duplicateKodeMasinis.has(kodeUpper)) duplicateKodeMasinis.set(kodeUpper, []);
+                    if (!duplicateKodeMasinis.get(kodeUpper).includes(mStr)) {
+                      duplicateKodeMasinis.get(kodeUpper).push(mStr);
+                    }
                   }
                 }
               }
-            }
 
-            if (aStr) {
-              const aKey = extractPersonIdentity(aStr).key;
-              if (existingGrp.asmas.length === 0) {
-                existingGrp.asmas.push(aStr);
-              } else {
-                const isSameAsmas = existingGrp.asmas.some(
-                  existingA => extractPersonIdentity(existingA).key === aKey
-                );
-                if (!isSameAsmas) {
-                  if (!duplicateKodeAsmas.has(kodeUpper)) duplicateKodeAsmas.set(kodeUpper, []);
-                  if (!duplicateKodeAsmas.get(kodeUpper).includes(aStr)) {
-                    duplicateKodeAsmas.get(kodeUpper).push(aStr);
+              // 3. Cek duplikasi Asisten Masinis (kode lama tetap)
+              if (aStr) {
+                const aKey = extractPersonIdentity(aStr).key;
+                if (existingGrp.asmas.length === 0) {
+                  existingGrp.asmas.push(aStr);
+                } else {
+                  const isSameAsmas = existingGrp.asmas.some(
+                    existingA => extractPersonIdentity(existingA).key === aKey
+                  );
+                  if (!isSameAsmas) {
+                    if (!duplicateKodeAsmas.has(kodeUpper)) duplicateKodeAsmas.set(kodeUpper, []);
+                    if (!duplicateKodeAsmas.get(kodeUpper).includes(aStr)) {
+                      duplicateKodeAsmas.get(kodeUpper).push(aStr);
+                    }
                   }
                 }
               }
-            }
 
-            return;
-          }
+              return;
+            }
             key = `AUTO_KODE_${kodeUpper}`;
             kodeToGroupKey.set(kodeUpper, key);
           } else {
@@ -3077,29 +3098,15 @@
         ? dedupeRecords(rawRecords.map(r => ({ ...r, tanggal: normalizeIsoDate(r.tanggal) })))
         : [];
 
-      const allDates = [...new Set(records.map(r => r.tanggal).filter(Boolean))].sort();
+      const startIso = (selectedStartDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedStartDate))
+        ? selectedStartDate
+        : normalizeIsoDate(new Date());
 
-      let targetDates;
-      if (selectedStartDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedStartDate)) {
-        const [sy, sm, sd] = selectedStartDate.split("-").map(Number);
-        const dt1 = new Date(sy, sm - 1, sd);
-        const dt2 = new Date(sy, sm - 1, sd + 1);
-        const d1 = `${dt1.getFullYear()}-${String(dt1.getMonth() + 1).padStart(2, "0")}-${String(dt1.getDate()).padStart(2, "0")}`;
-        const d2 = `${dt2.getFullYear()}-${String(dt2.getMonth() + 1).padStart(2, "0")}-${String(dt2.getDate()).padStart(2, "0")}`;
-        targetDates = [d1, d2];
-      } else if (allDates.length > 0) {
-        const now = new Date();
-        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-        const upcoming = allDates.filter(d => d >= todayIso);
-        targetDates = upcoming.length >= 2 ? upcoming.slice(0, 2) : allDates.slice(-2);
-      } else {
-        const now = new Date();
-        const dt1 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const dt2 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-        targetDates = [normalizeIsoDate(dt1), normalizeIsoDate(dt2)];
-      }
+      const [sy, sm, sd] = startIso.split("-").map(Number);
+      const d1 = normalizeIsoDate(new Date(sy, sm - 1, sd));
+      const d2 = normalizeIsoDate(new Date(sy, sm - 1, sd + 1));
 
-      return targetDates.map(tgl => buildSingleDayFromRecords(tgl, records));
+      return [d1, d2].map(tgl => buildSingleDayFromRecords(tgl, records));
     }
 
     function dismissDupBanner() {
@@ -4923,7 +4930,8 @@
         }
         statusMap.set(
           k,
-          String(item.status_ka || "JALAN").trim().toUpperCase() === "TIDAK JALAN"
+          String(item.status_ka
+ || "JALAN").trim().toUpperCase() === "TIDAK JALAN"
             ? "TIDAK JALAN"
             : "JALAN"
         );
@@ -5113,13 +5121,31 @@
           mergeRecordsIntoCache(rows);
         }
 
+        // Tentukan tanggal panel kiri & kanan yang sebenarnya terlebih dahulu
         activeDays = buildDaysFromRecords(cachedRecords);
+        const d1Iso = activeDays[0]?.tanggalIso;
+        const d2Iso = activeDays[1]?.tanggalIso;
+
+        // Fetch jadwal d2 jika belum ada di cache
+        if (d2Iso && !cachedRecords.some(r => normalizeIsoDate(r.tanggal) === d2Iso)) {
+          const rowsD2 = await window.JadwalSupabaseService.fetchJadwalHarianRange(d2Iso);
+          if (Array.isArray(rowsD2) && rowsD2.length > 0) {
+            mergeRecordsIntoCache(rowsD2);
+          }
+        }
+
+        // Fetch pola master untuk d1 & d2 yang sebenarnya
+        if (d1Iso) await loadMasterOrder(d1Iso);
+
+        // Bangun ulang agar semua leg dari pola master & data d2 masuk ke tabel
+        activeDays = buildDaysFromRecords(cachedRecords);
+
         isBoardSkeletonLoading = false;
         renderBoard();
         const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
         setStatus(`Tersinkron (${jam})`, "ok");
       } catch (err) {
-        activeDays = buildDaysFromRecords(cachedRecords);
+
         isBoardSkeletonLoading = false;
         renderBoard();
         autoSyncDuplicateBanner(true);

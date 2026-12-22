@@ -1943,35 +1943,45 @@
       if (!grp || grp.libur || !masterGroups) return;
       const kodeUpper = String(grp.kode || "").trim().toUpperCase();
       const mg = masterGroups.get(kodeUpper);
-      if (!mg) return;
+      if (!mg || !Array.isArray(mg.ka) || mg.ka.length === 0) return;
 
-      const targetLen = Math.max(
-        (grp.ka || []).length,
-        (grp.lintas || []).length,
-        (grp.mulai || []).length,
-        (grp.habis || []).length,
-        mg.ka.length,
-        mg.lintas.length,
-        mg.mulai.length,
-        mg.habis.length,
-        1
-      );
+      // Ambil leg dari master terlebih dahulu sebagai acuan urutan & kelengkapan
+      const mergedKa = [];
+      const mergedLintas = [];
+      const mergedMulai = [];
+      const mergedHabis = [];
+      const seen = new Set();
 
-      grp.ka = [];
-      grp.lintas = [];
-      grp.mulai = [];
-      grp.habis = [];
-      grp._legSignatures = new Set();
+      const addUnique = (ka, lintas, mulai, habis) => {
+        const k = String(ka || "").trim();
+        const l = String(lintas || "").trim();
+        const m = formatJamDisplay(mulai || "");
+        const h = formatJamDisplay(habis || "");
+        if (!k && !l && !m && !h) return;
+        const sig = `${k.toUpperCase()}|${l.toUpperCase()}|${m}|${h}`;
+        if (seen.has(sig)) return;
+        seen.add(sig);
+        mergedKa.push(k);
+        mergedLintas.push(l);
+        mergedMulai.push(m);
+        mergedHabis.push(h);
+      };
 
-      for (let i = 0; i < targetLen; i++) {
-        pushUniqueLeg(
-          grp,
-          mg.ka[i] || "",
-          mg.lintas[i] || "",
-          mg.mulai[i] || "",
-          mg.habis[i] || ""
-        );
+      // 1. Masukkan semua leg dari pola_dinasan_master
+      for (let i = 0; i < mg.ka.length; i++) {
+        addUnique(mg.ka[i], mg.lintas[i], mg.mulai[i], mg.habis[i]);
       }
+
+      // 2. Pastikan jika ada leg tambahan dari published yang belum ada di master, tetap ikut ditampilkan
+      for (let i = 0; i < (grp.ka || []).length; i++) {
+        addUnique(grp.ka[i], grp.lintas[i], grp.mulai[i], grp.habis[i]);
+      }
+
+      grp.ka = mergedKa;
+      grp.lintas = mergedLintas;
+      grp.mulai = mergedMulai;
+      grp.habis = mergedHabis;
+      grp._legSignatures = seen;
     }
 
     function buildTerkirimDayModel(tgl, allRecords) {
@@ -2154,11 +2164,19 @@
         ? getMasterMapsForDate(dateIso)
         : { list: masterItems, orderMap: masterKodeOrder };
 
+      const sortedList = [...(Array.isArray(list) ? list : [])].sort((a, b) => {
+        const ua = Number(a.urutan_tampil) || 999999;
+        const ub = Number(b.urutan_tampil) || 999999;
+        if (ua !== ub) return ua - ub;
+        return (Number(a.urutan_leg) || 1) - (Number(b.urutan_leg) || 1);
+      });
+
       const map = new Map();
-      (Array.isArray(list) ? list : []).forEach((item, idx) => {
+      sortedList.forEach((item, idx) => {
         const kode = String(item.kode_dinasan || item.kode || "").trim().toUpperCase();
         if (!kode || kode === "LIBUR" || kode.startsWith("LIBUR")) return;
-        if (masterPenyeliaMap.has(kode)) return;
+        const kat = String(item.kategori || "").trim().toUpperCase();
+        if (kat.includes("PENYELIA")) return;
 
         if (!map.has(kode)) {
           map.set(kode, {
