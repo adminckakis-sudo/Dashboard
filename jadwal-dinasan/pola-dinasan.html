@@ -13,6 +13,9 @@
   <link rel="shortcut icon" href="../favicon.ico" />
   <link rel="apple-touch-icon" href="../favicon.ico" />
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="../js/supabase-client.js"></script>
+  <script src="../js/jadwal-supabase-service.js"></script>
 
   <!-- Sembunyikan halaman sampai status login terverifikasi -->
   <style id="auth-gate-style">
@@ -1379,7 +1382,7 @@
                         <a href="../admin/kelola-personel.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Pengelolaan Personel</span>
                         </a>
-                        <a href="./pola-dinasan.html" class="sidebar-sub-item active style="color:var(--kai-orange); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                        <a href="./pola-dinasan.html" class="sidebar-sub-item active" style="color:var(--kai-orange); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Pola Dinasan</span>
                         </a>
                         <a href="../admin/edit-pengajuan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
@@ -1595,7 +1598,6 @@
   <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4GQW0v95OHPM5UZ7vL-zT6F6UnZzw3kSTQ7lmYrbDbo7_C3a-JwAMa3qQBHTu0DcV/exec";
 
     let draftRows = [];
     let allHistoryRows = [];
@@ -1655,6 +1657,38 @@
         return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[1].padStart(2, "0")}`;
       }
       return "";
+    }
+
+    function mergePolaDinasanUpdate(existingRow = {}, patchData = {}) {
+      const hasValue = (val) => val !== undefined && val !== null && String(val).trim() !== "";
+
+      const pickField = (newKey, oldKey) => {
+        const newVal = patchData[newKey];
+        const oldVal = existingRow[oldKey !== undefined ? oldKey : newKey];
+        return hasValue(newVal) ? newVal : (oldVal ?? "");
+      };
+
+      return {
+        ...existingRow,
+        ...patchData,
+
+        // Pertahankan kunci & kolom lama jika tidak ikut dikirim / kosong
+        id: hasValue(patchData.id) ? patchData.id : existingRow.id,
+        kode_dinasan: hasValue(patchData.kode_dinasan)
+          ? String(patchData.kode_dinasan).trim().toUpperCase()
+          : existingRow.kode_dinasan,
+
+        // Jam dinasan pakai nama kolom mulai_dinas & akhir_dinas
+        mulai_dinas: pickField("mulai_dinas"),
+        akhir_dinas: pickField("akhir_dinas"),
+
+        // Kolom lain yang sering tidak ikut berubah
+        nomor_ka: pickField("nomor_ka"),
+        lintas: pickField("lintas"),
+        no_urut: hasValue(patchData.no_urut) ? patchData.no_urut : existingRow.no_urut,
+        status_ka: pickField("status_ka"),
+        kategori: pickField("kategori")
+      };
     }
 
     function formatDisplayDateId(iso) {
@@ -1922,24 +1956,10 @@
       const btnMain = document.getElementById("btnDeletePolaDate");
       isSaving = true;
       if (btnMain) btnMain.disabled = true;
-      setStatus(`Menghapus pola tanggal ${displayLabel} dari database...`, "loading");
+      setStatus(`Menghapus pola tanggal ${displayLabel} dari Database...`, "loading");
 
       try {
-        const idToken = await user.getIdToken();
-        const res = await fetch(APPS_SCRIPT_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "delete_master_by_date",
-            berlaku_mulai: targetDateKey,
-            actor_email: user.email || "",
-            id_token: idToken
-          })
-        });
-        const json = await res.json();
-        if (json.status !== "ok") {
-          throw new Error(json.message || "Gagal menghapus pola dinasan dari database");
-        }
+        const resDel = await window.JadwalSupabaseService.deletePolaMasterByDate(targetDateKey);
 
         hasUnsavedChanges = false;
         pendingInsertAfterIndex = null;
@@ -1953,9 +1973,9 @@
 
         await loadPolaFromApi();
 
-        const deletedRows = Number(json.deleted_rows) || 0;
+        const deletedRows = Number(resDel.deleted_rows) || 0;
         const msg = deletedRows > 0
-          ? `Berhasil menghapus ${deletedRows} baris pola dinasan (${displayLabel}) dari database.`
+          ? `Berhasil menghapus ${deletedRows} baris pola dinasan (${displayLabel}) dari Database.`
           : `Tidak ditemukan baris tersimpan di database untuk tanggal ${displayLabel}.`;
 
         setStatus(msg, "ok");
@@ -2113,7 +2133,7 @@
           lintas: String(r.lintas || "").trim().toUpperCase(),
           mulai_dinas: formatJam24(r.mulai_dinas),
           habis_dinas: formatJam24(r.habis_dinas),
-          tanggal_aktif: String(r.tanggal_aktif || "").trim()
+          tanggal_aktif: normalizeIsoDate(r.tanggal_aktif || "")
         });
       });
 
@@ -2232,9 +2252,8 @@
 
       const isUpdate = aspByKode.has(kode_dinasan);
       const konfirmasiPesan = isUpdate
-        ? `Update Database O.20 untuk kode "${kode_dinasan}"? Data lama di DATABASE_DINASAN_ASP akan diganti dengan ${legs.length} baris perjalanan terbaru.`
-        : `Tambahkan kode "${kode_dinasan}" (${legs.length} baris perjalanan) ke Database O.20 (DATABASE_DINASAN_ASP)?`;
-
+        ? `Update Database O.20 untuk kode "${kode_dinasan}"? Data lama di database_dinasan_asp akan diganti dengan ${legs.length} baris perjalanan terbaru.`
+        : `Tambahkan kode "${kode_dinasan}" (${legs.length} baris perjalanan) ke Database O.20 (database_dinasan_asp)?`;
       const ok = await notifyConfirm(
         isUpdate ? "Konfirmasi Update O.20" : "Konfirmasi Tambah O.20",
         konfirmasiPesan,
@@ -2251,23 +2270,12 @@
       setStatus(isUpdate ? `Mengupdate O.20 (${kode_dinasan})...` : `Menyimpan O.20 (${kode_dinasan})...`, "loading");
 
       try {
-        const idToken = await user.getIdToken();
-        const res = await fetch(APPS_SCRIPT_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "save_database_dinasan",
-            kode_dinasan,
-            tanggal_aktif: berlaku_mulai,
-            legs,
-            actor_email: user.email || "",
-            id_token: idToken
-          })
+        await window.JadwalSupabaseService.saveDatabaseDinasanAsp({
+          kode_dinasan,
+          tanggal_aktif: berlaku_mulai,
+          legs,
+          actor_email: user.email || ""
         });
-        const json = await res.json();
-        if (json.status !== "ok") {
-          throw new Error(json.message || "Gagal menyimpan ke DATABASE_DINASAN_ASP");
-        }
 
         await loadAspDatabaseFromApi();
         setKodeDinasanValue(kode_dinasan, true);
@@ -2377,29 +2385,6 @@
         return;
       }
       fillFormWithRows(cleanKode, matched);
-    }
-
-    async function loadAspDatabaseFromApi() {
-      const user = await ensureAuthGuard(false);
-      if (!user) return;
-
-      const badge = document.getElementById("aspStatusBadge");
-      if (badge) badge.textContent = "Memuat ASP...";
-      try {
-        const res = await fetch(`${APPS_SCRIPT_URL}?action=get_database_dinasan&_t=${Date.now()}`);
-        const json = await res.json();
-        if (json.status === "ok" && Array.isArray(json.data)) {
-          rebuildAspIndex(json.data);
-        } else {
-          throw new Error(json.message || "Gagal memuat Database");
-        }
-      } catch (err) {
-        populateAspControls(false);
-        const helper = document.getElementById("aspHelperText");
-        if (helper) {
-          helper.textContent = `Gagal memuat ASP (${err.message}). Form tetap bisa diisi manual.`;
-        }
-      }
     }
 
     function buildUnitsFromDraftRows() {
@@ -3236,33 +3221,42 @@
 
       tbody.innerHTML = htmlParts.join("");
     }
-
-    async function loadPolaFromApi() {
-      const user = await ensureAuthGuard(false);
-      if (!user) return;
-
-      if (hasUnsavedChanges) {
-        const ok = await notifyConfirm(
-          "Abaikan Perubahan Lokal?",
-          "Ada perubahan yang belum disimpan. Muat ulang dan abaikan perubahan lokal?",
-          "Ya, Muat Ulang",
-          "warning"
-        );
-        if (!ok) return;
-      }
-
-      const iconReload = document.getElementById("iconReloadPola");
-      if (iconReload) iconReload.classList.add("spin-icon");
-
-      isTableSkeletonLoading = true;
-      renderMasterTable();
-      setStatus("Memuat Dinasan Aktif...", "loading");
-
+    // Ambil referensi Database Dinasan ASP / O.20 dari tabel database_dinasan_asp
+    async function loadAspDatabaseFromApi() {
       try {
-        const res = await fetch(`${APPS_SCRIPT_URL}?action=get_master&_t=${Date.now()}`);
-        const json = await res.json();
-        if (json.status === "ok" && Array.isArray(json.data)) {
-          allHistoryRows = json.data.map((row, rIdx) => ({
+        const svc = await getJadwalService();
+        const rows = await svc.fetchPolaMasterAll();
+        rebuildAspIndex(rows);
+      } catch (err) {
+        console.warn("Gagal memuat database dinasan ASP dari database_dinasan_asp:", err);
+        populateAspControls(false);
+      }
+    }
+
+      async function loadPolaFromApi() {
+        const user = await ensureAuthGuard(false);
+        if (!user) return;
+
+        if (hasUnsavedChanges) {
+          const ok = await notifyConfirm(
+            "Abaikan Perubahan Lokal?",
+            "Ada perubahan yang belum disimpan. Muat ulang dan abaikan perubahan lokal?",
+            "Ya, Muat Ulang",
+            "warning"
+          );
+          if (!ok) return;
+        }
+
+        const iconReload = document.getElementById("iconReloadPola");
+        if (iconReload) iconReload.classList.add("spin-icon");
+
+        isTableSkeletonLoading = true;
+        renderMasterTable();
+        setStatus("Memuat Dinasan Aktif...", "loading");
+
+        try {
+          const rows = await window.JadwalSupabaseService.fetchPolaMasterAll();
+          allHistoryRows = rows.map((row, rIdx) => ({
             ...row,
             mulai_dinas: isLiburRecord(row) ? "" : formatJam24(row.mulai_dinas),
             habis_dinas: isLiburRecord(row) ? "" : formatJam24(row.habis_dinas),
@@ -3295,131 +3289,109 @@
           syncInsertBanner();
           renderMasterTable();
           setStatus(`Pola aktif (${draftRows.filter(i => !isLiburRecord(i)).length} baris)`, "ok");
-        } else {
-          throw new Error(json.message || "Gagal memuat pola");
+        } catch (err) {
+          isTableSkeletonLoading = false;
+          renderMasterTable();
+          setStatus("Gagal memuat: " + err.message, "err");
+        } finally {
+          if (iconReload) iconReload.classList.remove("spin-icon");
         }
-      } catch (err) {
-        isTableSkeletonLoading = false;
-        renderMasterTable();
-        setStatus("Gagal memuat: " + err.message, "err");
-      } finally {
-        if (iconReload) iconReload.classList.remove("spin-icon");
       }
-    }
 
-    async function saveAllChangesToSpreadsheet() {
-      const user = await ensureAuthGuard(true);
-      if (!user || isSaving) return;
+      async function saveAllChangesToSpreadsheet() {
+        const user = await ensureAuthGuard(true);
+        if (!user || isSaving) return;
 
-      const defaultBerlakuMulai = await requireUniversalBerlakuDate("menyimpan semua perubahan");
-      if (!defaultBerlakuMulai) return;
+        const defaultBerlakuMulai = await requireUniversalBerlakuDate("menyimpan semua perubahan");
+        if (!defaultBerlakuMulai) return;
 
-      const pendingKode = getKodeDinasanValue();
-      if (pendingKode) {
-        const boxes = Array.from(document.querySelectorAll("#tripsContainer .trip-box"));
-        const pendingEntries = boxes.map((box, idx) => ({
-          kode_dinasan: pendingKode,
-          urutan_leg: idx + 1,
-          nomor_ka: String(box.querySelector(".trip-ka").value || "").trim().toUpperCase(),
-          lintas: String(box.querySelector(".trip-lintas").value || "").trim().toUpperCase(),
-          mulai_dinas: formatJam24(box.querySelector(".trip-mulai").value),
-          habis_dinas: formatJam24(box.querySelector(".trip-habis").value),
-          berlaku_mulai: defaultBerlakuMulai
-        })).filter(l => l.nomor_ka || l.lintas || l.mulai_dinas || l.habis_dinas);
+        const pendingKode = getKodeDinasanValue();
+        if (pendingKode) {
+          const boxes = Array.from(document.querySelectorAll("#tripsContainer .trip-box"));
+          const pendingEntries = boxes.map((box, idx) => ({
+            kode_dinasan: pendingKode,
+            urutan_leg: idx + 1,
+            nomor_ka: String(box.querySelector(".trip-ka").value || "").trim().toUpperCase(),
+            lintas: String(box.querySelector(".trip-lintas").value || "").trim().toUpperCase(),
+            mulai_dinas: formatJam24(box.querySelector(".trip-mulai").value),
+            habis_dinas: formatJam24(box.querySelector(".trip-habis").value),
+            berlaku_mulai: defaultBerlakuMulai
+          })).filter(l => l.nomor_ka || l.lintas || l.mulai_dinas || l.habis_dinas);
 
-        if (pendingEntries.length > 0) {
-          const firstIdx = draftRows.findIndex(
-            r => !isLiburRecord(r) && String(r.kode_dinasan || "").trim().toUpperCase() === pendingKode
-          );
-          const insertAfter = pendingInsertAfterIndex;
-          draftRows = draftRows.filter(
-            r => isLiburRecord(r) || String(r.kode_dinasan || "").trim().toUpperCase() !== pendingKode
-          );
-          if (insertAfter !== null) {
-            draftRows.splice(Math.max(0, Math.min(insertAfter + 1, draftRows.length)), 0, ...pendingEntries);
-          } else if (firstIdx >= 0) {
-            draftRows.splice(Math.min(firstIdx, draftRows.length), 0, ...pendingEntries);
-          } else {
-            draftRows.push(...pendingEntries);
+          if (pendingEntries.length > 0) {
+            const firstIdx = draftRows.findIndex(
+              r => !isLiburRecord(r) && String(r.kode_dinasan || "").trim().toUpperCase() === pendingKode
+            );
+            const insertAfter = pendingInsertAfterIndex;
+            draftRows = draftRows.filter(
+              r => isLiburRecord(r) || String(r.kode_dinasan || "").trim().toUpperCase() !== pendingKode
+            );
+            if (insertAfter !== null) {
+              draftRows.splice(Math.max(0, Math.min(insertAfter + 1, draftRows.length)), 0, ...pendingEntries);
+            } else if (firstIdx >= 0) {
+              draftRows.splice(Math.min(firstIdx, draftRows.length), 0, ...pendingEntries);
+            } else {
+              draftRows.push(...pendingEntries);
+            }
           }
         }
-      }
 
-      const btn = document.getElementById("btnSaveAll");
-      isSaving = true;
-      btn.disabled = true;
-      renderMasterTable();
-      setStatus("Menyimpan semua perubahan...", "loading");
+        const btn = document.getElementById("btnSaveAll");
+        isSaving = true;
+        btn.disabled = true;
+        renderMasterTable();
+        setStatus("Menyimpan ke Database...", "loading");
 
-      try {
-        syncUrutanTampilFromUnits_();
-        const units = buildUnitsFromDraftRows();
-        const groups = units.map((u, idx) => {
-          const ut = idx + 1;
-          if (u.type === "LIBUR") {
+        try {
+          syncUrutanTampilFromUnits_();
+          const units = buildUnitsFromDraftRows();
+          const groups = units.map((u, idx) => {
+            const ut = idx + 1;
+            if (u.type === "LIBUR") {
+              return {
+                kode_dinasan: String(u.kode || `LIBUR_${idx + 1}`).trim().toUpperCase(),
+                berlaku_mulai: defaultBerlakuMulai,
+                urutan_tampil: ut,
+                legs: [{ urutan_leg: 1, nomor_ka: "LIBUR", lintas: "", mulai_dinas: "", habis_dinas: "" }]
+              };
+            }
             return {
-              kode_dinasan: String(u.kode || `LIBUR_${idx + 1}`).trim().toUpperCase(),
+              kode_dinasan: u.kode,
               berlaku_mulai: defaultBerlakuMulai,
               urutan_tampil: ut,
-              legs: [{
-                urutan_leg: 1,
-                nomor_ka: "LIBUR",
-                lintas: "",
-                mulai_dinas: "",
-                habis_dinas: ""
-              }]
+              legs: u.rows.map((r, rIdx) => ({
+                urutan_leg: Number(r.urutan_leg) || (rIdx + 1),
+                nomor_ka: String(r.nomor_ka || "").trim().toUpperCase(),
+                lintas: String(r.lintas || "").trim().toUpperCase(),
+                mulai_dinas: formatJam24(r.mulai_dinas),
+                habis_dinas: formatJam24(r.habis_dinas)
+              }))
             };
-          }
+          });
 
-          return {
-            kode_dinasan: u.kode,
-            berlaku_mulai: defaultBerlakuMulai,
-            urutan_tampil: ut,
-            legs: u.rows.map((r, rIdx) => ({
-              urutan_leg: Number(r.urutan_leg) || (rIdx + 1),
-              nomor_ka: String(r.nomor_ka || "").trim().toUpperCase(),
-              lintas: String(r.lintas || "").trim().toUpperCase(),
-              mulai_dinas: formatJam24(r.mulai_dinas),
-              habis_dinas: formatJam24(r.habis_dinas)
-            }))
-          };
-        });
-
-        const idToken = await user.getIdToken();
-        const res = await fetch(APPS_SCRIPT_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "save_master_batch",
+          await window.JadwalSupabaseService.savePolaMasterBatch({
             berlaku_mulai: defaultBerlakuMulai,
             groups,
-            actor_email: user.email || "",
-            id_token: idToken
-          })
-        });
-        const json = await res.json();
-        if (json.status !== "ok") {
-          throw new Error(json.message || "Gagal menyimpan perubahan");
-        }
+            actor_email: user.email || ""
+          });
 
-        hasUnsavedChanges = false;
-        pendingInsertAfterIndex = null;
-        resetForm();
-        await loadPolaFromApi();
-        setStatus("Semua perubahan tersimpan", "ok");
-        if (typeof Swal !== "undefined") {
-          Swal.fire({ title: "Tersimpan", text: "Semua perubahan pola dinasan berhasil disimpan.", icon: "success", confirmButtonColor: "#1C2A5F", timer: 1600, showConfirmButton: false });
+          hasUnsavedChanges = false;
+          pendingInsertAfterIndex = null;
+          resetForm();
+          await loadPolaFromApi();
+          setStatus("Semua perubahan tersimpan", "ok");
+          if (typeof Swal !== "undefined") {
+            Swal.fire({ title: "Tersimpan", text: "Semua perubahan pola dinasan berhasil disimpan.", icon: "success", confirmButtonColor: "#1C2A5F", timer: 1600, showConfirmButton: false });
+          }
+        } catch (err) {
+          setStatus("Gagal simpan: " + err.message, "err");
+          notifyAlert("Gagal Menyimpan", err.message, "error");
+        } finally {
+          isSaving = false;
+          btn.disabled = false;
+          renderMasterTable();
         }
-      } catch (err) {
-        setStatus("Gagal simpan: " + err.message, "err");
-        notifyAlert("Gagal Menyimpan", err.message, "error");
-      } finally {
-        isSaving = false;
-        btn.disabled = false;
-        renderMasterTable();
       }
-    }
-
     function getHistoryGroupsByDate() {
       const grouped = new Map();
       allHistoryRows.forEach(r => {
@@ -3561,6 +3533,16 @@
       closeHistoryModal();
       renderMasterTable();
       markDirty(`Memuat riwayat pola tanggal ${labelDate} ke paling depan tampilan`);
+    }
+
+    async function getJadwalService() {
+      for (let i = 0; i < 30; i++) {
+        if (window.JadwalSupabaseService && typeof window.JadwalSupabaseService.fetchPolaMasterAll === "function") {
+          return window.JadwalSupabaseService;
+        }
+        await new Promise(r => setTimeout(r, 100));
+      }
+      throw new Error("File js/jadwal-supabase-service.js belum termuat atau masih versi cache lama.");
     }
 
     window.addEventListener("keydown", (e) => {

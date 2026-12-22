@@ -7,9 +7,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
-<link rel="shortcut icon" href="../favicon.ico">
-<link rel="apple-touch-icon" href="../favicon.ico">
-  <!-- SWEETALERT2 POP-UP LIBRARY -->
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" href="../favicon.ico">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <style>
@@ -23,7 +24,7 @@
       padding: 0;
     }
 
-    /* TOPBAR PROFILE STYLES (SESUAI CETAK.HTML) */
+    /* TOPBAR PROFILE STYLES (SESUAI cetak-laporan-dinas.html) */
     .topbar-profile-container {
       display: flex;
       align-items: center;
@@ -360,7 +361,7 @@
             <span class="sidebar-text">Laporan Dinas</span>
           </a>
 
-          <a href="./cetak.html" class="sidebar-item" title="Cetak Laporan Dinas">
+          <a href="./cetak-laporan-dinas.html" class="sidebar-item" title="Cetak Laporan Dinas">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -378,7 +379,7 @@
             <span class="sidebar-text">Report G43A</span>
           </a>
 
-          <a href="./premi.html" class="sidebar-item" title="Cetak Report G43A">
+          <a href="./cetak-laporan-premi.html" class="sidebar-item" title="Cetak Report G43A">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -419,7 +420,7 @@
         <div class="page-action-card">
           <div class="page-action-title">
             <h1>Editor Rekapitulasi Kebutuhan Pegawai</h1>
-            <p>UPT Crew KA Kelas C Kisaran &bull; Sinkronisasi Database Google Sheets</p>
+            <p>UPT Crew KA Kelas C Kisaran &bull;</p>
           </div>
           <div class="action-buttons">
             <a href="./rekap-pegawai.html" target="_blank" class="btn btn-navy">Lihat Papan Penampil &#8599;</a>
@@ -512,9 +513,8 @@
 
   <script>
 
-    const API_URL = "https://script.google.com/macros/s/AKfycbz5n0dQOljQC5akl_34b71_kIzSPeCwJ2e_rZ4BfG-EOjy9_V7Cjg1pPHf8EepoLdmZvw/exec";
 
-    // CEK LOGIN PENYELIA (SESUAI CETAK.HTML)
+    // CEK LOGIN PENYELIA (SESUAI cetak-laporan-dinas.html)
     const loggedInNama = localStorage.getItem("loggedInUserNama");
     const loggedInNipp = localStorage.getItem("loggedInUserNipp");
     const loggedInJabatan = localStorage.getItem("loggedInUserJabatan");
@@ -639,13 +639,22 @@
       tbody.innerHTML = `
         <tr>
           <td><strong>DINASAN</strong></td>
-          <td><input type="text" data-field="${prefix}_dinasan_masinis" value="${storeData[`${prefix}_dinasan_masinis`] || ""}" placeholder="0"></td>
-          <td><input type="text" data-field="${prefix}_dinasan_asmas" value="${storeData[`${prefix}_dinasan_asmas`] || ""}" placeholder="0"></td>
+            <input type="text"
+              data-field="${escapeHtml(prefix)}_dinasan_masinis"
+              value="${escapeHtml(storeData[`${prefix}_dinasan_masinis`] || '')}"
+              placeholder="0">
+            <td><input type="text" data-field="${escapeHtml(prefix)}_dinasan_asmas"
+              value="${escapeHtml(storeData[`${prefix}_dinasan_asmas`] || '')}" 
+              placeholder="0"></td>
         </tr>
         <tr>
           <td><strong>LIBUR/IZIN/SAKIT</strong></td>
-          <td><input type="text" data-field="${prefix}_libur_masinis" value="${storeData[`${prefix}_libur_masinis`] || ""}" placeholder="0"></td>
-          <td><input type="text" data-field="${prefix}_libur_asmas" value="${storeData[`${prefix}_libur_asmas`] || ""}" placeholder="0"></td>
+          <td><input type="text" data-field="${escapeHtml(prefix)}_libur_masinis" 
+            value="${escapeHtml(storeData[`${prefix}_libur_masinis`] || '')}" 
+            placeholder="0"></td>
+          <td><input type="text" data-field="${escapeHtml(prefix)}_libur_asmas" 
+            value="${escapeHtml(storeData[`${prefix}_libur_asmas`] || '')}" 
+            placeholder="0"></td>
         </tr>
         <tr>
           <td><strong>DIBUTUHKAN (DINASAN &times; 1,21 &times; 1,04) + SEREP</strong></td>
@@ -659,8 +668,12 @@
         </tr>
         <tr>
           <td><strong>SERAP</strong></td>
-          <td><input type="text" data-field="${prefix}_serap_masinis" value="${storeData[`${prefix}_serap_masinis`] || ""}" placeholder="0"></td>
-          <td><input type="text" data-field="${prefix}_serap_asmas" value="${storeData[`${prefix}_serap_asmas`] || ""}" placeholder="0"></td>
+          <td><input type="text" data-field="${escapeHtml(prefix)}_serap_masinis" 
+            value="${escapeHtml(storeData[`${prefix}_serap_masinis`] || '')}" 
+            placeholder="0"></td>
+          <td><input type="text" data-field="${escapeHtml(prefix)}_serap_asmas" 
+            value="${escapeHtml(storeData[`${prefix}_serap_asmas`] || '')}" 
+            placeholder="0"></td>
         </tr>
         <tr>
           <td><strong>KURANG/LEBIH</strong></td>
@@ -755,28 +768,30 @@
         });
       });
     }
-
     async function loadFromGoogleSheets() {
-      const banner = document.getElementById("loadingBanner"); // Tambahkan baris ini
-      banner.innerHTML = `Sedang mengambil data terbaru dari Google Sheets <span class="bouncing-dots"><span></span><span></span><span></span></span>`;
+      const banner = document.getElementById("loadingBanner");
+      banner.innerHTML = `Sedang mengambil data terbaru dari Database<span class="bouncing-dots"><span></span><span></span><span></span></span>`;
       banner.style.display = "block";
 
       try {
-        const res = await fetch(`${API_URL}?action=getRekapPegawai`);
-        const json = await res.json();
+        const { data, error } = await window.supabaseClient
+          .from("rekap_formasi_pegawai")
+          .select("key, value");
 
-        if (json.status === "success") {
-          storeData = json.data || {};
-          document.getElementById("inputTahun").value = storeData.tahun_rekap || "2026";
-          renderSummaryEditor("editorProgramBody", "program");
-          renderSummaryEditor("editorRealisasiBody", "realisasi");
-          renderMonthTable();
-        } else {
-          Swal.fire("Gagal", json.message || "Gagal memuat data dari Google Sheets.", "error");
-        }
+        if (error) throw error;
+
+        storeData = {};
+        (data || []).forEach(row => {
+          if (row.key) storeData[row.key] = String(row.value ?? "");
+        });
+
+        document.getElementById("inputTahun").value = storeData.tahun_rekap || "2026";
+        renderSummaryEditor("editorProgramBody", "program");
+        renderSummaryEditor("editorRealisasiBody", "realisasi");
+        renderMonthTable();
       } catch (err) {
         console.error(err);
-        Swal.fire("Error", "Koneksi ke server Google Sheets gagal.", "error");
+        Swal.fire("Error", err.message || "Koneksi gagal!.", "error");
       } finally {
         banner.style.display = "none";
       }
@@ -790,34 +805,36 @@
       storeData.tahun_rekap = document.getElementById("inputTahun").value || "2026";
 
       try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "saveRekapPegawai",
-            data: storeData
-          })
+        const { error } = await window.supabaseClient.rpc("simpan_rekap_formasi_pegawai", {
+          input_nipp: String(loggedInNipp || "").trim(),
+          input_data: storeData
         });
 
-        const json = await res.json();
-        if (json.status === "success") {
-          Swal.fire({
-            title: "Tersimpan!",
-            text: "Data rekapitulasi pegawai berhasil disimpan ke Google Sheets.",
-            icon: "success",
-            confirmButtonColor: "#1C2A5F",
-            timer: 2000
-          });
-        } else {
-          Swal.fire("Gagal Menyimpan", json.message || "Terjadi kesalahan pada server.", "error");
-        }
+        if (error) throw error;
+
+        Swal.fire({
+          title: "Tersimpan!",
+          text: "Data rekapitulasi pegawai berhasil disimpan ke Database.",
+          icon: "success",
+          confirmButtonColor: "#1C2A5F",
+          timer: 2000
+        });
       } catch (err) {
         console.error(err);
-        Swal.fire("Error Jaringan", "Gagal terhubung ke server Google Sheets.", "error");
+        Swal.fire("Gagal Menyimpan", err.message || "Terjadi kesalahan pada server.", "error");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Simpan ke Google Sheets";
+        btn.textContent = "Simpan";
       }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function resetAll() {
@@ -841,7 +858,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-      // INISIALISASI PROFIL TOPBAR (SESUAI CETAK.HTML)
+      // INISIALISASI PROFIL TOPBAR (SESUAI cetak-laporan-dinas.html)
       document.getElementById("penyeliaNama").textContent = loggedInNama || "--";
       document.getElementById("penyeliaNipp").textContent = "NIPP. " + (loggedInNipp || "--");
       document.getElementById("penyeliaJabatan").textContent = loggedInJabatan || "PENYELIA";

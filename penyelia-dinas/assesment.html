@@ -11,7 +11,8 @@
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
   <link rel="shortcut icon" href="../favicon.ico">
   <link rel="apple-touch-icon" href="../favicon.ico">
-
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <style>
@@ -269,7 +270,7 @@
           <img id="penyeliaFoto" src="https://via.placeholder.com/150" alt="Foto" class="topbar-penyelia-avatar">
         </div>
 
-        <a href="./edit.html" style="background: rgba(240, 100, 0, 0.25); color: #ff9d5c; border: 1px solid rgba(240, 100, 0, 0.5); padding: 7px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; text-decoration: none; display: flex; align-items: center; gap: 5px; transition: all 0.2s;" onmouseover="this.style.background='rgba(240,100,0,0.8)'; this.style.color='#fff';" onmouseout="this.style.background='rgba(240,100,0,0.25)'; this.style.color='#ff9d5c';" title="Buka Halaman Edit Data">
+        <a href="./edit-laporan-dinas.html" style="background: rgba(240, 100, 0, 0.25); color: #ff9d5c; border: 1px solid rgba(240, 100, 0, 0.5); padding: 7px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; text-decoration: none; display: flex; align-items: center; gap: 5px; transition: all 0.2s;" onmouseover="this.style.background='rgba(240,100,0,0.8)'; this.style.color='#fff';" onmouseout="this.style.background='rgba(240,100,0,0.25)'; this.style.color='#ff9d5c';" title="Buka Halaman Edit Data">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
@@ -314,7 +315,7 @@
             <span class="sidebar-text">Laporan Dinas</span>
           </a>
 
-          <a href="./cetak.html" class="sidebar-item" title="Cetak Laporan Dinas">
+          <a href="./cetak-laporan-dinas.html" class="sidebar-item" title="Cetak Laporan Dinas">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -332,7 +333,7 @@
             <span class="sidebar-text">Report G43A</span>
           </a>
 
-          <a href="./premi.html" class="sidebar-item" title="Cetak Report G43A">
+          <a href="./cetak-laporan-premi.html" class="sidebar-item" title="Cetak Report G43A">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -372,6 +373,7 @@
           <button type="button" class="form-tab-btn" id="btnTabAwal" onclick="switchForm('awal')">Form Awal Dinas</button>
           <button type="button" class="form-tab-btn active" id="btnTabAkhir" onclick="switchForm('akhir')">Form Akhir Dinas</button>
           <button type="button" class="form-tab-btn" id="btnTabLangsir" onclick="switchForm('langsir')">Langsir / Serep</button>
+          <button type="button" class="form-tab-btn" id="btnTabRunning" onclick="switchForm('running')">Running</button>
         </div>
 
         <!-- FORM AWAL DINAS -->
@@ -452,7 +454,12 @@
                   <input type="text" id="keteranganAwal" class="form-input" placeholder="-">
                 </div>
               </div>
-
+              <div class="form-grid-row">
+                <div class="form-grid-col">
+                  <label class="form-label">Catatan Premi (Opsional)</label>
+                  <textarea id="catatanPremiAwal" class="form-input" rows="2" placeholder="Catatan khusus untuk perhitungan premi..."></textarea>
+                </div>
+              </div>
               <button type="submit" class="btn-submit-kai" id="btnSubmitAwal">Kirim Laporan Awal Dinas</button>
             </form>
           </div>
@@ -547,7 +554,12 @@
                   <input type="text" id="keterangan" class="form-input" placeholder="-">
                 </div>
               </div>
-
+              <div class="form-grid-row">
+                <div class="form-grid-col">
+                  <label class="form-label">Catatan Premi (Opsional)</label>
+                  <textarea id="catatanPremiAkhir" class="form-input" rows="2" placeholder="Catatan khusus untuk perhitungan premi..."></textarea>
+                </div>
+              </div>
               <button type="submit" class="btn-submit-kai" id="btnSubmit">Kirim Laporan Akhir Dinas</button>
             </form>
           </div>
@@ -638,8 +650,67 @@
                   </select>
                 </div>
               </div>
-
+              <div class="form-grid-row">
+                <div class="form-grid-col">
+                  <label class="form-label">Catatan Premi (Opsional)</label>
+                  <textarea id="catatanPremiLangsir" class="form-input" rows="2" placeholder="Catatan khusus untuk perhitungan premi..."></textarea>
+                </div>
+              </div>
               <button type="submit" class="btn-submit-kai" id="btnSubmitLangsir">Kirim Laporan</button>
+            </form>
+          </div>
+        </div>
+        <!-- FORM RUNNING (R) -->
+        <div id="sectionRunning" class="form-section">
+          <div class="form-card">
+            <form id="formRunning">
+              <h3 style="margin-top:0; margin-bottom:16px; font-size:1.1rem; color:var(--kai-blue);">Input Data Running</h3>
+
+              <div class="form-grid-row">
+                <div class="form-grid-col">
+                  <label class="form-label">Tanggal Dinas</label>
+                  <input type="date" id="tanggalRunning" class="form-input" required>
+                </div>
+                <div class="form-grid-col">
+                  <label class="form-label">Jam Input (Opsional, WIB)</label>
+                  <input
+                    type="text"
+                    id="jamRunning"
+                    class="form-input time-24h-input"
+                    inputmode="numeric"
+                    maxlength="5"
+                    placeholder="(00:00-23:59)"
+                    autocomplete="off"
+                  >
+                </div>
+              </div>
+
+              <div class="form-grid-row">
+                <div class="form-grid-col">
+                  <label class="form-label">No. KA</label>
+                  <input type="text" id="noKaRunning" class="form-input uppercase-input" placeholder="Contoh: U54" required>
+                </div>
+                <div class="form-grid-col">
+                  <label class="form-label">Relasi</label>
+                  <input type="text" id="relasiRunning" class="form-input uppercase-input" placeholder="Contoh: KIS-RAP" required>
+                </div>
+              </div>
+
+              <div class="form-grid-row">
+                <div class="form-grid-col">
+                  <label class="form-label">Petugas Running</label>
+                  <select id="petugasRunning" placeholder="Pilih Penyelia Dinas / Dinasan / Instruktur..."></select>
+                </div>
+              </div>
+
+              <div class="form-grid-row">
+                <div class="form-grid-col">
+                  <label class="form-label">Catatan Premi (Opsional)</label>
+                  <textarea id="catatanPremiRunning" class="form-input" rows="2" placeholder="Catatan khusus untuk perhitungan premi..."></textarea>
+                </div>
+              </div>
+
+              <button type="submit" class="btn-submit-kai" id="btnSubmitRunning">Kirim Laporan Running</button>
             </form>
           </div>
         </div>
@@ -723,7 +794,9 @@
         cancelButtonText: 'Batal'
       }).then((result) => {
         if (result.isConfirmed) {
-          localStorage.clear();
+          localStorage.removeItem("loggedInUserNipp");
+          localStorage.removeItem("loggedInUserNama");
+          localStorage.removeItem("loggedInUserJabatan");
           Swal.fire({
             title: 'Berhasil Keluar',
             text: 'Mengalihkan ke halaman login...',
@@ -741,15 +814,18 @@
       document.getElementById("btnTabAwal").classList.toggle("active", type === 'awal');
       document.getElementById("btnTabAkhir").classList.toggle("active", type === 'akhir');
       document.getElementById("btnTabLangsir").classList.toggle("active", type === 'langsir');
+      document.getElementById("btnTabRunning").classList.toggle("active", type === 'running');
       document.getElementById("sectionAwalDinas").classList.toggle("active", type === 'awal');
       document.getElementById("sectionAkhirDinas").classList.toggle("active", type === 'akhir');
       document.getElementById("sectionLangsirSerep").classList.toggle("active", type === 'langsir');
+      document.getElementById("sectionRunning").classList.toggle("active", type === 'running');
     }
 
     document.addEventListener("DOMContentLoaded", function() {
       resetManualDateFields("tanggalAwal", "jamAwal");
       resetManualDateFields("tanggalAkhir", "jamAkhir");
       resetManualDateFields("tanggalLangsir", "jamLangsir");
+      resetManualDateFields("tanggalRunning", "jamRunning");
 
       document.getElementById("penyeliaNama").textContent = loggedInNama || "--";
       document.getElementById("penyeliaNipp").textContent = "NIPP. " + (loggedInNipp || "--");
@@ -777,12 +853,19 @@
       loadInitialData();
     });
 
-    const API_URL = "https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec";
     let crewKedudukanMap = {};
     let tsInstances = {};
 
     async function loadInitialData() {
-      const selectIds = ["masinis", "asistenMasinis", "masinisAwal", "asistenMasinisAwal", "masinisLangsir", "asistenMasinisLangsir"];
+      const selectIds = [
+        "masinis",
+        "asistenMasinis",
+        "masinisAwal",
+        "asistenMasinisAwal",
+        "masinisLangsir",
+        "asistenMasinisLangsir",
+        "petugasRunning"
+      ];
       tsInstances = {};
 
       selectIds.forEach(id => {
@@ -811,150 +894,241 @@
       });
 
       try {
-        const res = await fetch(API_URL + "?action=getFormDinasData");
-        const data = await res.json();
+      const { data, error } = await window.supabaseClient
+        .from("pegawai")
+        .select("nama, nipp, jabatan, kedudukan")
+        .not("jabatan", "ilike", "%KUPT CREW KA%")
+        .order("nama", { ascending: true });
 
-        if (data.status === "success" || data.result === "success") {
-          const crewOptions = (data.crew || []).map(item => ({ value: item, text: item }));
-          crewKedudukanMap = data.crewDetails || {};
+      if (error) throw error;
 
-          Object.entries(tsInstances).forEach(([id, ts]) => {
-            ts.addOptions(crewOptions);
-            ts.settings.placeholder = "Cari atau Ketik NAMA - NIPP...";
-            ts.inputState();
-            ts.enable();
-          });
+      const crewOptions = [];
+    crewKedudukanMap = {};
 
-          tsInstances.masinis?.on("change", v => {
-            if (crewKedudukanMap[v]) document.getElementById("kedudukanMasinis").value = crewKedudukanMap[v];
-          });
-          tsInstances.asistenMasinis?.on("change", v => {
-            if (crewKedudukanMap[v]) document.getElementById("kedudukanAsisten").value = crewKedudukanMap[v];
-          });
-          tsInstances.masinisAwal?.on("change", v => {
-            if (crewKedudukanMap[v]) document.getElementById("kedudukanMasinisAwal").value = crewKedudukanMap[v];
-          });
-          tsInstances.asistenMasinisAwal?.on("change", v => {
-            if (crewKedudukanMap[v]) document.getElementById("kedudukanAsistenAwal").value = crewKedudukanMap[v];
-          });
-          tsInstances.masinisLangsir?.on("change", v => {
-            if (crewKedudukanMap[v]) document.getElementById("kedudukanMasinisLangsir").value = crewKedudukanMap[v];
-          });
-          tsInstances.asistenMasinisLangsir?.on("change", v => {
-            if (crewKedudukanMap[v]) document.getElementById("kedudukanAsistenLangsir").value = crewKedudukanMap[v];
-          });
-        }
-      } catch (err) {
-        console.error("Gagal memuat data awak KA:", err);
-        Object.values(tsInstances).forEach(ts => {
-          ts.settings.placeholder = "Gagal memuat. Ketik manual NAMA - NIPP...";
-          ts.inputState();
-          ts.enable();
-        });
-      } finally {
-        document.querySelectorAll(".crew-loader").forEach(el => el.remove());
+    // Urutan prioritas kedudukan: KIS (1) -> MDN (2) -> TBI (3) -> lainnya (99)
+    const kedudukanOrder = {
+      KIS: 1,
+      MDN: 2,
+      TBI: 3
+    };
+
+    const sortedData = [...(data || [])].sort((a, b) => {
+      const kA = String(a.kedudukan || "").trim().toUpperCase().replace("UPT CREW KA ", "");
+      const kB = String(b.kedudukan || "").trim().toUpperCase().replace("UPT CREW KA ", "");
+
+      const rankA = kedudukanOrder[kA] || 99;
+      const rankB = kedudukanOrder[kB] || 99;
+
+      if (rankA !== rankB) return rankA - rankB;
+
+      // Urutkan berdasarkan NIPP terkecil dahulu (secara numerik)
+      const nippA = parseInt(String(a.nipp || "").replace(/\D/g, ""), 10) || 0;
+      const nippB = parseInt(String(b.nipp || "").replace(/\D/g, ""), 10) || 0;
+      if (nippA !== nippB) return nippA - nippB;
+
+      // Jika NIPP sama (fallback), urutkan nama A-Z
+      const namaA = String(a.nama || "").trim().toUpperCase();
+      const namaB = String(b.nama || "").trim().toUpperCase();
+      return namaA.localeCompare(namaB, "id");
+    });
+
+    sortedData.forEach(row => {
+      const nama = String(row.nama || "").trim().toUpperCase();
+      const nipp = String(row.nipp || "").trim();
+      const rawKedudukan = String(row.kedudukan || "").trim().toUpperCase();
+
+      if (!nama || !nipp) return;
+
+      const label = `${nama} - ${nipp}`;
+      crewOptions.push({ value: label, text: label });
+
+      if (rawKedudukan) {
+        crewKedudukanMap[label] = rawKedudukan.startsWith("UPT CREW KA")
+          ? rawKedudukan
+          : `UPT CREW KA ${rawKedudukan}`;
       }
+    });
+    const runningOptions = [];
+      const ALLOWED_RUNNING_JABATAN = [
+        "PENYELIA DINAS",
+        "PENYELIA DINASAN",
+        "PENYELIA INSTRUKTUR"
+      ];
+
+      sortedData.forEach(row => {
+        const nama = String(row.nama || "").trim().toUpperCase();
+        const nipp = String(row.nipp || "").trim();
+        const ked = String(row.kedudukan || "").trim().toUpperCase();
+        const jab = String(row.jabatan || "").trim().toUpperCase().replace(/\s+/g, " ");
+        if (!nama || !nipp) return;
+
+        const isKis = ked.includes("UPT CREW KA KIS") || ked.includes("KISARAN") || ked === "KIS";
+        const isAllowedJabatan = ALLOWED_RUNNING_JABATAN.some(j => jab.includes(j));
+
+        if (isKis && isAllowedJabatan) {
+          const label = `${nama} - ${nipp}`;
+          runningOptions.push({ value: label, text: label });
+        }
+      });
+
+      Object.entries(tsInstances).forEach(([id, ts]) => {
+        ts.clear(true);
+        ts.clearOptions();
+
+        if (id === "petugasRunning") {
+          ts.addOptions(runningOptions);
+          ts.settings.placeholder = runningOptions.length > 0
+            ? "Pilih Petugas Running..."
+            : "Tidak ada data Penyelia KIS";
+        } else {
+          ts.addOptions(crewOptions);
+          ts.settings.placeholder = "Cari atau Ketik NAMA - NIPP...";
+        }
+
+        ts.refreshOptions(false);
+        ts.inputState();
+        ts.enable();
+      });
+
+      // Otomatis isi kolom Kedudukan saat Masinis / Asisten dipilih
+      tsInstances.masinis?.on("change", v => {
+        if (crewKedudukanMap[v]) document.getElementById("kedudukanMasinis").value = crewKedudukanMap[v];
+      });
+      tsInstances.asistenMasinis?.on("change", v => {
+        if (crewKedudukanMap[v]) document.getElementById("kedudukanAsisten").value = crewKedudukanMap[v];
+      });
+      tsInstances.masinisAwal?.on("change", v => {
+        if (crewKedudukanMap[v]) document.getElementById("kedudukanMasinisAwal").value = crewKedudukanMap[v];
+      });
+      tsInstances.asistenMasinisAwal?.on("change", v => {
+        if (crewKedudukanMap[v]) document.getElementById("kedudukanAsistenAwal").value = crewKedudukanMap[v];
+      });
+      tsInstances.masinisLangsir?.on("change", v => {
+        if (crewKedudukanMap[v]) document.getElementById("kedudukanMasinisLangsir").value = crewKedudukanMap[v];
+      });
+      tsInstances.asistenMasinisLangsir?.on("change", v => {
+        if (crewKedudukanMap[v]) document.getElementById("kedudukanAsistenLangsir").value = crewKedudukanMap[v];
+      });
+    } catch (err) {
+      console.error("Gagal memuat data awak KA dari Database:", err.message || err);
+      Object.values(tsInstances).forEach(ts => {
+        ts.settings.placeholder = "Gagal memuat. Ketik manual NAMA - NIPP...";
+        ts.inputState();
+        ts.enable();
+      });
+    } finally {
+      document.querySelectorAll(".crew-loader").forEach(el => el.remove());
     }
+  }
 
     // Submit Awal Dinas
     document.getElementById("formAwalDinas").addEventListener("submit", async function(e) {
       e.preventDefault();
       const btn = document.getElementById("btnSubmitAwal");
-      btn.disabled = true; 
+      btn.disabled = true;
       btn.innerHTML = `<span class="spinner-arch"></span> Menyimpan Laporan...`;
 
-      const payload = {
-        action: "submitFormAwalDinas",
-        tanggal: document.getElementById("tanggalAwal").value || getTodayWibDateValue(),
-        jamManual: normalize24HourInput(document.getElementById("jamAwal").value),
-        noKa: document.getElementById("noKaAwal").value,
-        noLokomotif: document.getElementById("noLokomotifAwal").value,
+      const tanggalVal = document.getElementById("tanggalAwal").value || getTodayWibDateValue();
+      const jamManualVal = document.getElementById("jamAwal").value;
+
+      const row = {
+        tanggal: tanggalVal,
+        no_ka: document.getElementById("noKaAwal").value.trim().toUpperCase(),
+        no_lokomotif: document.getElementById("noLokomotifAwal").value.trim().toUpperCase(),
         masinis: document.getElementById("masinisAwal").value || "-",
-        asistenMasinis: document.getElementById("asistenMasinisAwal").value || "-",
+        asisten_masinis: document.getElementById("asistenMasinisAwal").value || "-",
         kedudukan: (document.getElementById("kedudukanMasinisAwal").value || "-") + " / " + (document.getElementById("kedudukanAsistenAwal").value || "-"),
         tonase: document.getElementById("tonaseAwal").value || "0",
         keterangan: document.getElementById("keteranganAwal").value || "-",
-        penyelia: loggedInNama,
-        penyeliaNipp: loggedInNipp
+        catatan_premi: document.getElementById("catatanPremiAwal").value.trim() || null,
+        penyelia: `${String(loggedInNama || "").trim().toUpperCase()} (${String(loggedInNipp || "").trim()})`,
+        tanggal_manual: buildTanggalManualIso(tanggalVal, jamManualVal),
+        dinasan_penyelia: getDinasanPenyelia(jamManualVal)
       };
 
       try {
-        const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
-        const result = await res.json();
-        if (result.status === "success") {
-          Swal.fire('Berhasil', 'Data Awal Dinas tersimpan.', 'success');
-          document.getElementById("formAwalDinas").reset();
-          resetManualDateFields("tanggalAwal", "jamAwal");
-          document.getElementById("kedudukanMasinisAwal").value = "";
-          document.getElementById("kedudukanAsistenAwal").value = "";
-          tsInstances.masinisAwal?.clear(true);
-          tsInstances.asistenMasinisAwal?.clear(true);
-        } else {
-          Swal.fire('Gagal', result.message, 'error');
-        }
+        const { error } = await window.supabaseClient.rpc("simpan_form_awal_dinas", {
+          input_nipp: String(loggedInNipp || "").trim(),
+          input_data: row
+        });
+
+        if (error) throw error;
+
+        Swal.fire('Berhasil', 'Data Awal Dinas tersimpan.', 'success');
+        document.getElementById("formAwalDinas").reset();
+        resetManualDateFields("tanggalAwal", "jamAwal");
+        document.getElementById("kedudukanMasinisAwal").value = "";
+        document.getElementById("kedudukanAsistenAwal").value = "";
+        tsInstances.masinisAwal?.clear(true);
+        tsInstances.asistenMasinisAwal?.clear(true);
       } catch (err) {
-        Swal.fire('Kesalahan Jaringan', 'Gagal terhubung ke server.', 'error');
+        console.error("Supabase insert awal error:", err);
+        Swal.fire('Gagal', err.message || 'Gagal menyimpan ke database.', 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = "Kirim Laporan Awal Dinas";
       }
     });
 
-    // Submit Akhir Dinas
-    document.getElementById("formAkhirDinas").addEventListener("submit", async function(e) {
+        // Submit Akhir Dinas
+        document.getElementById("formAkhirDinas").addEventListener("submit", async function(e) {
       e.preventDefault();
       const btn = document.getElementById("btnSubmit");
-      btn.disabled = true; 
+      btn.disabled = true;
       btn.innerHTML = `<span class="spinner-arch"></span> Menyimpan Laporan...`;
 
       const rawJamDatangInput = String(document.getElementById("jamDatang").value || "").trim();
-      // Ubah titik menjadi titik dua (misal "18.03" -> "18:03") atau format 4 digit ("2237" -> "22:37")
       let jamDatangClean = rawJamDatangInput.replace(/\./g, ":");
       if (/^\d{4}$/.test(jamDatangClean)) {
         jamDatangClean = `${jamDatangClean.slice(0, 2)}:${jamDatangClean.slice(2, 4)}`;
       }
 
-      const payload = {
-        action: "submitFormAkhirDinas",
-        tanggal: document.getElementById("tanggalAkhir").value || getTodayWibDateValue(),
-        jamManual: normalize24HourInput(document.getElementById("jamAkhir").value),
-        noKa: document.getElementById("noKa").value,
-        noLokomotif: document.getElementById("noLokomotif").value,
-        jamDatang: jamDatangClean, // <-- Gunakan jamDatangClean, bukan .value mentah
-        lambat: document.getElementById("lambat").value,
+      const tanggalVal = document.getElementById("tanggalAkhir").value || getTodayWibDateValue();
+      const jamManualVal = document.getElementById("jamAkhir").value;
+
+      const row = {
+        tanggal: tanggalVal,
+        no_ka: document.getElementById("noKa").value.trim().toUpperCase(),
+        no_lokomotif: document.getElementById("noLokomotif").value.trim().toUpperCase(),
+        jam_datang: jamDatangClean || "-",
+        lambat_menit: document.getElementById("lambat").value || "0",
         masinis: document.getElementById("masinis").value || "-",
-        asistenMasinis: document.getElementById("asistenMasinis").value || "-",
+        asisten_masinis: document.getElementById("asistenMasinis").value || "-",
         kedudukan: (document.getElementById("kedudukanMasinis").value || "-") + " / " + (document.getElementById("kedudukanAsisten").value || "-"),
-        kejadian: document.getElementById("kejadian").value || "-",
+        kejadian_selama_perjalanan: document.getElementById("kejadian").value || "-",
         keterangan: document.getElementById("keterangan").value || "-",
-        penyelia: loggedInNama,
-        penyeliaNipp: loggedInNipp
+        catatan_premi: document.getElementById("catatanPremiAkhir").value.trim() || null,
+        penyelia: `${loggedInNama} (${loggedInNipp})`,
+        dinasan_penyelia: getDinasanPenyelia(jamManualVal),
+        tanggal_manual: buildTanggalManualIso(tanggalVal, jamManualVal)
       };
 
       try {
-        const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
-        const result = await res.json();
-        if (result.status === "success") {
-          Swal.fire('Berhasil', 'Data Akhir Dinas tersimpan.', 'success');
-          document.getElementById("formAkhirDinas").reset();
-          resetManualDateFields("tanggalAkhir", "jamAkhir");
-          document.getElementById("kedudukanMasinis").value = "";
-          document.getElementById("kedudukanAsisten").value = "";
-          tsInstances.masinis?.clear(true);
-          tsInstances.asistenMasinis?.clear(true);
-        } else {
-          Swal.fire('Gagal', result.message, 'error');
-        }
+        const { error } = await window.supabaseClient.rpc("simpan_form_akhir_dinas", {
+          input_nipp: String(loggedInNipp || "").trim(),
+          input_data: row
+        });
+
+        if (error) throw error;
+
+        Swal.fire('Berhasil', 'Data Akhir Dinas tersimpan.', 'success');
+        document.getElementById("formAkhirDinas").reset();
+        resetManualDateFields("tanggalAkhir", "jamAkhir");
+        document.getElementById("kedudukanMasinis").value = "";
+        document.getElementById("kedudukanAsisten").value = "";
+        tsInstances.masinis?.clear(true);
+        tsInstances.asistenMasinis?.clear(true);
       } catch (err) {
-        Swal.fire('Kesalahan Jaringan', 'Gagal terhubung ke server.', 'error');
+        console.error("Supabase insert akhir error:", err);
+        Swal.fire('Gagal', err.message || 'Gagal menyimpan ke database.', 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = "Kirim Laporan Akhir Dinas";
       }
     });
 
-    // Submit Langsir / Serep
-    document.getElementById("formLangsirSerep").addEventListener("submit", async function(e) {
+        // Submit Langsir / Serep
+        document.getElementById("formLangsirSerep").addEventListener("submit", async function(e) {
       e.preventDefault();
       const btn = document.getElementById("btnSubmitLangsir");
 
@@ -971,56 +1145,175 @@
       btn.disabled = true;
       btn.innerHTML = `<span class="spinner-arch"></span> Menyimpan Laporan...`;
 
-      const masinisVal = document.getElementById("masinisLangsir").value || "-";
-      const asistenVal = document.getElementById("asistenMasinisLangsir").value || "-";
+      const tanggalVal = document.getElementById("tanggalLangsir").value || getTodayWibDateValue();
+      const jamManualVal = document.getElementById("jamLangsir").value;
       const kedudukanMasVal = document.getElementById("kedudukanMasinisLangsir").value || "-";
       const kedudukanAsmasVal = document.getElementById("kedudukanAsistenLangsir").value || "-";
-      const keteranganVal = document.getElementById("keteranganLangsir").value || "-";
 
-      const payload = {
-        action: "submitFormLangsirSerep",
-        appendOnly: true,
-        tanggal: document.getElementById("tanggalLangsir").value || getTodayWibDateValue(),
-        jamManual: normalize24HourInput(document.getElementById("jamLangsir").value),
-        noKa: dinasanVal,
-        dinasan: dinasanVal,
-        masinis: masinisVal,
-        asistenMasinis: asistenVal,
-        kedudukanMasinis: kedudukanMasVal,
-        kedudukanAsisten: kedudukanAsmasVal,
+      const row = {
+        tanggal: tanggalVal,
+        no_ka: dinasanVal.toUpperCase(),
+        no_lokomotif: "-",
+        jam_datang: "-",
+        lambat_menit: "0",
+        masinis: document.getElementById("masinisLangsir").value || "-",
+        asisten_masinis: document.getElementById("asistenMasinisLangsir").value || "-",
         kedudukan: kedudukanMasVal + " / " + kedudukanAsmasVal,
-        keterangan: keteranganVal,
-        penyelia: loggedInNama,
-        penyeliaNipp: loggedInNipp
+        kejadian_selama_perjalanan: "-",
+        keterangan: document.getElementById("keteranganLangsir").value || "-",
+        catatan_premi: document.getElementById("catatanPremiLangsir")?.value.trim() || null,
+        penyelia: `${loggedInNama} (${loggedInNipp})`,
+        dinasan_penyelia: getDinasanPenyelia(jamManualVal),
+        tanggal_manual: buildTanggalManualIso(tanggalVal, jamManualVal)
       };
 
       try {
-        const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
-        const result = await res.json();
-        if (result.status === "success" || result.result === "success") {
-          Swal.fire('Berhasil', 'Data Tersimpan.', 'success');
-          document.getElementById("formLangsirSerep").reset();
-          resetManualDateFields("tanggalLangsir", "jamLangsir");
-          const customEl = document.getElementById("dinasanLangsirCustom");
-          if (customEl) {
-            customEl.value = "";
-            customEl.style.display = "none";
-            customEl.required = false;
-          }
-          document.getElementById("kedudukanMasinisLangsir").value = "";
-          document.getElementById("kedudukanAsistenLangsir").value = "";
-          tsInstances.masinisLangsir?.clear(true);
-          tsInstances.asistenMasinisLangsir?.clear(true);
-        } else {
-          Swal.fire('Gagal', result.message || 'Gagal menyimpan data.', 'error');
+        const { error } = await window.supabaseClient.rpc("simpan_form_akhir_dinas", {
+          input_nipp: String(loggedInNipp || "").trim(),
+          input_data: row
+        });
+
+        if (error) throw error;
+
+        Swal.fire('Berhasil', 'Data Langsir / Serep tersimpan.', 'success');
+        document.getElementById("formLangsirSerep").reset();
+        resetManualDateFields("tanggalLangsir", "jamLangsir");
+        const customEl = document.getElementById("dinasanLangsirCustom");
+        if (customEl) {
+          customEl.value = "";
+          customEl.style.display = "none";
+          customEl.required = false;
         }
+        document.getElementById("kedudukanMasinisLangsir").value = "";
+        document.getElementById("kedudukanAsistenLangsir").value = "";
+        tsInstances.masinisLangsir?.clear(true);
+        tsInstances.asistenMasinisLangsir?.clear(true);
       } catch (err) {
-        Swal.fire('Kesalahan Jaringan', 'Gagal terhubung ke server.', 'error');
+        console.error("Supabase insert langsir error:", err);
+        Swal.fire('Gagal', err.message || 'Gagal menyimpan ke database.', 'error');
       } finally {
         btn.disabled = false;
         btn.innerHTML = "Kirim Laporan";
       }
     });
+    document.getElementById("formRunning").addEventListener("submit", async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btnSubmitRunning");
+
+      const petugasRaw = String(document.getElementById("petugasRunning").value || "").trim();
+      if (!petugasRaw) {
+        Swal.fire("Peringatan", "Pilih Petugas Running terlebih dahulu.", "warning");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner-arch"></span> Menyimpan Laporan...`;
+
+      const tanggalVal = document.getElementById("tanggalRunning").value || getTodayWibDateValue();
+      const noKaVal = document.getElementById("noKaRunning").value.trim().toUpperCase();
+      const relasiVal = document.getElementById("relasiRunning").value.trim().toUpperCase();
+      const catatanVal = document.getElementById("catatanPremiRunning").value.trim();
+
+      // Pisahkan "NAMA - NIPP"
+      const parts = petugasRaw.split(" - ");
+      const namaVal = (parts[0] || petugasRaw).trim().toUpperCase();
+      const nippVal = (parts[1] || "").replace(/\D/g, "").trim();
+      
+
+      const jamManualVal = document.getElementById("jamRunning").value;
+
+      const row = {
+        tanggal: tanggalVal,
+        kode_dinasan_ref: "R",
+        posisi: "R",
+        jabatan: "",
+        nama: namaVal,
+        nipp: nippVal,
+        no_dinasan: "R",
+        no_ka: noKaVal,
+        relasi: relasiVal,
+        premi_1: 0,
+        premi_2: 0,
+        keterangan: "Sudah Diinput",
+        sumber_data: "ASSESMENT_R",
+        updated_at: new Date().toISOString(),
+        catatan: catatanVal,
+        status_edit: "",
+        // Tambahan untuk form_awal_dinas
+        penyelia: `${String(loggedInNama || "").trim().toUpperCase()} (${String(loggedInNipp || "").trim()})`,
+        tanggal_manual: buildTanggalManualIso(tanggalVal, jamManualVal),
+        dinasan_penyelia: getDinasanPenyelia(jamManualVal)
+      };
+
+      try {
+
+        const { error } = await window.supabaseClient.rpc("simpan_running_premi", {
+          input_nipp: String(loggedInNipp || "").trim(),
+          input_data: row
+        });
+
+        if (error) throw error;
+
+        Swal.fire("Berhasil", "Data Running tersimpan.", "success");
+        document.getElementById("formRunning").reset();
+        resetManualDateFields("tanggalRunning", "jamRunning");
+        tsInstances.petugasRunning?.clear(true);
+      } catch (err) {
+        console.error("Supabase insert running error:", err);
+        Swal.fire("Gagal", err.message || "Gagal menyimpan ke database.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = "Kirim Laporan Running";
+      }
+    });
+
+    function getDinasanPenyelia(jamManualStr = "") {
+      const jamClean = normalize24HourInput(jamManualStr);
+      let hour;
+
+      if (jamClean) {
+        // Jika user mengisi Jam Input manual (format HH:mm)
+        hour = parseInt(jamClean.split(":")[0], 10);
+      } else {
+        // Jika kosong, pakai jam saat ini (WIB)
+        const hourStr = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Jakarta",
+          hour: "2-digit",
+          hour12: false
+        }).format(new Date());
+        hour = parseInt(hourStr, 10);
+      }
+
+      if (hour >= 6 && hour < 14) return "Pagi";
+      if (hour >= 14 && hour < 22) return "Siang";
+      return "Malam";
+    }
+
+    function buildTanggalManualIso(tanggalStr, jamManualStr) {
+      const jam = normalize24HourInput(jamManualStr);
+      if (jam) {
+        return `${tanggalStr}T${jam}:00+07:00`;
+      }
+      const now = new Date();
+      const timeWib = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Jakarta",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      }).format(now);
+      return `${tanggalStr}T${timeWib}+07:00`;
+    }
+
+    function toSupabaseTimestamp(str) {
+      if (!str) return null;
+      // Contoh input: "19/12/2026 08.12.41" atau "19/12/2026  08:12:41"
+      const m = String(str).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2})[.:](\d{2})(?:[.:](\d{2}))?$/);
+      if (!m) return null;
+
+      const [, dd, mm, yyyy, hh, min, ss = "00"] = m;
+      return `${yyyy}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}T${hh.padStart(2, "0")}:${min}:${ss}+07:00`;
+    }
 
     function toggleSidebar() { 
       document.getElementById('app-sidebar').classList.toggle('collapsed'); 
@@ -1050,38 +1343,38 @@
         return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
       }
 
-  const m24 = str.match(/^(\d{1,2})[:.](\d{2})$/);
-  if (m24) {
-    const hour = parseInt(m24[1], 10);
-    const minute = parseInt(m24[2], 10);
-    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return "";
-    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-  }
+        const m24 = str.match(/^(\d{1,2})[:.](\d{2})$/);
+        if (m24) {
+          const hour = parseInt(m24[1], 10);
+          const minute = parseInt(m24[2], 10);
+          if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return "";
+          return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+        }
 
-  return "";
-}
-function showNewFeatureNotice() {
-  const noticeKey = "notice_tanggal_jam_manual_v1";
-  if (localStorage.getItem(noticeKey)) return;
+        return "";
+      }
+      function showNewFeatureNotice() {
+        const noticeKey = "notice_tanggal_jam_manual_v1";
+        if (localStorage.getItem(noticeKey)) return;
 
-  Swal.fire({
-    title: "Fitur Baru: Tanggal & Jam Manual",
-    html: `
-      <div style="text-align:left; font-size:0.88rem; line-height:1.55; color:#334155;">
-        <p style="margin-top:0;">Kini pada <b>Form Awal Dinas</b>, <b>Form Akhir Dinas</b>, dan <b>Langsir / Serep</b> tersedia:</p>
-        <ul style="padding-left:18px; margin:8px 0;">
-          <li><b>Tanggal Dinas:</b> Default hari ini (WIB) dan bisa diubah ke tanggal lain termasuk <b>bulan lalu</b>.</li>
-          <li><b>Jam Input (24 Jam, Opsional):</b> Isi format <code>00:00–23:59</code> bila perlu; jika dikosongkan otomatis memakai jam saat ini.</li>
-        </ul>
-      </div>
-    `,
-    icon: "info",
-    confirmButtonText: "Mengerti",
-    confirmButtonColor: "#1C2A5F"
-  }).then(() => {
-    localStorage.setItem(noticeKey, "1");
-  });
-}
+        Swal.fire({
+          title: "Fitur Baru: Tanggal & Jam Manual",
+          html: `
+            <div style="text-align:left; font-size:0.88rem; line-height:1.55; color:#334155;">
+              <p style="margin-top:0;">Kini pada <b>Form Awal Dinas</b>, <b>Form Akhir Dinas</b>, dan <b>Langsir / Serep</b> tersedia:</p>
+              <ul style="padding-left:18px; margin:8px 0;">
+                <li><b>Tanggal Dinas:</b> Default hari ini (WIB) dan bisa diubah ke tanggal lain termasuk <b>bulan lalu</b>.</li>
+                <li><b>Jam Input (24 Jam, Opsional):</b> Isi format <code>00:00–23:59</code> bila perlu; jika dikosongkan otomatis memakai jam saat ini.</li>
+              </ul>
+            </div>
+          `,
+          icon: "info",
+          confirmButtonText: "Mengerti",
+          confirmButtonColor: "#1C2A5F"
+        }).then(() => {
+          localStorage.setItem(noticeKey, "1");
+        });
+      }
   </script>
 </body>
 </html>  

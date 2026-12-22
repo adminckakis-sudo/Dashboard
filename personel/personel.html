@@ -814,14 +814,14 @@
                     <span class="modal-subtitle">TUGAS POKOK &amp; FUNGSI</span>
                     <h3 class="modal-title" id="tupoksiModalTitle">Detail Tupoksi</h3>
                 </div>
-                <button class="modal-close-btn" onclick="closeModal('tupoksiModal')">&times;</button>
+                <button class="modal-close-btn" onclick="closePersonelModal('tupoksiModal')">&times;</button>
             </div>
             <div class="modal-body">
                 <div id="tupoksiModalContent" class="tupoksi-detail-body"></div>
             </div>
             <div class="modal-footer">
                 <span></span>
-                <button class="btn btn-secondary" onclick="closeModal('tupoksiModal')" style="flex: 0 0 auto; width: 100px;">Tutup</button>
+                <button class="btn btn-secondary" onclick="closePersonelModal('tupoksiModal')" style="flex: 0 0 auto; width: 100px;">Tutup</button>
             </div>
         </div>
     </div>
@@ -834,7 +834,7 @@
                     <span class="modal-subtitle">DIREKTORI PERSONEL</span>
                     <h3 class="modal-title" id="personelModalTitle">Daftar Personel</h3>
                 </div>
-                <button class="modal-close-btn" onclick="closeModal('personelModal')">&times;</button>
+                <button class="modal-close-btn" onclick="closePersonelModal('personelModal')">&times;</button>
             </div>
             <div class="modal-search-wrapper">
                 <input type="text" id="personelSearchInput" onkeyup="filterPersonelTable()" placeholder="Cari berdasarkan NIPP atau Nama...">
@@ -862,19 +862,18 @@
             </div>
             <div class="modal-footer">
                 <span class="modal-count-info" id="personelCountInfo">Menampilkan 0 personel</span>
-                <button class="btn btn-secondary" onclick="closeModal('personelModal')" style="flex: 0 0 auto; width: 100px;">Tutup</button>
+                <button class="btn btn-secondary" onclick="closePersonelModal('personelModal')" style="flex: 0 0 auto; width: 100px;">Tutup</button>
             </div>
         </div>
     </div>
 
     <!-- SCRIPT LOGIKA INTEGRASI DATA SPREADSHEET & AVATAR -->
+     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/supabase-config.js"></script>
     <script src="../js/main.js"></script>
     <script>
-        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbycTmSZR5MyhRkhrP-T_JqRlOuL56DkquxPJPmMLTXCuZjbwcgLdRJpsFJTX6ZeKEEr1A/exec";
-
-        // Token pelacak request aktif agar respons lambat dari klik sebelumnya tidak menimpa modal terbaru
         let activePersonelRequestId = 0;
-        let cachedSheetData = null;
+        let cachedSupabasePersonel = null;
 
         const TUPOKSI_DATA = {
             kupt: {
@@ -983,27 +982,6 @@
             if (sidebar) sidebar.classList.toggle('collapsed');
         }
 
-        function openTupoksiModal(key) {
-            const data = TUPOKSI_DATA[key];
-            if (!data) return;
-
-            document.getElementById('tupoksiModalTitle').innerText = data.title;
-            const contentBox = document.getElementById('tupoksiModalContent');
-            
-            if (data.rawHtml) {
-                contentBox.innerHTML = data.rawHtml;
-            } else {
-                let html = '<ol class="tupoksi-ol-list" style="list-style-type: decimal;">';
-                data.points.forEach(point => {
-                    html += `<li>${point}</li>`;
-                });
-                html += '</ol>';
-                contentBox.innerHTML = html;
-            }
-            
-            document.getElementById('tupoksiModal').style.display = 'flex';
-        }
-
         function cleanVal(val) {
             if (!val || val === "undefined" || val === "null") return "-";
             return String(val).trim();
@@ -1014,24 +992,35 @@
             return String(val).replace(/\D/g, "").trim();
         }
 
-        function formatDateDisplay(dateStr) {
-            if (!dateStr || dateStr === "-") return "-";
-            const dateObj = new Date(dateStr);
-            if (isNaN(dateObj.getTime())) return dateStr;
-            const options = { day: '2-digit', month: 'short', year: 'numeric' };
-            return dateObj.toLocaleDateString('id-ID', options);
+        function formatTanggalIndo(dateVal) {
+            if (!dateVal || dateVal === '-') return '-';
+            const d = new Date(dateVal);
+            if (isNaN(d.getTime())) return String(dateVal);
+            return d.toLocaleDateString('id-ID', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+
+        function formatTtl(tempat, tanggal) {
+            const t = cleanVal(tempat);
+            const tgl = tanggal ? formatTanggalIndo(tanggal) : '-';
+            if (t === '-' && tgl === '-') return '-';
+            if (t === '-') return tgl;
+            if (tgl === '-') return t;
+            return `${t}, ${tgl}`;
         }
 
         function getCertStatusBadge(dateStr) {
             if (!dateStr || dateStr === "-") return '<span class="badge-status">-</span>';
             const expDate = new Date(dateStr);
-            if (isNaN(expDate.getTime())) return `<span class="badge-status">${dateStr}</span>`;
-            
+            if (isNaN(expDate.getTime())) return `<span class="badge-status">${escapeHtmlMain(dateStr)}</span>`;
+
             const today = new Date();
             const diffDays = Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
-            
-            const formattedDate = formatDateDisplay(dateStr);
-            
+            const formattedDate = formatTanggalIndo(dateStr);
+
             if (diffDays < 0) {
                 return `<span class="badge-status badge-status-expired" title="Kadaluarsa">${formattedDate}</span>`;
             } else if (diffDays <= 90) {
@@ -1041,9 +1030,8 @@
             }
         }
 
-        // Render Avatar Foto Lokal 50px x 50px berdasarkan NIPP (.png -> .jpg -> placeholder)
         function renderPersonelAvatar(nipp, nama) {
-            const initial = nama ? nama.charAt(0).toUpperCase() : "P";
+            const initial = escapeHtmlMain(nama ? nama.charAt(0).toUpperCase() : "P");
             if (!nipp) {
                 return `<div class="user-avatar-placeholder">${initial}</div>`;
             }
@@ -1057,7 +1045,7 @@
             ];
 
             return `
-                <img src="${candidates[0]}" alt="${nama}" class="user-avatar" data-idx="0"
+                <img src="${candidates[0]}" alt="${escapeHtmlMain(nama)}" class="user-avatar" data-idx="0"
                      onerror="
                         const list = ${JSON.stringify(candidates).replace(/"/g, '&quot;')};
                         let nextIdx = parseInt(this.dataset.idx, 10) + 1;
@@ -1066,39 +1054,48 @@
                             this.src = list[nextIdx];
                         } else {
                             this.onerror = null;
-                            this.outerHTML = '<div class=\\'user-avatar-placeholder\\'>${initial}</div>';
-                        }
+                        const initial = String(nama ? nama.charAt(0).toUpperCase() : "P").replace(/[^A-Z0-9]/g, "") || "P";                        }
                      ">
             `;
         }
 
-        async function fetchSheetDataCached() {
-            if (cachedSheetData) return cachedSheetData;
-            const res = await fetch(APPS_SCRIPT_URL);
-            const result = await res.json();
-            if (result.result === "success" && result.data) {
-                cachedSheetData = result.data;
-            }
-            return result.data || null;
+        async function fetchPersonelFromSupabase() {
+            if (cachedSupabasePersonel) return cachedSupabasePersonel;
+
+            const db = window.supabaseClient;
+            if (!db) throw new Error('Supabase client belum terinisialisasi.');
+
+            const { data, error } = await db
+                .from('v_direktori_personel')
+                .select('*')
+                .eq('kedudukan', 'KIS')
+                .order('urutan_jabatan', { ascending: true });
+
+            if (error) throw error;
+
+            cachedSupabasePersonel = typeof urutkanDataPegawai === 'function'
+                ? urutkanDataPegawai(data || [])
+                : (data || []);
+            return cachedSupabasePersonel;
         }
 
-        function renderPersonelRows(filtered, certMap) {
+        function renderPersonelRows(filtered) {
             const tableBody = document.getElementById('personelTableBody');
-            if (filtered.length === 0) {
+            if (!filtered || filtered.length === 0) {
                 tableBody.innerHTML = `<tr><td colspan="8" class="cell-center">Tidak ada data personel pada kategori ini.</td></tr>`;
-                document.getElementById('personelCountInfo').innerText = "Menampilkan 0 personel";
+                document.getElementById('personelCountInfo').innerText = 'Menampilkan 0 personel';
                 return;
             }
 
             let html = '';
             filtered.forEach((p, index) => {
-                const nipp = cleanNipp(p.NIPP || p.NIP);
-                const nama = cleanVal(p.NAMA || p.Nama);
-                const ttl = cleanVal(p["Tempat, Tanggal Lahir"] || p.TTL);
-                const jabatan = cleanVal(p.Jabatan || p.JABATAN);
-                const pendidikan = cleanVal(p["Pendidikan yang Diakui"] || p.Pendidikan);
-                const mulaiBekerja = cleanVal(p["Mulai Bekerja"] || p.TMT);
-                const expSertifikasi = certMap[nipp] || "-";
+                const nipp = cleanNipp(p.nipp);
+                const nama = cleanVal(p.nama);
+                const ttl = formatTtl(p.tempat_lahir, p.tanggal_lahir);
+                const jabatan = cleanVal(p.jabatan);
+                const pendidikan = cleanVal(p.pendidikan);
+                const mulaiBekerja = formatTanggalIndo(p.mulai_bekerja);
+                const expSertifikasi = p.tanggal_berlaku_sd || p.tanggal_expired || '-';
 
                 html += `
                     <tr>
@@ -1106,14 +1103,14 @@
                         <td>
                             <div class="user-profile-cell">
                                 ${renderPersonelAvatar(nipp, nama)}
-                                <strong>${nama}</strong>
+                                <strong>${escapeHtmlMain(nama)}</strong>
                             </div>
                         </td>
                         <td>${nipp || '-'}</td>
-                        <td>${ttl}</td>
-                        <td>${jabatan}</td>
-                        <td>${pendidikan}</td>
-                        <td>${mulaiBekerja}</td>
+                        <td>${escapeHtmlMain(ttl)}</td>
+                        <td>${escapeHtmlMain(jabatan)}</td>
+                        <td>${escapeHtmlMain(pendidikan)}</td>
+                        <td>${escapeHtmlMain(mulaiBekerja)}</td>
                         <td class="cell-center">${getCertStatusBadge(expSertifikasi)}</td>
                     </tr>
                 `;
@@ -1123,70 +1120,71 @@
             document.getElementById('personelCountInfo').innerText = `Menampilkan ${filtered.length} personel`;
         }
 
+        function openTupoksiModal(key) {
+            const data = TUPOKSI_DATA[key];
+            if (!data) return;
+
+            document.getElementById('tupoksiModalTitle').innerText = data.title;
+            const contentBox = document.getElementById('tupoksiModalContent');
+
+            if (data.rawHtml) {
+                contentBox.innerHTML = data.rawHtml;
+            } else {
+                let html = '<ol class="tupoksi-ol-list" style="list-style-type: decimal;">';
+                data.points.forEach(point => {
+                    html += `<li>${point}</li>`;
+                });
+                html += '</ol>';
+                contentBox.innerHTML = html;
+            }
+
+            document.getElementById('tupoksiModal').style.display = 'flex';
+        }
+
         async function openPersonelModal(targetJabatan) {
             const requestId = ++activePersonelRequestId;
 
             document.getElementById('personelModalTitle').innerText = `Daftar Personel - ${targetJabatan}`;
             document.getElementById('personelSearchInput').value = '';
             document.getElementById('personelCountInfo').innerText = 'Memuat data...';
-            
+
             const tableBody = document.getElementById('personelTableBody');
             tableBody.innerHTML = `<tr><td colspan="8" class="cell-center">Memuat data personel ${targetJabatan}...</td></tr>`;
             document.getElementById('personelModal').style.display = 'flex';
 
             try {
-                const data = await fetchSheetDataCached();
-
-                // Abaikan hasil jika user sudah membuka modal lain atau menutup modal
+                const listDatabase = await fetchPersonelFromSupabase();
                 if (requestId !== activePersonelRequestId) return;
 
-                if (!data) {
-                    tableBody.innerHTML = `<tr><td colspan="8" class="cell-center" style="color:red;">Gagal mengambil data dari Google Sheets.</td></tr>`;
-                    return;
-                }
-
-                const listDatabase = data["Database"] || [];
-                const listSertifikasi = data["Sertifikasi"] || [];
-
-                const certMap = {};
-                listSertifikasi.forEach(cert => {
-                    const nippClean = cleanNipp(cert.NIPP || cert.Nip);
-                    if (nippClean) {
-                        certMap[nippClean] = cert["Tanggal Expired"] || cert["Berlaku sd."] || cert["Berlaku s/d"] || "-";
-                    }
-                });
-
                 let filtered = [];
-                if (targetJabatan === "MASINIS MADYA & MUDA") {
+                if (targetJabatan === 'MASINIS MADYA & MUDA') {
                     filtered = listDatabase.filter(p => {
-                        const j = String(p.Jabatan || p.JABATAN || "").toUpperCase();
-                        return j.includes("MADYA") || j.includes("MUDA");
+                        const j = String(p.jabatan || '').toUpperCase();
+                        return j.includes('MADYA') || j.includes('MUDA');
                     });
                 } else {
                     filtered = listDatabase.filter(p => {
-                        const j = String(p.Jabatan || p.JABATAN || "").toUpperCase();
+                        const j = String(p.jabatan || '').toUpperCase();
                         return j.includes(targetJabatan);
                     });
                 }
 
-                renderPersonelRows(filtered, certMap);
-
+                renderPersonelRows(filtered);
             } catch (err) {
                 if (requestId !== activePersonelRequestId) return;
-                console.error("Error fetching database:", err);
-                tableBody.innerHTML = `<tr><td colspan="8" class="cell-center" style="color:red;">Terjadi kesalahan sistem saat memuat data.</td></tr>`;
+                console.error('Error fetching Supabase database:', err);
+                tableBody.innerHTML = `<tr><td colspan="8" class="cell-center" style="color:red;">Gagal memuat data dari Supabase.</td></tr>`;
             }
         }
 
-        function closeModal(modalId) {
+        function closePersonelModal(modalId) {
             if (modalId === 'personelModal') {
-                // Batalkan render request yang sedang berjalan saat modal ditutup
                 activePersonelRequestId++;
             }
-            document.getElementById(modalId).style.display = 'none';
+            const el = document.getElementById(modalId);
+            if (el) el.style.display = 'none';
         }
 
-        // 1. PENCARIAN DI DALAM MODAL (HANYA NAMA DAN NIPP)
         function filterPersonelTable() {
             const query = document.getElementById('personelSearchInput').value.toLowerCase().trim();
             const rows = document.querySelectorAll('#personelTableBody tr');
@@ -1208,71 +1206,78 @@
             document.getElementById('personelCountInfo').innerText = `Menampilkan ${visibleCount} personel`;
         }
 
-        // 2. PENCARIAN KESELURUHAN DATA DI LUAR (NAMA, NIPP, DAN JABATAN)
         async function searchAllPersonel() {
             const requestId = ++activePersonelRequestId;
             const query = document.getElementById('globalSearchInput').value.toLowerCase().trim();
-            
+
             document.getElementById('personelModalTitle').innerText = query ? `Hasil Pencarian: "${query}"` : 'Seluruh Data Personel';
             document.getElementById('personelSearchInput').value = '';
             document.getElementById('personelCountInfo').innerText = 'Memuat data...';
-            
+
             const tableBody = document.getElementById('personelTableBody');
             tableBody.innerHTML = `<tr><td colspan="8" class="cell-center">Memuat data pencarian...</td></tr>`;
             document.getElementById('personelModal').style.display = 'flex';
 
             try {
-                const data = await fetchSheetDataCached();
-
+                const listDatabase = await fetchPersonelFromSupabase();
                 if (requestId !== activePersonelRequestId) return;
 
-                if (!data) {
-                    tableBody.innerHTML = `<tr><td colspan="8" class="cell-center" style="color:red;">Gagal mengambil data dari Google Sheets.</td></tr>`;
-                    return;
-                }
-
-                const listDatabase = data["Database"] || [];
-                const listSertifikasi = data["Sertifikasi"] || [];
-
-                const certMap = {};
-                listSertifikasi.forEach(cert => {
-                    const nippClean = cleanNipp(cert.NIPP || cert.Nip);
-                    if (nippClean) {
-                        certMap[nippClean] = cert["Tanggal Expired"] || cert["Berlaku sd."] || cert["Berlaku s/d"] || "-";
-                    }
-                });
-
                 const filtered = listDatabase.filter(p => {
-                    const nama = String(p.NAMA || p.Nama || "").toLowerCase();
-                    const nipp = cleanNipp(p.NIPP || p.NIP).toLowerCase();
-                    const jabatan = String(p.Jabatan || p.JABATAN || "").toLowerCase();
-
+                    const nama = String(p.nama || '').toLowerCase();
+                    const nipp = cleanNipp(p.nipp).toLowerCase();
+                    const jabatan = String(p.jabatan || '').toLowerCase();
                     return nama.includes(query) || nipp.includes(query) || jabatan.includes(query);
                 });
 
-                renderPersonelRows(filtered, certMap);
-
+                renderPersonelRows(filtered);
             } catch (err) {
                 if (requestId !== activePersonelRequestId) return;
-                console.error("Error fetching database:", err);
-                tableBody.innerHTML = `<tr><td colspan="8" class="cell-center" style="color:red;">Terjadi kesalahan sistem saat memuat data.</td></tr>`;
+                console.error('Error fetching Supabase database:', err);
+                tableBody.innerHTML = `<tr><td colspan="8" class="cell-center" style="color:red;">Gagal memuat data.</td></tr>`;
             }
         }
 
-        // Close modal saat menekan tombol ESC
-        window.addEventListener('keydown', function(event) {
-            if (event.key === 'Escape') {
-                closeModal('tupoksiModal');
-                closeModal('personelModal');
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const list = await fetchPersonelFromSupabase();
+                const countByFilter = (fn) => list.filter(fn).length;
+
+                const mapTombol = {
+                    'KUPT CREW KA': countByFilter(p => String(p.jabatan || '').toUpperCase().includes('KUPT')),
+                    'PENYELIA INSTRUKTUR': countByFilter(p => String(p.jabatan || '').toUpperCase().includes('PENYELIA INSTRUKTUR')),
+                    'PENYELIA DINAS': countByFilter(p => String(p.jabatan || '').toUpperCase().includes('PENYELIA DINAS')),
+                    'MASINIS MADYA & MUDA': countByFilter(p => {
+                        const j = String(p.jabatan || '').toUpperCase();
+                        return j.includes('MADYA') || j.includes('MUDA');
+                    }),
+                    'MASINIS PERTAMA': countByFilter(p => String(p.jabatan || '').toUpperCase().includes('MASINIS PERTAMA'))
+                };
+
+                document.querySelectorAll('.jabatan-card-footer .btn-primary').forEach(btn => {
+                    const onclickAttr = btn.getAttribute('onclick') || '';
+                    Object.entries(mapTombol).forEach(([key, jumlah]) => {
+                        if (onclickAttr.includes(key)) {
+                            btn.innerHTML = btn.innerHTML.replace(/\(\d+\)/, `(${jumlah})`);
+                        }
+                    });
+                });
+            } catch (e) {
+                console.warn('Gagal menyinkronkan jumlah kartu personel:', e);
             }
         });
 
-        // Close modal saat klik di luar area modal
-        window.onclick = function(event) {
-            if (event.target.classList.contains('modal-overlay')) {
-                closeModal(event.target.id);
+        window.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closePersonelModal('tupoksiModal');
+                closePersonelModal('personelModal');
             }
-        };
+        });
+
+        window.addEventListener('click', function(event) {
+            if (event.target.classList.contains('modal-overlay')) {
+                closePersonelModal(event.target.id);
+            }
+        });
     </script>
 </body>
 </html>

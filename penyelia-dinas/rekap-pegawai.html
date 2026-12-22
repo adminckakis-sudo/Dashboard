@@ -4,9 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rekapitulasi Kebutuhan Pegawai - UPT Crew KA Kelas C Kisaran</title>
-<link rel="icon" type="image/x-icon" href="../favicon.ico">
-<link rel="shortcut icon" href="../favicon.ico">
-<link rel="apple-touch-icon" href="../favicon.ico">
+  <link rel="icon" type="image/x-icon" href="../favicon.ico">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" href="../favicon.ico">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-config.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -320,8 +322,7 @@
       </div>
       <img src="../assets/images/logo/KAI.png" alt="Logo KAI" class="header-logo">
     </div>
-
-    <div class="sync-badge" id="syncStatus">Memuat data dari Google Sheets...</div>
+    <div id="syncStatus" class="sync-badge"></div>
 
     <div class="table-scroll">
       <table id="tblSemester1"></table>
@@ -357,12 +358,10 @@
   </div>
 
   <div class="floating-actions" id="floatingActions">
-    <button type="button" class="btn-float btn-secondary" onclick="loadFromGoogleSheets()">Refresh</button>
     <button type="button" class="btn-float btn-secondary" onclick="window.print()">Cetak / PDF</button>
     <a href="./edit-rekap-pegawai.html" target="_blank" class="btn-float">Edit Data</a>
   </div>
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbz5n0dQOljQC5akl_34b71_kIzSPeCwJ2e_rZ4BfG-EOjy9_V7Cjg1pPHf8EepoLdmZvw/exec";
 
     const ALL_MONTHS = [
       "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
@@ -569,26 +568,29 @@ function buildMonthTable(tableId, months, data) {
     td.innerHTML = `<span class="skeleton-box sm" style="width:70%;"></span>`;
   });
 }
-    async function loadFromGoogleSheets() {
+async function loadFromGoogleSheets() {
       const statusEl = document.getElementById("syncStatus");
-      statusEl.innerHTML = `Menyinkronkan data dengan Google Sheets <span class="bouncing-dots"><span></span><span></span><span></span></span>`;
+      statusEl.innerHTML = `Menyinkronkan data dengan Database <span class="bouncing-dots"><span></span><span></span><span></span></span>`;
       try {
-        const res = await fetch(`${API_URL}?action=getRekapPegawai`);
-        const json = await res.json();
+        const { data, error } = await window.supabaseClient
+          .from("rekap_formasi_pegawai")
+          .select("key, value");
 
-        if (json.status === "success") {
-          renderAll(json.data || {});
-          const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-          statusEl.textContent = `Tersinkronisasi dengan Google Sheets (Update: ${now} WIB)`;
-        } else {
-          statusEl.textContent = `Gagal memuat data: ${json.message || "Error server"}`;
-        }
+        if (error) throw error;
+
+        const mapped = {};
+        (data || []).forEach(row => {
+          if (row.key) mapped[row.key] = String(row.value ?? "");
+        });
+
+        renderAll(mapped);
+        const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        statusEl.textContent = `Tersinkronisasi (Update: ${now} WIB)`;
       } catch (err) {
-        console.error("Error fetch Google Sheets:", err);
-        statusEl.textContent = "Gagal terhubung ke server Google Sheets.";
+        console.error("Error fetch Supabase:", err);
+        statusEl.textContent = `Gagal memuat data: ${err.message || "Error server"}`;
       }
     }
-
     document.addEventListener("DOMContentLoaded", () => {
       // Render struktur tabel kosong terlebih dahulu agar tampilan langsung rapi saat loading
       renderRekapSkeleton();

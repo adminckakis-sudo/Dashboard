@@ -7,8 +7,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
  <link rel="stylesheet" href="../css/style.css">
  <link rel="icon" type="image/x-icon" href="../favicon.ico">
-<link rel="shortcut icon" href="../favicon.ico">
-<link rel="apple-touch-icon" href="../favicon.ico">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" href="../favicon.ico">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-config.js"></script>
  <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -408,10 +410,58 @@
     </div>
   </div>
 
-<a href="./edit-pantauan.html" target="_blank" class="floating-edit-btn" id="btnEditPapan">Edit Papan</a>
+  <a href="./edit-pantauan.html" target="_blank" class="floating-edit-btn" id="btnEditPapan">Edit Papan</a>
   <script>
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    const BULAN_ID_MAP = {
+      januari: 0, februari: 1, maret: 2, april: 3, mei: 4, juni: 5,
+      juli: 6, agustus: 7, september: 8, oktober: 9, november: 10, desember: 11
+    };
 
-    const API_URL = "https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec";
+    function parseTanggalIndo(rawStr) {
+      if (!rawStr) return null;
+      const parts = String(rawStr).trim().toLowerCase().split(/\s+/);
+      if (parts.length !== 3) return null;
+      const day = parseInt(parts[0], 10);
+      const month = BULAN_ID_MAP[parts[1]];
+      const year = parseInt(parts[2], 10);
+      if (isNaN(day) || month === undefined || isNaN(year)) return null;
+      return { year, month, day };
+    }
+
+    // Return true jika kejadian sudah LEWAT bulan ini DAN berstatus CLOSE/CLOSED
+    function isExpiredClosedKejadian(tanggalStr, keteranganStr) {
+      const isClose = String(keteranganStr || "").toUpperCase().includes("CLOSE");
+      if (!isClose) return false; // OPEN wajib tetap tampil
+
+      const parsed = parseTanggalIndo(tanggalStr);
+      if (!parsed) return false; // Jika format tanggal tidak dikenali, jangan dihapus
+
+      const now = new Date();
+      const nowYear = now.getFullYear();
+      const nowMonth = now.getMonth(); // 0..11
+
+      // Lewat bulan jika tahun < tahun ini, atau tahun sama tetapi bulan < bulan ini
+      return (parsed.year < nowYear) || (parsed.year === nowYear && parsed.month < nowMonth);
+    }
+
+    function safeUrl(url) {
+      if (!url) return '#';
+      try {
+        const parsed = new URL(url, window.location.origin);
+        return ['http:', 'https:'].includes(parsed.protocol) ? parsed.href : '#';
+      } catch {
+        return '#';
+      }
+    }
+
     // Format Tanggal Hari Ini: dd mmmm yyyy (Bahasa Indonesia)
     function getTanggalHariIniIndo() {
       const bulanIndo = [
@@ -430,8 +480,8 @@
       if (!el) return;
       if (docObj && docObj.URL) {
         el.innerHTML = `
-          <div class="doc-caption">${docObj.JUDUL || 'File Google Drive'}</div>
-          <a href="${docObj.URL}" target="_blank" rel="noopener noreferrer" class="btn-gdrive">
+          <div class="doc-caption">${escapeHtml(docObj.JUDUL || 'File Google Drive')}</div>
+          <a href="${escapeHtml(safeUrl(docObj.URL))}" target="_blank" rel="noopener noreferrer" class="btn-gdrive">
             Buka GDrive &#8599;
           </a>
         `;
@@ -449,83 +499,98 @@
       tbody.innerHTML = list.map((item, idx) => `
         <tr>
           <td>${idx + 1}</td>
-          <td>${item.PETAK_JALAN || '-'}</td>
-          <td>${item.LETAK_KM || '-'}</td>
-          <td><strong>${item.KECEPATAN || '-'}</strong></td>
+          <td>${escapeHtml(item.PETAK_JALAN || '-')}</td>
+          <td>${escapeHtml(item.LETAK_KM || '-')}</td>
+          <td><strong>${escapeHtml(item.KECEPATAN || '-')}</strong></td>
         </tr>
       `).join("");
     }
 
     let isFirstLoadPantauan = true;
-    async function loadBoardData() {
+async function loadBoardData() {
       document.getElementById("lblTanggalHariIni").textContent = getTanggalHariIniIndo();
       if (isFirstLoadPantauan) {
         renderPantauanSkeleton();
         isFirstLoadPantauan = false;
       }
       try {
-        const res = await fetch(`${API_URL}?action=getPantauanAll`);
-        const json = await res.json();
-        if (json.status !== "success") {
-                document.getElementById("tbodyKejadian").innerHTML = `
-                    <tr>
-                    <td colspan="6" class="text-center" style="color:#b91c1c; padding:20px;">
-                        Error Server: ${json.message || "Gagal memuat data"}
-                    </td>
-                    </tr>`;
-                return;
-                }
-        // 1. Kejadian (Awak KA 2 Orang: Masinis & Asisten Masinis)
+        const [resKej, resTas, resDok, resCfg] = await Promise.all([
+          window.supabaseClient.from("pantauan_kejadian").select("*").order("id", { ascending: true }),
+          window.supabaseClient.from("pantauan_taspat").select("*").order("id", { ascending: true }),
+          window.supabaseClient.from("pantauan_dokumen").select("*"),
+          window.supabaseClient.from("pantauan_pengaturan").select("*").eq("key", "pengumuman").maybeSingle()
+        ]);
+
+        if (resKej.error) throw resKej.error;
+        if (resTas.error) throw resTas.error;
+        if (resDok.error) throw resDok.error;
+
+        const kejadian = (resKej.data || []).filter(
+          k => !isExpiredClosedKejadian(k.tanggal, k.keterangan)
+        );
+        const taspat = resTas.data || [];
+        const dokumen = resDok.data || [];
+        const pengumuman = resCfg.data?.value || "-";
+
+        // 1. Kejadian
         const tbodyKej = document.getElementById("tbodyKejadian");
-        if (!json.kejadian || json.kejadian.length === 0) {
+        if (kejadian.length === 0) {
           tbodyKej.innerHTML = `<tr><td colspan="6" class="text-center" style="padding:20px;">Tidak ada data kejadian lintas.</td></tr>`;
         } else {
-          tbodyKej.innerHTML = json.kejadian.map(k => {
-            const isClose = String(k.KETERANGAN).toUpperCase().includes("CLOSE");
-            const masinis = k.MASINIS || "-";
-            const asmas = k.ASISTEN_MASINIS || "-";
-
+          tbodyKej.innerHTML = kejadian.map(k => {
+            const isClose = String(k.keterangan || "").toUpperCase().includes("CLOSE");
             return `
               <tr>
-                <td class="text-center"><strong>${k.KA}</strong></td>
-                <td class="text-center">${k.TANGGAL}</td>
+                <td class="text-center"><strong>${escapeHtml(k.ka || "-")}</strong></td>
+                <td class="text-center">${escapeHtml(k.tanggal || "-")}</td>
                 <td>
                   <div class="awak-box">
-                    <div class="awak-item">${masinis}</div>
-                    <div class="awak-item awak-divider">${asmas}</div>
+                    <div class="awak-item">${escapeHtml(k.masinis || "-")}</div>
+                    <div class="awak-item awak-divider">${escapeHtml(k.asisten_masinis || "-")}</div>
                   </div>
                 </td>
-                <td>${String(k.KEJADIAN).replace(/\n/g, "<br>")}</td>
-                <td>${k.TINDAK_LANJUT}</td>
-                <td class="${isClose ? 'status-close' : 'status-open'}">${k.KETERANGAN}</td>
+                <td>${escapeHtml(k.kejadian || "-").replace(/\n/g, "<br>")}</td>
+                <td>${escapeHtml(k.tindak_lanjut || "-")}</td>
+                <td class="${isClose ? 'status-close' : 'status-open'}">${escapeHtml(k.keterangan || "OPEN")}</td>
               </tr>
             `;
           }).join("");
         }
 
         // 2. Pengumuman
-        const cfg = json.pengaturan || {};
-        document.getElementById("boxPengumuman").textContent = cfg.pengumuman || "-";
+        document.getElementById("boxPengumuman").textContent = pengumuman;
 
         // 3. Taspat
-        const taspat = json.taspat || [];
-        renderTaspatRows("tbodyKisMdn", taspat.filter(t => t.LINTAS === "KIS-MDN"));
-        renderTaspatRows("tbodyKisRap", taspat.filter(t => t.LINTAS === "KIS-RAP"));
-        renderTaspatRows("tbodyKisTnb", taspat.filter(t => t.LINTAS === "KIS-TNB"));
+        const mapTas = t => ({
+          PETAK_JALAN: t.petak_jalan,
+          LETAK_KM: t.letak_km,
+          KECEPATAN: t.kecepatan,
+          LINTAS: String(t.lintas || "").trim().toUpperCase()
+        });
+        const mappedTas = taspat.map(mapTas);
+        renderTaspatRows("tbodyKisMdn", mappedTas.filter(t => t.LINTAS === "KIS-MDN"));
+        renderTaspatRows("tbodyKisRap", mappedTas.filter(t => t.LINTAS === "KIS-RAP"));
+        renderTaspatRows("tbodyKisTnb", mappedTas.filter(t => t.LINTAS === "KIS-TNB"));
 
-        // 4. Tombol Link Google Drive (MALKA, WAM, WAD, PPK, Jadwal Hari Ini, Esok Hari)
+        // 4. Tombol Link Google Drive
         const docMap = {};
-        (json.dokumen || []).forEach(d => { docMap[String(d.KATEGORI).toUpperCase()] = d; });
-
+        dokumen.forEach(d => {
+          docMap[String(d.kategori || "").toUpperCase()] = { JUDUL: d.judul, URL: d.url };
+        });
         ["MALKA", "WAM", "WAD", "PPK", "JADWAL_HARI_INI", "JADWAL_ESOK_HARI"].forEach(kat => {
           renderDocButton(`box${kat}`, docMap[kat]);
         });
 
       } catch (err) {
         console.error("Gagal memuat papan pantauan:", err);
+        document.getElementById("tbodyKejadian").innerHTML = `
+          <tr>
+            <td colspan="6" class="text-center" style="color:#b91c1c; padding:20px;">
+              Error Supabase: ${escapeHtml(err.message || "Gagal memuat data")}
+            </td>
+          </tr>`;
       }
     }
-
     document.addEventListener("DOMContentLoaded", () => {
       loadBoardData();
       setInterval(loadBoardData, 60000);

@@ -10,9 +10,13 @@
     <link rel="shortcut icon" href="../favicon.ico" />
     <link rel="apple-touch-icon" href="../favicon.ico" />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"
+            integrity="sha384-YB/DdIkloKoRpclWB8bNcYXWakt57USgtQPDzvnIDHYU0lasD5eWlXVo1S4ODukY"
+            crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"
+            integrity="sha384-z4iWwfGok6nwo14qorcgp9QHDhY0q4kM3S2mWKmdxg/N9+jiyxlx6oqp6vHl3t8V"
+            crossorigin="anonymous"></script>
 
-    <!-- FIREBASE AUTHENTICATION & GATEKEEPER (SAMA DENGAN HOMEPAGE-ADMIN) -->
     <!-- FIREBASE AUTHENTICATION & GATEKEEPER -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -49,7 +53,6 @@
             if (document.visibilityState === "hidden") updateLastActiveTimestamp();
         });
 
-        // WAJIB tunggu setPersistence selesai sebelum onAuthStateChanged
         (async () => {
             try {
                 await setPersistence(auth, browserLocalPersistence);
@@ -79,7 +82,7 @@
 
                 const initUI = () => {
                     const adminEmailEl = document.getElementById("admin-email");
-                    if (adminEmailEl) adminEmailEl.textContent = user.email;
+                    if (adminEmailEl) adminEmailEl.textContent = user.email || "Admin";
 
                     if (typeof window.loadSystemSettings === "function") {
                         window.loadSystemSettings();
@@ -295,7 +298,7 @@
             border-radius: 4px;
         }
 
-        .form-input, .form-textarea {
+        .form-input {
             width: 100%;
             min-height: 40px;
             padding: 9px 12px;
@@ -307,11 +310,11 @@
             background: #ffffff;
             transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
-        .form-input.mono, .form-textarea.mono {
+        .form-input.mono {
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-size: 0.8rem;
         }
-        .form-input:focus, .form-textarea:focus {
+        .form-input:focus {
             outline: none;
             border-color: var(--kai-orange, #f06400);
             box-shadow: 0 0 0 3px rgba(240, 100, 0, 0.12);
@@ -466,8 +469,8 @@
                 <!-- BANNER PORTAL -->
                 <div class="admin-portal-banner">
                     <div>
-                        <h1 class="admin-portal-title">Pengaturan Konfigurasi Backend</h1>
-                        <p class="admin-portal-subtitle">Kelola ID Spreadsheet, aturan dinasan KA, shift penyelia, dan cache tanpa mengubah kode Apps Script (<strong id="admin-email" style="color: var(--kai-orange, #f06400);">Admin</strong>)</p>
+                        <h1 class="admin-portal-title">Pengaturan Konfigurasi Sistem</h1>
+                        <p class="admin-portal-subtitle">Kelola sumber Spreadsheet Buku Cuti &amp; Program Dinasan, aturan dinasan KA, serta shift penyelia di Supabase (<strong id="admin-email" style="color: var(--kai-orange, #f06400);">Admin</strong>)</p>
                     </div>
                     <div class="admin-session-pill">
                         <span class="admin-session-dot"></span>
@@ -480,37 +483,16 @@
                     <button type="button" class="settings-tab-btn active" data-tab="tab-spreadsheet">1. Sumber Spreadsheet &amp; Sheet</button>
                     <button type="button" class="settings-tab-btn" data-tab="tab-operasional">2. Aturan Dinasan &amp; Premi KA</button>
                     <button type="button" class="settings-tab-btn" data-tab="tab-shift">3. Shift Penyelia &amp; Hak Akses</button>
-                    <button type="button" class="settings-tab-btn" data-tab="tab-sistem">4. Cache &amp; Retensi Log</button>
                 </div>
 
-                <form id="systemSettingsForm">
-                    <!-- TAB 1: SPREADSHEET ID -->
+                <form id="systemSettingsForm" autocomplete="off">
+                    <!-- TAB 1: SUMBER SPREADSHEET -->
                     <section id="tab-spreadsheet" class="settings-panel active">
                         <div class="panel-header">
                             <h2 class="panel-title">ID Google Spreadsheet &amp; Override Tab</h2>
-                            <p class="panel-desc">Masukkan hanya <strong>ID Spreadsheet</strong> (string acak di antara <code>/d/</code> dan <code>/edit</code> pada URL Google Sheets), bukan URL lengkap.</p>
+                            <p class="panel-desc">Masukkan hanya <strong>ID Spreadsheet</strong> (string di antara <code>/d/</code> dan <code>/edit</code> pada URL Google Sheets), bukan URL lengkap.</p>
                         </div>
                         <div class="form-grid">
-                            <div class="form-group">
-                                <label class="form-label" for="SPREADSHEET_DB_ID">Database Pegawai (ASP) <span class="key-tag">SPREADSHEET_DB_ID</span></label>
-                                <input type="text" id="SPREADSHEET_DB_ID" name="SPREADSHEET_DB_ID" class="form-input mono" required />
-                                <span class="form-help">Sumber utama data direktori awak KA, sertifikasi ASP, pegawai terbaik (EOTM), dan log aktivitas admin.</span>
-                                <div class="form-help-meta">
-                                    <span><strong>Tab yang dibaca:</strong> <code>Database</code>, <code>ASP</code>, <code>Sertifikasi</code>, <code>Progress Pengajuan</code>, <code>Pegawai Terbaik</code>, <code>RekapPegawai</code>, <code>Datalogger</code>.</span>
-                                    <span><strong>Dipakai di:</strong> Edit Database, Perhitungan Premi, &amp; Dropdown Awak Jadwal Dinasan.</span>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <label class="form-label" for="SPREADSHEET_O241_ID">Laporan Dinas (O241) &amp; Log <span class="key-tag">SPREADSHEET_O241_ID</span></label>
-                                <input type="text" id="SPREADSHEET_O241_ID" name="SPREADSHEET_O241_ID" class="form-input mono" required />
-                                <span class="form-help">Target penyimpanan input laporan harian penyelia (Awal/Akhir Dinas), data premi O241, dan log error sistem.</span>
-                                <div class="form-help-meta">
-                                    <span><strong>Tab yang dibaca/ditulis:</strong> <code>Form Awal Dinas</code>, <code>Form Akhir Dinas</code>, <code>System_Error_Log</code>.</span>
-                                    <span><strong>Dipakai di:</strong> Portal Penyelia Dinas, Cetak Laporan Harian, &amp; Rekap Premi.</span>
-                                </div>
-                            </div>
-
                             <div class="form-group">
                                 <label class="form-label" for="SPREADSHEET_JADWAL_SRC_ID">Sumber Jadwal Bulanan <span class="key-tag">SPREADSHEET_JADWAL_SRC_ID</span></label>
                                 <input type="text" id="SPREADSHEET_JADWAL_SRC_ID" name="SPREADSHEET_JADWAL_SRC_ID" class="form-input mono" required />
@@ -527,26 +509,16 @@
                                 <span class="form-help">File rekapitulasi ketidakhadiran/cuti bulanan yang otomatis menggantikan dinasan awak saat sinkronisasi jadwal.</span>
                                 <div class="form-help-meta">
                                     <span><strong>Nama tab per bulan:</strong> Otomatis mencocokkan alias bulan (misal <code>JAN</code>/<code>JANUARI</code>, <code>AGST</code>/<code>AGUSTUS</code>).</span>
-                                    <span><strong>Dipakai di:</strong> Proses sinkronisasi jadwal bulanan (<code>loadBukuCutiMap_</code>).</span>
+                                    <span><strong>Dipakai di:</strong> Proses sinkronisasi jadwal bulanan.</span>
                                 </div>
                             </div>
 
-                            <div class="form-group">
-                                <label class="form-label" for="EXTRA_GID_O241">GID Tab Ekstra O241 <span class="key-tag">EXTRA_GID_O241</span></label>
-                                <input type="text" id="EXTRA_GID_O241" name="EXTRA_GID_O241" class="form-input mono tabular-nums" />
-                                <span class="form-help">Angka unik setelah <code>#gid=</code> pada URL tab tambahan di file O241 yang ikut ditarik datanya saat kalkulasi premi.</span>
-                                <div class="form-help-meta">
-                                    <span><strong>Contoh nilai:</strong> <code>689842218</code> (hanya angka GID, kosongkan jika tidak ada tab ekstra).</span>
-                                    <span><strong>Dipakai di:</strong> API Perhitungan Premi awak KA.</span>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
+                            <div class="form-group full-width">
                                 <label class="form-label" for="SOURCE_SHEET_OVERRIDES">Override Nama Tab Bulan (JSON) <span class="key-tag">SOURCE_SHEET_OVERRIDES</span></label>
                                 <input type="text" id="SOURCE_SHEET_OVERRIDES" name="SOURCE_SHEET_OVERRIDES" class="form-input mono" placeholder='{"desember":"Desembernataru"}' />
                                 <span class="form-help">Pemetaan khusus jika nama tab di file Sumber Jadwal berbeda dari nama bulan standar (misal periode Nataru atau Lebaran).</span>
                                 <div class="form-help-meta">
-                                    <span><strong>Aturan penulisan:</strong> Wajib JSON valid dengan tanda petik ganda (<code>"</code>). Key nama bulan wajib huruf kecil tanpa spasi, contoh: <code>{"desember":"Desembernataru","april":"AprilLebaran"}</code>.</span>
+                                    <span><strong>Aturan penulisan:</strong> Wajib JSON valid berupa objek dengan tanda petik ganda (<code>"</code>). Key nama bulan huruf kecil tanpa spasi, contoh: <code>{"desember":"Desembernataru","april":"AprilLebaran"}</code>.</span>
                                     <span><strong>Dipakai di:</strong> Pencarian otomatis tab bulan saat sinkronisasi jadwal.</span>
                                 </div>
                             </div>
@@ -565,7 +537,7 @@
                                 <input type="text" id="KEDUDUKAN_FILTER" name="KEDUDUKAN_FILTER" class="form-input" required />
                                 <span class="form-help">Kata kunci unit kerja untuk menyaring pegawai yang berhak login sebagai penyelia dan sebagai nilai kedudukan default.</span>
                                 <div class="form-help-meta">
-                                    <span><strong>Contoh nilai:</strong> <code>UPT CREW KA KIS</code> (harus cocok dengan kolom <code>KEDUDUKAN</code> di sheet Database).</span>
+                                    <span><strong>Contoh nilai:</strong> <code>UPT CREW KA KIS</code></span>
                                     <span><strong>Dipakai di:</strong> Validasi login penyelia &amp; pengisian otomatis form dinas.</span>
                                 </div>
                             </div>
@@ -575,7 +547,7 @@
                                 <input type="text" id="CUTI_CODES" name="CUTI_CODES" class="form-input mono" />
                                 <span class="form-help">Daftar kode sel pada Buku Cuti yang diakui sistem untuk melepaskan awak dari dinasan KA dan memindahkannya ke baris Cuti/CSK.</span>
                                 <div class="form-help-meta">
-                                    <span><strong>Contoh nilai:</strong> <code>CT, ITMB, TMS, M, CSK</code> (kode di luar daftar ini pada buku cuti akan diabaikan).</span>
+                                    <span><strong>Contoh nilai:</strong> <code>CT, ITMB, TMS, M, CSK</code></span>
                                     <span><strong>Dipakai di:</strong> Sinkronisasi jadwal dinasan bulanan.</span>
                                 </div>
                             </div>
@@ -585,7 +557,7 @@
                                 <input type="text" id="DUAL_PREMI_CODES" name="DUAL_PREMI_CODES" class="form-input mono" />
                                 <span class="form-help">Kode dinasan yang memiliki perjalanan pulang-pergi atau dua komponen perhitungan premi dalam satu siklus dinasan.</span>
                                 <div class="form-help-meta">
-                                    <span><strong>Contoh nilai:</strong> <code>1 A/B, 1A/B, 4A/B, 4 A/B, 8A/B, 8 A/B, 11A/B, 11 A/B, 21, 22</code> (tulis variasi dengan/tanpa spasi jika penulisan di sheet bervariasi).</span>
+                                    <span><strong>Contoh nilai:</strong> <code>1 A/B, 1A/B, 4A/B, 4 A/B, 8A/B, 8 A/B, 11A/B, 11 A/B, 21, 22</code></span>
                                     <span><strong>Dipakai di:</strong> Modul perhitungan &amp; rekapitulasi premi awak KA.</span>
                                 </div>
                             </div>
@@ -621,30 +593,30 @@
                         <div class="form-grid">
                             <div class="form-group">
                                 <label class="form-label" for="SHIFT_PAGI_MULAI">Jam Mulai Shift Pagi (WIB) <span class="key-tag">SHIFT_PAGI_MULAI</span></label>
-                                <input type="number" min="0" max="23" id="SHIFT_PAGI_MULAI" name="SHIFT_PAGI_MULAI" class="form-input tabular-nums" required />
+                                <input type="number" min="0" max="23" step="1" id="SHIFT_PAGI_MULAI" name="SHIFT_PAGI_MULAI" class="form-input tabular-nums" required />
                                 <span class="form-help">Batas awal jam masuk dinas penyelia Pagi (format 24 jam, angka bulat 0–23).</span>
                                 <div class="form-help-meta">
-                                    <span><strong>Contoh nilai:</strong> <code>6</code> berarti Shift Pagi berlaku mulai pukul <code>06:00</code> sampai sebelum jam mulai Shift Siang.</span>
-                                    <span><strong>Dipakai di:</strong> Auto-tag kolom <code>Dinasan Penyelia</code> &amp; filter tanda tangan cetak laporan harian.</span>
+                                    <span><strong>Contoh nilai:</strong> <code>6</code> berarti mulai pukul <code>06:00</code> sampai sebelum jam mulai Shift Siang.</span>
+                                    <span><strong>Dipakai di:</strong> Auto-tag kolom <code>Dinasan Penyelia</code> &amp; tanda tangan cetak laporan harian.</span>
                                 </div>
                             </div>
 
                             <div class="form-group">
                                 <label class="form-label" for="SHIFT_SIANG_MULAI">Jam Mulai Shift Siang (WIB) <span class="key-tag">SHIFT_SIANG_MULAI</span></label>
-                                <input type="number" min="0" max="23" id="SHIFT_SIANG_MULAI" name="SHIFT_SIANG_MULAI" class="form-input tabular-nums" required />
+                                <input type="number" min="0" max="23" step="1" id="SHIFT_SIANG_MULAI" name="SHIFT_SIANG_MULAI" class="form-input tabular-nums" required />
                                 <span class="form-help">Batas awal jam masuk dinas penyelia Siang (format 24 jam, angka bulat 0–23).</span>
                                 <div class="form-help-meta">
-                                    <span><strong>Contoh nilai:</strong> <code>14</code> berarti Shift Siang berlaku mulai pukul <code>14:00</code> sampai sebelum jam mulai Shift Malam.</span>
-                                    <span><strong>Dipakai di:</strong> Auto-tag kolom <code>Dinasan Penyelia</code> &amp; filter tanda tangan cetak laporan harian.</span>
+                                    <span><strong>Contoh nilai:</strong> <code>14</code> berarti mulai pukul <code>14:00</code> sampai sebelum jam mulai Shift Malam.</span>
+                                    <span><strong>Dipakai di:</strong> Auto-tag kolom <code>Dinasan Penyelia</code> &amp; tanda tangan cetak laporan harian.</span>
                                 </div>
                             </div>
 
                             <div class="form-group">
                                 <label class="form-label" for="SHIFT_MALAM_MULAI">Jam Mulai Shift Malam (WIB) <span class="key-tag">SHIFT_MALAM_MULAI</span></label>
-                                <input type="number" min="0" max="23" id="SHIFT_MALAM_MULAI" name="SHIFT_MALAM_MULAI" class="form-input tabular-nums" required />
+                                <input type="number" min="0" max="23" step="1" id="SHIFT_MALAM_MULAI" name="SHIFT_MALAM_MULAI" class="form-input tabular-nums" required />
                                 <span class="form-help">Batas awal jam masuk dinas penyelia Malam lintas hari (format 24 jam, angka bulat 0–23).</span>
                                 <div class="form-help-meta">
-                                    <span><strong>Contoh nilai:</strong> <code>22</code> berarti input pukul <code>22:00–23:59</code> hari H dan <code>00:00–05:59</code> hari H+1 otomatis masuk ke laporan Shift Malam tanggal H.</span>
+                                    <span><strong>Contoh nilai:</strong> <code>22</code> berarti input pukul <code>22:00–23:59</code> hari H dan <code>00:00–05:59</code> hari H+1 masuk ke laporan tanggal H.</span>
                                     <span><strong>Dipakai di:</strong> Pengelompokan laporan lintas tengah malam pada Cetak Awal/Akhir Dinas.</span>
                                 </div>
                             </div>
@@ -652,10 +624,10 @@
                             <div class="form-group full-width">
                                 <label class="form-label" for="ALLOWED_ROLES_PENYELIA">Jabatan Diizinkan Login Portal Penyelia <span class="key-tag">ALLOWED_ROLES_PENYELIA</span></label>
                                 <input type="text" id="ALLOWED_ROLES_PENYELIA" name="ALLOWED_ROLES_PENYELIA" class="form-input" />
-                                <span class="form-help">Daftar persis nama jabatan (pada kolom <code>JABATAN</code> sheet Database) yang diizinkan masuk menggunakan NIPP di Portal Penyelia Dinas.</span>
+                                <span class="form-help">Daftar persis nama jabatan yang diizinkan masuk menggunakan NIPP di Portal Penyelia Dinas.</span>
                                 <div class="form-help-meta">
-                                    <span><strong>Contoh nilai:</strong> <code>KUPT CREW KA, PENYELIA INSTRUKTUR, PENYELIA DINAS</code> (pisahkan dengan koma).</span>
-                                    <span><strong>Dipakai di:</strong> Endpoint otentikasi NIPP <code>loginPenyelia</code>.</span>
+                                    <span><strong>Contoh nilai:</strong> <code>KUPT CREW KA, PENYELIA INSTRUKTUR, PENYELIA DINAS</code></span>
+                                    <span><strong>Dipakai di:</strong> Validasi login portal penyelia.</span>
                                 </div>
                             </div>
 
@@ -664,37 +636,8 @@
                                 <input type="text" id="PENYELIA_R_JABATAN" name="PENYELIA_R_JABATAN" class="form-input" />
                                 <span class="form-help">Daftar jabatan yang dimasukkan ke dalam kelompok Penyelia R pada perhitungan dan rekapitulasi premi bulanan.</span>
                                 <div class="form-help-meta">
-                                    <span><strong>Contoh nilai:</strong> <code>PENYELIA DINAS, PENYELIA INSTRUKTUR</code> (biasanya tidak menyertakan KUPT).</span>
-                                    <span><strong>Dipakai di:</strong> API Perhitungan Premi awak KA.</span>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- TAB 4: CACHE & RETENSI LOG -->
-                    <section id="tab-sistem" class="settings-panel">
-                        <div class="panel-header">
-                            <h2 class="panel-title">Performa Cache &amp; Retensi Log Error</h2>
-                            <p class="panel-desc">Mengatur kecepatan akses API Google Apps Script dan menjaga ukuran sheet log agar tidak membebani kuota eksekusi.</p>
-                        </div>
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label class="form-label" for="CACHE_TTL_SECONDS">Durasi Cache Data Master &amp; ASP (Detik) <span class="key-tag">CACHE_TTL_SECONDS</span></label>
-                                <input type="number" min="60" max="21600" id="CACHE_TTL_SECONDS" name="CACHE_TTL_SECONDS" class="form-input tabular-nums" required />
-                                <span class="form-help">Lama penyimpanan sementara data master/premi di memori cache Apps Script sebelum mengambil ulang data terbaru dari Google Sheets.</span>
-                                <div class="form-help-meta">
-                                    <span><strong>Rekomendasi nilai:</strong> <code>900</code> (15 menit). Nilai kecil (misal <code>120</code>) membuat perubahan sheet cepat muncul tapi kuota baca Google lebih sering terpakai; maksimal <code>21600</code> (6 jam).</span>
-                                    <span><strong>Dipakai di:</strong> Cache response API Premi &amp; Master Data.</span>
-                                </div>
-                            </div>
-
-                            <div class="form-group">
-                                <label class="form-label" for="LOG_MAX_ROWS">Batas Maksimal Baris System_Error_Log <span class="key-tag">LOG_MAX_ROWS</span></label>
-                                <input type="number" min="100" max="10000" id="LOG_MAX_ROWS" name="LOG_MAX_ROWS" class="form-input tabular-nums" required />
-                                <span class="form-help">Jumlah maksimal riwayat error dan peringatan yang disimpan di sheet <code>System_Error_Log</code> (file O241).</span>
-                                <div class="form-help-meta">
-                                    <span><strong>Rekomendasi nilai:</strong> <code>1000</code> baris. Jika jumlah baris melebihi batas ini, sistem otomatis menghapus baris log paling lama agar spreadsheet tetap ringan.</span>
-                                    <span><strong>Dipakai di:</strong> Fungsi pencatatan error terpusat <code>writeSystemLog()</code>.</span>
+                                    <span><strong>Contoh nilai:</strong> <code>PENYELIA DINAS, PENYELIA INSTRUKTUR</code></span>
+                                    <span><strong>Dipakai di:</strong> Modul perhitungan premi awak KA.</span>
                                 </div>
                             </div>
                         </div>
@@ -718,35 +661,31 @@
         </main>
     </div>
 
-    <script>
-        // GANTI DENGAN URL DEPLOYMENT WEB APP Edit_Database.gs ANDA
-        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5n0dQOljQC5akl_34b71_kIzSPeCwJ2e_rZ4BfG-EOjy9_V7Cjg1pPHf8EepoLdmZvw/exec";
+    <script src="../js/supabase-config.js"></script>
 
-        const FALLBACK_CONFIG = {
-            SPREADSHEET_DB_ID: "1g4GYx89S9pRe4214Z7DKAPoFP84fP4JyUjCzp-THIBM",
-            SPREADSHEET_O241_ID: "1qKM_9oQ1xoBk9z4PxIqCGnpnnJbjHPpu2H0p-ErB-2E",
-            SPREADSHEET_JADWAL_SRC_ID: "1oi1j02KlxS4KVtyYVico_H4KzPZN_-ZB1p3RvnzN6tg",
-            SPREADSHEET_CUTI_ID: "1X_NX9VxRqUX5jtBNjyQU3pHPaz6btw6Y",
-            EXTRA_GID_O241: "689842218",
+    <script>
+        const FALLBACK_CONFIG = Object.freeze({
+            SPREADSHEET_JADWAL_SRC_ID: "",
+            SPREADSHEET_CUTI_ID: "",
             SOURCE_SHEET_OVERRIDES: '{"desember":"Desembernataru"}',
             KEDUDUKAN_FILTER: "UPT CREW KA KIS",
+            CUTI_CODES: "CT, ITMB, TMS, M, CSK",
             DUAL_PREMI_CODES: "1 A/B, 1A/B, 4A/B, 4 A/B, 8A/B, 8 A/B, 11A/B, 11 A/B, 21, 22",
             SEREP_DINASAN_CODES: "15, 16, 18, 20, 21",
             IGNORED_NOTIF_KA: "LU1001, U55",
-            CUTI_CODES: "CT, ITMB, TMS, M, CSK",
             SHIFT_PAGI_MULAI: "6",
             SHIFT_SIANG_MULAI: "14",
             SHIFT_MALAM_MULAI: "22",
             ALLOWED_ROLES_PENYELIA: "KUPT CREW KA, PENYELIA INSTRUKTUR, PENYELIA DINAS",
-            PENYELIA_R_JABATAN: "PENYELIA DINAS, PENYELIA INSTRUKTUR",
-            CACHE_TTL_SECONDS: "900",
-            LOG_MAX_ROWS: "1000"
-        };
+            PENYELIA_R_JABATAN: "PENYELIA DINAS, PENYELIA INSTRUKTUR"
+        });
+        const SHEET_ID_PATTERN = /^[a-zA-Z0-9_-]{15,}$/;
+        const SHIFT_KEYS = ["SHIFT_PAGI_MULAI", "SHIFT_SIANG_MULAI", "SHIFT_MALAM_MULAI"];
 
         // Sidebar toggle
         const btnToggle = document.getElementById("btn-toggle-menu");
         const sidebar = document.getElementById("app-sidebar");
-        btnToggle?.addEventListener("click", () => sidebar.classList.toggle("collapsed"));
+        btnToggle?.addEventListener("click", () => sidebar?.classList.toggle("collapsed"));
 
         // Tab switcher
         document.querySelectorAll(".settings-tab-btn").forEach((btn) => {
@@ -765,19 +704,86 @@
             });
         }
 
+        function validateSettings(payload) {
+            for (const idKey of ["SPREADSHEET_JADWAL_SRC_ID", "SPREADSHEET_CUTI_ID"]) {
+                if (!SHEET_ID_PATTERN.test(payload[idKey])) {
+                    return `Format ${idKey} tidak valid. Masukkan hanya ID Spreadsheet (bukan URL lengkap).`;
+                }
+            }
+
+            const overrideRaw = payload.SOURCE_SHEET_OVERRIDES;
+            if (overrideRaw) {
+                try {
+                    const parsed = JSON.parse(overrideRaw);
+                    if (typeof parsed !== "object" || Array.isArray(parsed) || parsed === null) {
+                        return "Override Nama Tab Bulan harus berupa objek JSON.";
+                    }
+                    for (const [k, v] of Object.entries(parsed)) {
+                        if (typeof k !== "string" || typeof v !== "string" || !k.trim() || !v.trim()) {
+                            return "Key dan value pada Override Nama Tab Bulan harus berupa teks tidak kosong.";
+                        }
+                    }
+                    payload.SOURCE_SHEET_OVERRIDES = JSON.stringify(parsed);
+                } catch {
+                    return 'Format JSON salah pada Override Nama Tab Bulan. Contoh: {"desember":"Desembernataru"}';
+                }
+            } else {
+                payload.SOURCE_SHEET_OVERRIDES = "{}";
+            }
+
+            if (!payload.ALLOWED_ROLES_PENYELIA) {
+                return "Jabatan Diizinkan Login Portal Penyelia tidak boleh kosong.";
+            }
+            if (!payload.PENYELIA_R_JABATAN) {
+                return "Jabatan Daftar Penyelia R (Premi) tidak boleh kosong.";
+            }
+
+            for (const sKey of SHIFT_KEYS) {
+                const num = Number(payload[sKey]);
+                if (!Number.isInteger(num) || num < 0 || num > 23) {
+                    return `Nilai ${sKey} harus berupa angka bulat antara 0 sampai 23.`;
+                }
+                payload[sKey] = String(num);
+            }
+
+            const pagi = Number(payload.SHIFT_PAGI_MULAI);
+            const siang = Number(payload.SHIFT_SIANG_MULAI);
+            const malam = Number(payload.SHIFT_MALAM_MULAI);
+            if (!(pagi < siang && siang < malam)) {
+                return "Urutan jam shift tidak valid. Pastikan Shift Pagi < Shift Siang < Shift Malam.";
+            }
+
+            return null;
+        }
+
         window.loadSystemSettings = async function () {
             const statusEl = document.getElementById("settingsSyncStatus");
+            const db = window.supabaseClient;
             populateForm(FALLBACK_CONFIG);
+
+            if (!db) {
+                if (statusEl) statusEl.textContent = "Supabase belum terinisialisasi";
+                return;
+            }
+
             try {
-                const res = await fetch(`${APPS_SCRIPT_URL}?action=getSystemSettings`);
-                const json = await res.json();
-                if (json.status === "success" && json.data) {
-                    populateForm(json.data);
-                    if (statusEl) statusEl.textContent = "Tersinkronisasi dengan Spreadsheet";
-                } else {
-                    if (statusEl) statusEl.textContent = "Mode Konfigurasi Default";
-                }
+                const { data, error } = await db
+                    .from("system_settings")
+                    .select("key, value");
+
+                if (error) throw error;
+
+                const cfg = { ...FALLBACK_CONFIG };
+                (data || []).forEach((row) => {
+                    if (Object.prototype.hasOwnProperty.call(FALLBACK_CONFIG, row.key)) {
+                        cfg[row.key] = String(row.value ?? "");
+                    }
+                });
+
+                populateForm(cfg);
+                if (statusEl) statusEl.textContent = "Tersinkronisasi dengan Supabase";
             } catch (err) {
+                console.error("Gagal memuat konfigurasi:", err);
                 if (statusEl) statusEl.textContent = "Offline / Menggunakan Default";
             }
         };
@@ -800,18 +806,16 @@
         document.getElementById("systemSettingsForm")?.addEventListener("submit", async (e) => {
             e.preventDefault();
 
-            // Validasi JSON pada SOURCE_SHEET_OVERRIDES
-            const overrideRaw = document.getElementById("SOURCE_SHEET_OVERRIDES").value.trim();
-            if (overrideRaw) {
-                try {
-                    const parsed = JSON.parse(overrideRaw);
-                    if (typeof parsed !== "object" || Array.isArray(parsed) || parsed === null) {
-                        throw new Error("Harus berupa objek JSON");
-                    }
-                } catch (jsonErr) {
-                    Swal.fire("Format JSON Salah", "Kolom Override Nama Tab Bulan harus berupa objek JSON valid, contoh: {\"desember\":\"Desembernataru\"}", "error");
-                    return;
-                }
+            const payload = {};
+            Object.keys(FALLBACK_CONFIG).forEach((key) => {
+                const el = document.getElementById(key);
+                payload[key] = el ? el.value.trim() : FALLBACK_CONFIG[key];
+            });
+
+            const validationError = validateSettings(payload);
+            if (validationError) {
+                Swal.fire("Validasi Gagal", validationError, "error");
+                return;
             }
 
             const btnSave = document.getElementById("btnSaveSettings");
@@ -821,40 +825,37 @@
 
             try {
                 const user = window.auth?.currentUser;
+                const db = window.supabaseClient;
                 if (!user) throw new Error("Sesi login tidak ditemukan. Silakan login ulang.");
-                const authToken = await user.getIdToken();
+                if (!db) throw new Error("Supabase client belum terinisialisasi.");
 
-                const settingsPayload = {};
-                Object.keys(FALLBACK_CONFIG).forEach((key) => {
-                    const el = document.getElementById(key);
-                    if (el) settingsPayload[key] = el.value.trim();
-                });
+                const nowIso = new Date().toISOString();
+                const rows = Object.keys(FALLBACK_CONFIG).map((key) => ({
+                    key,
+                    value: payload[key],
+                    updated_at: nowIso,
+                    updated_by: user.email || "unknown"
+                }));
 
-                const res = await fetch(APPS_SCRIPT_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({
-                        action: "saveSystemSettings",
-                        authToken: authToken,
-                        updatedBy: user.email,
-                        settings: settingsPayload
-                    })
-                });
+                const { error } = await db
+                    .from("system_settings")
+                    .upsert(rows, { onConflict: "key" });
 
-                const json = await res.json();
-                if (json.status === "success") {
-                    document.getElementById("settingsSyncStatus").textContent = "Tersimpan (" + new Date().toLocaleTimeString("id-ID") + ")";
-                    Swal.fire({
-                        title: "Konfigurasi Disimpan",
-                        text: json.message || "Perubahan pengaturan berhasil disimpan ke Spreadsheet dan cache telah diperbarui.",
-                        icon: "success",
-                        confirmButtonColor: "#1C2A5F"
-                    });
-                } else {
-                    throw new Error(json.message || "Gagal menyimpan pengaturan.");
+                if (error) throw error;
+
+                const statusEl = document.getElementById("settingsSyncStatus");
+                if (statusEl) {
+                    statusEl.textContent = "Tersimpan (" + new Date().toLocaleTimeString("id-ID") + ")";
                 }
+
+                Swal.fire({
+                    title: "Konfigurasi Disimpan",
+                    text: "Perubahan pengaturan berhasil disimpan ke Supabase.",
+                    icon: "success",
+                    confirmButtonColor: "#1C2A5F"
+                });
             } catch (err) {
-                Swal.fire("Gagal Menyimpan", err.message, "error");
+                Swal.fire("Gagal Menyimpan", err?.message || "Gagal menyimpan ke Supabase.", "error");
             } finally {
                 btnSave.disabled = false;
                 btnSave.innerHTML = originalBtnHtml;

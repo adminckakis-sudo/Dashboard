@@ -7,8 +7,8 @@
     <link rel="stylesheet" href="../css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="shortcut icon" href="./favicon.ico" />
-    <link rel="apple-touch-icon" href="./favicon.ico" />
+    <link rel="shortcut icon" href="../favicon.ico" />
+    <link rel="apple-touch-icon" href="../favicon.ico" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -747,7 +747,6 @@ body.is-dragging *,
                 <span>Memuat struktur organisasi...</span>
             </div>
             <div class="dashboard-content" id="main-content">
-                <div class="dashboard-content" id="main-content">
                 <div class="so-physical-wrapper" id="so-physical-wrapper">
                     <div class="so-board-header">
                         <div class="so-board-title" style="width:100%;">
@@ -829,6 +828,9 @@ body.is-dragging *,
     </div>
 
     <!-- SCRIPT UTAMA -->
+     <!-- SCRIPT UTAMA & SUPABASE -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/supabase-config.js"></script>
     <script src="../js/main.js"></script>
 
     <!-- LOGIKA STRUKTUR ORGANISASI -->
@@ -846,8 +848,6 @@ body.is-dragging *,
             }
         }
     (function() {
-        const URL_DATABASE = 'https://docs.google.com/spreadsheets/d/1g4GYx89S9pRe4214Z7DKAPoFP84fP4JyUjCzp-THIBM/export?format=csv&gid=1567798541';
-        const URL_SERTIFIKASI = 'https://docs.google.com/spreadsheets/d/1g4GYx89S9pRe4214Z7DKAPoFP84fP4JyUjCzp-THIBM/export?format=csv&gid=392940711';
 
         function getBaseAssetsFolder() {
             const path = window.location.pathname;
@@ -859,9 +859,10 @@ body.is-dragging *,
 
         function generateInitialsAvatarSvg(nama) {
             const words = (nama || 'Pegawai').trim().split(/\s+/);
-            const initials = words.length >= 2 
-                ? (words[0][0] + words[1][0]).toUpperCase() 
-                : (words[0].substring(0, 2)).toUpperCase();
+            const initials = (words.length >= 2
+                ? (words[0][0] + words[1][0]).toUpperCase()
+                : (words[0].substring(0, 2)).toUpperCase()
+            ).replace(/[^A-Z0-9]/g, '') || 'PG';
             
             const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="130" height="130" viewBox="0 0 130 130">' +
                 '<defs><linearGradient id="kaiGrad" x1="0%" y1="0%" x2="100%" y2="100%">' +
@@ -921,12 +922,6 @@ function escapeHtml(str) {
                 '</div>';
         }
 
-        function parseCSVLine(line) {
-            return line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(function(col) {
-                return col ? col.replace(/^"|"$/g, '').trim() : '';
-            });
-        }
-
         const lightboxModal = document.getElementById('so-lightbox-modal');
         const lightboxImg = document.getElementById('so-lightbox-img');
         const lightboxName = document.getElementById('lightbox-person-name');
@@ -973,148 +968,141 @@ function escapeHtml(str) {
         });
 
         async function muatStrukturOrganisasi() {
+            const db = window.supabaseClient;
+            if (!db) {
+                console.error('Supabase client belum terinisialisasi.');
+                return;
+            }
+
             try {
-                const [resDb, resSert] = await Promise.all([
-                    fetch(URL_DATABASE),
-                    fetch(URL_SERTIFIKASI)
-                ]);
+                const { data: rows, error } = await db
+                    .from('v_direktori_personel')
+                    .select('*')
+                    .eq('kedudukan', 'KIS')
+                    .order('urutan_jabatan', { ascending: true });
 
-                const csvDbText = await resDb.text();
-                const csvSertText = await resSert.text();
+                if (error) throw error;
 
-                const dbLines = csvDbText.split('\n');
-                const sertLines = csvSertText.split('\n');
+                const kuptCardEl = document.getElementById('kupt-card-container');
+                const instrukturWrapper = document.getElementById('so-instruktur-wrapper');
+                const penyeliaWrapper = document.getElementById('so-penyelia-wrapper');
 
-                const sertifikasiMap = {};
-                for (let j = 1; j < sertLines.length; j++) {
-                    const line = sertLines[j].trim();
-                    if (!line) continue;
-                    const cols = parseCSVLine(line);
-                    if (cols.length >= 3) {
-                        const nipp = cols[2].replace(/\D/g, '');
-                        if (nipp) {
-                            sertifikasiMap[nipp] = {
-                                tingkat: cols[4] || '-',
-                                expired: cols[6] || '-',
-                                noAsp: cols[7] || '-'
-                            };
-                        }
-                    }
-                }
-
-                const kuptCardEl = document.getElementById("kupt-card-container");
-                const instrukturWrapper = document.getElementById("so-instruktur-wrapper");
-                const penyeliaWrapper = document.getElementById("so-penyelia-wrapper");
-
-                if (instrukturWrapper) instrukturWrapper.innerHTML = "";
-                if (penyeliaWrapper) penyeliaWrapper.innerHTML = "";
+                if (instrukturWrapper) instrukturWrapper.innerHTML = '';
+                if (penyeliaWrapper) penyeliaWrapper.innerHTML = '';
 
                 const listInstruktur = [];
                 const listPenyelia = [];
                 const listMasinis = [];
 
-                for (let i = 1; i < dbLines.length; i++) {
-                    const line = dbLines[i].trim();
-                    if (!line) continue;
+                const dataTerurut = typeof urutkanDataPegawai === 'function'
+                    ? urutkanDataPegawai(rows || [])
+                    : (rows || []);
 
-                    const cols = parseCSVLine(line);
+                dataTerurut.forEach(function(row) {
+                    const nama = String(row.nama || '').trim();
+                    const nippClean = String(row.nipp || '').replace(/\D/g, '').trim();
+                    const jabatan = String(row.jabatan || '').toUpperCase().trim();
+                    const binaan = String(row.binaan || '').toUpperCase().trim();
+                    
 
-                    if (cols.length >= 5) {
-                        const nama = cols[1] || '';
-                        const nipp = cols[2] || '';
-                        const ttl = cols[3] || '-';
-                        const jabatan = (cols[4] || '').toUpperCase();
-                        const pendidikan = cols[5] || '-';
-                        const mulaiKerja = cols[6] || '-';
-                        const binaan = (cols[7] || '').toUpperCase();
+                    if (!nippClean || nippClean.length < 4) return;
 
-                        const nippClean = nipp.replace(/\D/g, '');
+                    const ttlStr = [row.tempat_lahir, row.tanggal_lahir
+                        ? new Date(row.tanggal_lahir).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+                        : ''].filter(Boolean).join(', ') || '-';
 
-                        if (nippClean !== '' && nippClean.length >= 4) {
-                            const dataSert = sertifikasiMap[nippClean] || { tingkat: '-', expired: '-', noAsp: '-' };
+                    const mulaiKerjaStr = row.mulai_bekerja
+                        ? new Date(row.mulai_bekerja).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+                        : '-';
 
-                            const pData = {
-                                nama: nama,
-                                nipp: nippClean,
-                                ttl: ttl,
-                                jabatan: jabatan,
-                                pendidikan: pendidikan,
-                                mulaiKerja: mulaiKerja,
-                                binaan: binaan,
-                                tingkat: dataSert.tingkat,
-                                expired: dataSert.expired,
-                                noAsp: dataSert.noAsp
-                            };
+                    const rawExpired = row.tanggal_berlaku_sd || row.tanggal_expired;
+                    const expiredStr = rawExpired
+                        ? new Date(rawExpired).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+                        : '-';
 
-                            if (jabatan.includes("KUPT")) {
-                                if (kuptCardEl) {
-                                    kuptCardEl.dataset.nama = pData.nama;
-                                    kuptCardEl.dataset.nipp = pData.nipp;
-                                    kuptCardEl.dataset.ttl = pData.ttl;
-                                    kuptCardEl.dataset.jabatan = pData.jabatan;
-                                    kuptCardEl.dataset.pendidikan = pData.pendidikan;
-                                    kuptCardEl.dataset.mulaiKerja = pData.mulaiKerja;
-                                    kuptCardEl.dataset.tingkat = pData.tingkat;
-                                    kuptCardEl.dataset.expired = pData.expired;
-                                    kuptCardEl.dataset.noAsp = pData.noAsp;
+                    const pData = {
+                        nama: nama,
+                        nipp: nippClean,
+                        ttl: ttlStr,
+                        jabatan: jabatan,
+                        pendidikan: row.pendidikan || '-',
+                        mulaiKerja: mulaiKerjaStr,
+                        binaan: binaan,
+                        tingkat: row.tingkat_asp || row.tingkat || '-',
+                        expired: expiredStr,
+                        noAsp: row.no_asp || '-'
+                    };
 
-                                    kuptCardEl.innerHTML = createAvatarHtml(nama, nippClean) +
-                                        '<div class="so-role">KUPT CREW KA KELAS C KISARAN</div>' +
-                                        '<div class="so-name">' + nama + '</div>' +
-                                        '<div class="so-nipp">NIPP. ' + nippClean + '</div>';
-                                }
-                            } else if (jabatan.includes("INSTRUKTUR")) {
-                                listInstruktur.push(pData);
-                            } else if (jabatan.includes("PENYELIA") && !jabatan.includes("INSTRUKTUR")) {
-                                listPenyelia.push(pData);
-                            } else if (jabatan.includes("MASINIS") || jabatan.includes("ASP")) {
-                                listMasinis.push(pData);
-                            }
+                    if (jabatan.includes('KUPT')) {
+                        if (kuptCardEl) {
+                            Object.assign(kuptCardEl.dataset, {
+                                nama: pData.nama,
+                                nipp: pData.nipp,
+                                ttl: pData.ttl,
+                                jabatan: pData.jabatan,
+                                pendidikan: pData.pendidikan,
+                                mulaiKerja: pData.mulaiKerja,
+                                tingkat: pData.tingkat,
+                                expired: pData.expired,
+                                noAsp: pData.noAsp
+                            });
+
+                            kuptCardEl.innerHTML = createAvatarHtml(nama, nippClean) +
+                                '<div class="so-role">KUPT CREW KA KELAS C KISARAN</div>' +
+                                '<div class="so-name">' + escapeHtml(nama) + '</div>' +
+                                '<div class="so-nipp">NIPP. ' + escapeHtml(nippClean) + '</div>';
                         }
+                    } else if (jabatan.includes('INSTRUKTUR')) {
+                        listInstruktur.push(pData);
+                    } else if (jabatan.includes('PENYELIA') && !jabatan.includes('INSTRUKTUR')) {
+                        listPenyelia.push(pData);
+                    } else if (jabatan.includes('MASINIS') || jabatan.includes('ASP')) {
+                        listMasinis.push(pData);
                     }
-                }
+                });
 
+                // 1. Render Penyelia Dinas
                 if (penyeliaWrapper) {
                     listPenyelia.forEach(function(p) {
-                        penyeliaWrapper.innerHTML += '<div class="so-node-card card-penyelia-node" ' +
-                            'data-nama="' + p.nama + '" data-nipp="' + p.nipp + '" data-ttl="' + p.ttl + '" ' +
-                            'data-jabatan="' + p.jabatan + '" data-pendidikan="' + p.pendidikan + '" ' +
-                            'data-mulai-kerja="' + p.mulaiKerja + '" data-tingkat="' + p.tingkat + '" ' +
-                            'data-expired="' + p.expired + '" data-no-asp="' + p.noAsp + '">' +
+                        penyeliaWrapper.innerHTML +=
+                            '<div class="so-node-card card-penyelia-node" ' +
+                            'data-nama="' + escapeHtml(p.nama) + '" data-nipp="' + p.nipp + '" data-ttl="' + escapeHtml(p.ttl) + '" ' +
+                            'data-jabatan="' + escapeHtml(p.jabatan) + '" data-pendidikan="' + escapeHtml(p.pendidikan) + '" ' +
+                            'data-mulai-kerja="' + escapeHtml(p.mulaiKerja) + '" data-tingkat="' + escapeHtml(p.tingkat) + '" ' +
+                            'data-expired="' + escapeHtml(p.expired) + '" data-no-asp="' + escapeHtml(p.noAsp) + '">' +
                             createAvatarHtml(p.nama, p.nipp) +
                             '<div class="so-info">' +
                             '<div class="so-role">PENYELIA DINAS</div>' +
-                            '<div class="so-name">' + p.nama + '</div>' +
-                            '<div class="so-nipp">NIPP. ' + p.nipp + '</div>' +
-                            '</div>' +
-                            '</div>';
+                            '<div class="so-name">' + escapeHtml(p.nama) + '</div>' +
+                            '<div class="so-nipp">NIPP. ' + escapeHtml(p.nipp) + '</div>' +
+                            '</div></div>';
                     });
                 }
 
+                // 2. Render Penyelia Instruktur & Binaan
                 if (instrukturWrapper && listInstruktur.length > 0) {
                     listInstruktur.forEach(function(ins) {
                         const safeNameId = ins.nama.toLowerCase().replace(/[^a-z0-9]/g, '-');
                         const colId = 'grid-binaan-' + safeNameId;
 
-                        instrukturWrapper.innerHTML += '<div class="so-instruktur-column">' +
+                        instrukturWrapper.innerHTML +=
+                            '<div class="so-instruktur-column">' +
                             '<div class="so-node-card card-instruktur-node" ' +
-                            'data-nama="' + ins.nama + '" data-nipp="' + ins.nipp + '" data-ttl="' + ins.ttl + '" ' +
-                            'data-jabatan="' + ins.jabatan + '" data-pendidikan="' + ins.pendidikan + '" ' +
-                            'data-mulai-kerja="' + ins.mulaiKerja + '" data-tingkat="' + ins.tingkat + '" ' +
-                            'data-expired="' + ins.expired + '" data-no-asp="' + ins.noAsp + '">' +
+                            'data-nama="' + escapeHtml(ins.nama) + '" data-nipp="' + ins.nipp + '" data-ttl="' + escapeHtml(ins.ttl) + '" ' +
+                            'data-jabatan="' + escapeHtml(ins.jabatan) + '" data-pendidikan="' + escapeHtml(ins.pendidikan) + '" ' +
+                            'data-mulai-kerja="' + escapeHtml(ins.mulaiKerja) + '" data-tingkat="' + escapeHtml(ins.tingkat) + '" ' +
+                            'data-expired="' + escapeHtml(ins.expired) + '" data-no-asp="' + escapeHtml(ins.noAsp) + '">' +
                             createAvatarHtml(ins.nama, ins.nipp) +
                             '<div class="so-info">' +
                             '<div class="so-role">PENYELIA INSTRUKTUR</div>' +
-                            '<div class="so-name">' + ins.nama + '</div>' +
-                            '<div class="so-nipp">NIPP. ' + ins.nipp + '</div>' +
-                            '</div>' +
-                            '</div>' +
+                            '<div class="so-name">' + escapeHtml(ins.nama) + '</div>' +
+                            '<div class="so-nipp">NIPP. ' + escapeHtml(ins.nipp) + '</div>' +
+                            '</div></div>' +
                             '<div class="line-v-center" style="height: 16px;"></div>' +
                             '<div class="binaan-container">' +
                             '<div class="binaan-header">BINAAN</div>' +
                             '<div class="so-asp-grid" id="' + colId + '"></div>' +
-                            '</div>' +
-                            '</div>';
+                            '</div></div>';
                     });
 
                     listMasinis.forEach(function(m) {
@@ -1134,22 +1122,22 @@ function escapeHtml(str) {
                         }
 
                         if (targetGrid) {
-                            targetGrid.innerHTML += '<div class="card-asp" ' +
-                                'data-nama="' + m.nama + '" data-nipp="' + m.nipp + '" data-ttl="' + m.ttl + '" ' +
-                                'data-jabatan="' + m.jabatan + '" data-pendidikan="' + m.pendidikan + '" ' +
-                                'data-mulai-kerja="' + m.mulaiKerja + '" data-tingkat="' + m.tingkat + '" ' +
-                                'data-expired="' + m.expired + '" data-no-asp="' + m.noAsp + '">' +
+                            targetGrid.innerHTML +=
+                                '<div class="card-asp" ' +
+                                'data-nama="' + escapeHtml(m.nama) + '" data-nipp="' + m.nipp + '" data-ttl="' + escapeHtml(m.ttl) + '" ' +
+                                'data-jabatan="' + escapeHtml(m.jabatan) + '" data-pendidikan="' + escapeHtml(m.pendidikan) + '" ' +
+                                'data-mulai-kerja="' + escapeHtml(m.mulaiKerja) + '" data-tingkat="' + escapeHtml(m.tingkat) + '" ' +
+                                'data-expired="' + escapeHtml(m.expired) + '" data-no-asp="' + escapeHtml(m.noAsp) + '">' +
                                 createAvatarHtml(m.nama, m.nipp) +
-                                '<div class="so-role">' + m.jabatan + '</div>' +
-                                '<div class="so-name">' + m.nama + '</div>' +
-                                '<div class="so-nipp">NIPP. ' + m.nipp + '</div>' +
+                                '<div class="so-role">' + escapeHtml(m.jabatan) + '</div>' +
+                                '<div class="so-name">' + escapeHtml(m.nama) + '</div>' +
+                                '<div class="so-nipp">NIPP. ' + escapeHtml(m.nipp) + '</div>' +
                                 '</div>';
                         }
                     });
                 }
-
             } catch (err) {
-                console.error("Gagal memuat data struktur organisasi & sertifikasi:", err);
+                console.error('Gagal memuat struktur organisasi dari Supabase:', err);
             }
         }
 
@@ -1209,14 +1197,6 @@ function escapeHtml(str) {
             }
         }
 
-        function applyZoom(newScale) {
-            currentScale = Math.min(Math.max(newScale, minScale), maxScale);
-            updateTransform();
-        }
-
-        if (btnIn) btnIn.addEventListener("click", function() { applyZoom(currentScale + step); });
-        if (btnOut) btnOut.addEventListener("click", function() { applyZoom(currentScale - step); });
-        if (btnReset) btnReset.addEventListener("click", setInitialCenterPosition);
 
         let isMouseDown = false;
         let isDragged = false;

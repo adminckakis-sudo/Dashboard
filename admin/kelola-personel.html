@@ -4,266 +4,138 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kelola Database Personel - UPT Crew KA Kisaran</title>
+    <link rel="shortcut icon" href="../favicon.ico">
+    <link rel="apple-touch-icon" href="../favicon.ico">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="apple-touch-icon" href="../favicon.ico" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-    <!-- FIREBASE AUTH & GATEKEEPER -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import {
-            getAuth,
-            onAuthStateChanged,
-            signOut,
-            setPersistence,
-            browserLocalPersistence
-        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyAej1I-XTtLTrOBC-qx_omRByTkmQroBZE",
-            authDomain: "login-page-dashboard.firebaseapp.com",
-            projectId: "login-page-dashboard",
-            storageBucket: "login-page-dashboard.firebasestorage.app",
-            messagingSenderId: "817524864615",
-            appId: "1:817524864615:web:fc27233cbf881e726e06c2",
-            measurementId: "G-CLG98RXRNT"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        window.auth = auth;
-
-        const TIMEOUT_LIMIT = 15 * 60 * 1000;
-
-        function updateLastActiveTimestamp() {
-            localStorage.setItem("lastActiveTime", Date.now().toString());
-        }
-
-        window.addEventListener("beforeunload", updateLastActiveTimestamp);
-        document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "hidden") updateLastActiveTimestamp();
-        });
-
-        // WAJIB tunggu setPersistence selesai sebelum onAuthStateChanged
-        (async () => {
-            try {
-                await setPersistence(auth, browserLocalPersistence);
-            } catch (e) {
-                console.warn("Persistence error:", e);
-            }
-
-            onAuthStateChanged(auth, async (user) => {
-                const redirectTarget = encodeURIComponent(window.location.href);
-
-                if (!user) {
-                    window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
-                    return;
-                }
-
-                const lastActive = localStorage.getItem("lastActiveTime");
-                const now = Date.now();
-
-                if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
-                    localStorage.removeItem("lastActiveTime");
-                    await signOut(auth);
-                    window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
-                    return;
-                }
-
-                updateLastActiveTimestamp();
-
-                // Panggil fungsi inisialisasi khusus halaman ini jika ada
-                if (typeof window.initPageData === "function") {
-                    window.initPageData(user);
-                }
-            });
-        })();
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script type="module" src="../js/supabase-client.js"></script>
 
     <style>
         .table-controls {
-            display: flex;
-            justify-content: space-between;
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 16px; gap: 12px; flex-wrap: wrap;
+        }
+        .search-wrapper {
+            position: relative;
+            display: inline-flex;
             align-items: center;
-            margin-bottom: 16px;
-            gap: 12px;
-            flex-wrap: wrap;
+        }
+        .search-wrapper svg {
+            position: absolute;
+            left: 11px;
+            color: #64748b;
+            pointer-events: none;
         }
         .search-input {
-            padding: 8px 14px;
+            padding: 8px 14px 8px 34px;
             border: 1px solid #cbd5e1;
             border-radius: 6px;
             font-size: 0.85rem;
-            width: 280px;
+            font-family: inherit;
+            width: 300px;
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: var(--kai-orange, #f06400);
         }
         .btn-add {
-            background-color: #22c55e;
-            color: #fff;
-            border: none;
-            padding: 9px 16px;
-            border-radius: 6px;
-            font-weight: 700;
-            font-size: 0.85rem;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 6px;
+            background-color: #22c55e; color: #fff; border: none;
+            padding: 9px 16px; border-radius: 6px; font-weight: 700;
+            font-family: inherit;
+            font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+            transition: background-color 0.2s ease;
         }
         .btn-add:hover { background-color: #16a34a; }
+        .btn-add:disabled { opacity: 0.65; cursor: not-allowed; }
         .data-table-container {
-            overflow-x: auto;
-            background: #fff;
-            border-radius: 8px;
-            border: 1px solid #e2e8f0;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            overflow-x: auto; background: #fff; border-radius: 8px;
+            border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.82rem;
-        }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
         .data-table th, .data-table td {
-            padding: 12px 14px;
-            text-align: left;
-            border-bottom: 1px solid #e2e8f0;
-            white-space: nowrap;
+            padding: 12px 14px; text-align: left;
+            border-bottom: 1px solid #e2e8f0; white-space: nowrap;
         }
-        .data-table th {
-            background-color: #f8fafc;
-            color: var(--kai-blue, #0d1b2a);
-            font-weight: 700;
-        }
+        .data-table th { background-color: #f8fafc; color: var(--kai-blue, #0d1b2a); font-weight: 700; }
         .btn-action {
-            border: none;
-            padding: 5px 10px;
-            border-radius: 4px;
-            font-weight: 700;
-            font-size: 0.75rem;
-            cursor: pointer;
-            margin-right: 4px;
+            border: none; padding: 5px 10px; border-radius: 4px;
+            font-weight: 700; font-size: 0.75rem; cursor: pointer; margin-right: 4px;
+            display: inline-flex; align-items: center; gap: 5px; font-family: inherit;
         }
         .btn-edit { background: #3b82f6; color: #fff; }
+        .btn-edit:hover { background: #2563eb; }
         .btn-delete { background: #ef4444; color: #fff; }
-        
+        .btn-delete:hover { background: #dc2626; }
         .modal-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.5);
-            display: none;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: none;
+            justify-content: center; align-items: center; z-index: 1000;
         }
         .modal-content {
-            background: #fff;
-            border-radius: 8px;
-            width: 100%;
-            max-width: 650px;
-            max-height: 85vh;
-            overflow-y: auto;
-            padding: 0;
+            background: #fff; border-radius: 8px; width: 100%; max-width: 650px;
+            max-height: 85vh; overflow-y: auto; padding: 0;
             box-shadow: 0 10px 25px rgba(0,0,0,0.2);
         }
-
         .modal-header-custom {
-            background-color: var(--kai-blue, #0d1b2a);
-            color: #ffffff;
-            padding: 16px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-top-left-radius: 8px;
-            border-top-right-radius: 8px;
+            background-color: var(--kai-blue, #0d1b2a); color: #ffffff;
+            padding: 16px 20px; display: flex; justify-content: space-between;
+            align-items: center; border-top-left-radius: 8px; border-top-right-radius: 8px;
         }
-        .modal-header-custom h3 {
-            margin: 0;
-            font-size: 1.05rem;
-            font-weight: 700;
-            color: #ffffff !important;
-        }
+        .modal-header-custom h3 { margin: 0; font-size: 1.05rem; font-weight: 700; color: #ffffff !important; }
         .modal-close-btn {
-            background: rgba(255,255,255,0.15);
-            border: none;
-            color: #ffffff;
-            font-size: 1.2rem;
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: background 0.2s;
+            background: rgba(255,255,255,0.15); border: none; color: #ffffff;
+            font-size: 1.2rem; width: 30px; height: 30px; border-radius: 50%;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
         }
-        .modal-close-btn:hover {
-            background: rgba(255,255,255,0.3);
-        }
-        .modal-body-custom {
-            padding: 20px;
-        }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-        }
+        .modal-close-btn:hover { background: rgba(255,255,255,0.3); }
+        .modal-body-custom { padding: 20px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
         .form-group-full { grid-column: span 2; }
         .form-group-full label, .form-grid label {
-            display: block;
-            font-size: 0.8rem;
-            font-weight: 700;
-            margin-bottom: 4px;
-            color: #334155;
+            display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; color: #334155;
         }
         .form-grid input, .form-group-full input, .form-grid select, .form-group-full select {
-            width: 100%;
-            padding: 8px 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 0.82rem;
-            box-sizing: border-box;
-            font-family: inherit;
+            width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1;
+            border-radius: 6px; font-size: 0.82rem; box-sizing: border-box; font-family: inherit;
         }
         .setting-card {
-            background-color: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 20px 24px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-            margin-bottom: 24px;
+            background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;
+            padding: 20px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 24px;
         }
         .preview-eotm-box {
-            margin-top: 14px;
-            padding: 14px;
-            background: #f8fafc;
-            border: 1px dashed #cbd5e1;
-            border-radius: 6px;
-            display: flex;
-            align-items: center;
-            gap: 14px;
+            margin-top: 14px; padding: 14px; background: #f8fafc;
+            border: 1px dashed #cbd5e1; border-radius: 6px;
+            display: flex; align-items: center; gap: 14px;
         }
         .preview-avatar {
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 2px solid var(--kai-orange, #f06400);
-            background-color: #e2e8f0;
+            width: 56px; height: 56px; border-radius: 50%; object-fit: cover;
+            border: 2px solid var(--kai-orange, #f06400); background-color: #e2e8f0;
+        }
+        .badge-kis {
+            display: inline-block;
+            background: #fff7ed;
+            color: #c2410c;
+            border: 1px solid #fed7aa;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 9999px;
+            margin-left: 8px;
+            vertical-align: middle;
         }
     </style>
 </head>
 <body>
 
-    <!-- TOP HEADER -->
     <header class="top-header" role="banner">
         <div class="top-header-inner">
             <div class="header-left-group">
-                <button id="btn-toggle-menu" type="button" title="Buka/Tutup Menu" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer;">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <button id="btn-toggle-menu" type="button" title="Buka/Tutup Menu" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="3" y1="12" x2="21" y2="12"></line>
                         <line x1="3" y1="6" x2="21" y2="6"></line>
                         <line x1="3" y1="18" x2="21" y2="18"></line>
@@ -271,34 +143,34 @@
                 </button>
                 <div class="brand-affiliation">
                     <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
-                </div> 
+                </div>
             </div>
             <div class="header-right-group">
-                <button type="button" class="btn-logout" onclick="handleLogout()" style="background-color: #ef4444; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; cursor: pointer;">
-                    <i class="fa-solid fa-right-from-bracket"></i> Logout
+                <button type="button" class="btn-logout" onclick="handleLogout()" style="background-color: #ef4444; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-family: inherit;">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    Logout
                 </button>
             </div>
         </div>
     </header>
 
     <div class="app-layout-wrapper">
-        <!-- SIDEBAR -->
         <aside class="app-sidebar collapsed" id="app-sidebar" aria-label="Sidebar Navigasi">
             <div>
                 <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
-                
                 <nav style="display: flex; flex-direction: column; gap: 6px;">
                     <a href="../index.html" class="sidebar-item" title="Homepage">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                         <span class="sidebar-text">Homepage</span>
-                    </a>              
+                    </a>
                     <a href="./homepage-admin.html" class="sidebar-item active" title="Administrator">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14h-2v-2h2zm0-4h-2V7h2z"></path>
-                        </svg>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                         <span class="sidebar-text">Administrator</span>
                     </a>
-
                     <div class="sidebar-sub-menu" style="display: flex; flex-direction: column; gap: 2px; padding-left: 16px; margin-top: 2px; border-left: 2px solid rgba(240, 100, 0, 0.3);">
                         <a href="../penyelia-dinas/master-dinasan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Master Dinasan G43</span>
@@ -315,7 +187,7 @@
                         <a href="./import-asp.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Update Database ASP</span>
                         </a>
-                        </div>
+                    </div>
                 </nav>
             </div>
         </aside>
@@ -324,28 +196,41 @@
             <div class="dashboard-content">
                 <div class="section-header" style="margin-bottom: 20px;">
                     <div>
-                        <h1 class="section-title" style="font-size: 1.3rem; font-weight: 800; color: var(--kai-blue);">Kelola Database Personel Terpadu</h1>
+                        <h1 class="section-title" style="font-size: 1.3rem; font-weight: 800; color: var(--kai-blue);">
+                            Kelola Database Personel Terpadu
+                        </h1>
                     </div>
                 </div>
 
                 <!-- SECTION SETTING PEGAWAI TERBAIK BULANAN -->
                 <div class="setting-card">
-                    <h3 style="font-size: 1.05rem; color: var(--kai-blue, #0d1b2a); margin-bottom: 14px; font-weight: 700;">
-                        <i class="fa-solid fa-trophy" style="color: var(--kai-orange, #f06400);"></i> Pengaturan Pegawai Terbaik Bulanan
+                    <h3 style="font-size: 1.05rem; color: var(--kai-blue, #0d1b2a); margin-bottom: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--kai-orange, #f06400)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                            <path d="M4 22h16"></path>
+                            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                        </svg>
+                        Pengaturan Pegawai Terbaik Bulanan
                     </h3>
 
                     <form id="eotmForm">
                         <div class="form-group-full">
                             <label for="inputNippEotm">NIPP Pegawai Terbaik</label>
                             <div style="display: flex; gap: 8px;">
-                                <input type="text" id="inputNippEotm" placeholder="Masukkan NIPP Pegawai" style="flex-grow: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem;" required>
+                                <input type="text" id="inputNippEotm" placeholder="Masukkan NIPP Pegawai" style="flex-grow: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; font-family: inherit;" required>
                                 <button type="button" id="btnCariEotm" class="btn-add" style="background: var(--kai-blue, #0d1b2a); padding: 8px 16px;">
-                                    <i class="fa-solid fa-magnifying-glass"></i> Cari
+                                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="11" cy="11" r="8"></circle>
+                                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                    </svg>
+                                    Cari
                                 </button>
                             </div>
                         </div>
 
-                        <!-- Preview Hasil Pencarian -->
                         <div class="preview-eotm-box" id="previewEotmBox" style="display: none;">
                             <img id="prevFotoEotm" src="" alt="Foto Pegawai" class="preview-avatar">
                             <div>
@@ -355,15 +240,32 @@
                         </div>
 
                         <button type="submit" id="btnSimpanEotm" class="btn-add" style="background: var(--kai-orange, #f06400); margin-top: 14px; width: 100%; justify-content: center;">
-                            <i class="fa-solid fa-floppy-disk"></i> Simpan Pegawai Terbaik
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                <polyline points="7 3 7 8 15 8"></polyline>
+                            </svg>
+                            Simpan Pegawai Terbaik
                         </button>
                     </form>
                 </div>
 
                 <div class="table-controls">
-                    <input type="text" id="searchInput" class="search-input" placeholder=" Cari NIPP / Nama / Jabatan / No ASP..." onkeyup="filterTable()">
+                    <div class="search-wrapper">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text" id="searchInput" class="search-input" placeholder="Cari NIPP / Nama / Jabatan / No ASP..." onkeyup="filterTable()">
+                    </div>
                     <button type="button" class="btn-add" onclick="openAddModal()">
-                        <i class="fa-solid fa-user-plus"></i> Tambah Personel Baru
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="8.5" cy="7" r="4"></circle>
+                            <line x1="20" y1="8" x2="20" y2="14"></line>
+                            <line x1="23" y1="11" x2="17" y2="11"></line>
+                        </svg>
+                        Tambah Personel Baru
                     </button>
                 </div>
 
@@ -387,7 +289,7 @@
                         </thead>
                         <tbody id="tableBody">
                             <tr>
-                                <td colspan="12" style="text-align: center; padding: 20px;"><i class="fa-solid fa-spinner fa-spin"></i> Memuat seluruh data dari Google Sheets...</td>
+                                <td colspan="12" style="text-align: center; padding: 20px; color: #64748b;">Memuat data personel Kisaran...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -406,7 +308,7 @@
 
             <div class="modal-body-custom">
                 <form id="personnelForm">
-                    <input type="hidden" id="editRowIndex">
+                    <input type="hidden" id="editModeFlag" value="">
 
                     <div class="form-grid">
                         <div class="form-group-full">
@@ -473,7 +375,7 @@
                     </div>
 
                     <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px;">
-                        <button type="button" onclick="closeModal()" style="background: #cbd5e1; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; color: #334155;">Batal</button>
+                        <button type="button" onclick="closeModal()" style="background: #cbd5e1; border: none; padding: 8px 14px; border-radius: 6px; font-weight: 700; cursor: pointer; color: #334155; font-family: inherit;">Batal</button>
                         <button type="submit" id="btnSaveData" class="btn-add" style="background: var(--kai-orange);">Simpan Perubahan</button>
                     </div>
                 </form>
@@ -482,55 +384,38 @@
     </div>
 
     <script>
-        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbycTmSZR5MyhRkhrP-T_JqRlOuL56DkquxPJPmMLTXCuZjbwcgLdRJpsFJTX6ZeKEEr1A/exec";
-
         let combinedData = [];
         let eotmSelectedData = null;
-
-        const MONTH_MAP_ID = {
-            "januari": "01", "jan": "01",
-            "februari": "02", "feb": "02",
-            "maret": "03", "mar": "03",
-            "april": "04", "apr": "04",
-            "mei": "05",
-            "juni": "06", "jun": "06",
-            "juli": "07", "jul": "07",
-            "agustus": "08", "agu": "08", "agt": "08",
-            "september": "09", "sep": "09", "spetember": "09",
-            "oktober": "10", "okt": "10",
-            "november": "11", "nov": "11",
-            "desember": "12", "des": "12"
-        };
 
         const MONTH_NAMES_ID = [
             "", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
             "Juli", "Agustus", "September", "Oktober", "November", "Desember"
         ];
 
-        async function sendLogToSpreadsheet(nipp, nama, actionText) {
+        const JABATAN_RANK = {
+            "KUPT CREW KA": 1,
+            "PENYELIA INSTRUKTUR": 2,
+            "PENYELIA DINAS": 3,
+            "MASINIS MADYA": 4,
+            "MASINIS MUDA": 5,
+            "MASINIS PERTAMA": 6
+        };
+
+        const ICON_EDIT_SVG = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
+        const ICON_DELETE_SVG = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>`;
+
+        async function sendLogToSupabase(nipp, nama, actionText) {
             try {
-                const token = await getFirebaseToken();
-                const userEmail = window.firebaseAuth?.currentUser?.email || "Admin";
-
-                const payload = {
-                    action: "log",
-                    authToken: token,
-                    data: {
-                        timestamp: new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }),
-                        adminEmail: userEmail,
-                        nipp: nipp || "-",
-                        nama: nama || "-",
-                        action: actionText
-                    }
-                };
-
-                await fetch(APPS_SCRIPT_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify(payload)
-                });
+                if (!window.db) return;
+                const userEmail = window.auth?.currentUser?.email || window.firebaseAuth?.currentUser?.email || "Admin";
+                await window.db.from("datalogger").insert([{
+                    admin_email: userEmail,
+                    nipp: nipp || "-",
+                    nama_pegawai: nama || "-",
+                    aktivitas: actionText
+                }]);
             } catch (error) {
-                console.error("Gagal mengirim log ke Spreadsheet:", error);
+                console.error("Gagal mengirim log:", error);
             }
         }
 
@@ -549,19 +434,13 @@
             return String(val).replace(/\D/g, "").trim();
         }
 
-        async function getFirebaseToken() {
-            if (window.firebaseAuth && window.firebaseAuth.currentUser) {
-                return await window.firebaseAuth.currentUser.getIdToken();
-            }
-            return null;
-        }
-
         function generateInitialsAvatarSvg(nama) {
             const words = (nama || 'Pegawai').trim().split(/\s+/);
-            const initials = words.length >= 2 
-                ? (words[0][0] + words[1][0]).toUpperCase() 
+            const rawInitials = words.length >= 2
+                ? (words[0][0] + words[1][0]).toUpperCase()
                 : (words[0].substring(0, 2)).toUpperCase();
-            
+            const initials = escapeHtml(rawInitials);
+
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
                 <rect width="100" height="100" fill="#1c2a5f"/>
                 <circle cx="50" cy="50" r="45" fill="none" stroke="#f06400" stroke-width="3"/>
@@ -570,270 +449,117 @@
             return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
         }
 
-        // FUNGSI MEMFORMAT "TEMPAT, TANGGAL LAHIR" MENJADI "Medan, 30 September 2001"
-        function formatTempatTglLahir(tempatTglRaw) {
-            if (!tempatTglRaw || tempatTglRaw === "-" || tempatTglRaw === "undefined") return "-";
-            let strVal = String(tempatTglRaw).trim();
-
-            let tempat = "";
-            let rawTgl = strVal;
-
-            if (strVal.includes("/")) {
-                let parts = strVal.split("/");
-                tempat = parts[0].trim();
-                rawTgl = parts.slice(1).join("/").trim();
-            } else if (strVal.includes(",")) {
-                let parts = strVal.split(",");
-                tempat = parts[0].trim();
-                rawTgl = parts.slice(1).join(",").trim();
+        function formatDateToIndonesian(isoDate) {
+            if (!isoDate || isoDate === "-") return "-";
+            const parts = String(isoDate).split("T")[0].split("-");
+            if (parts.length === 3 && parts[0].length === 4) {
+                const day = parseInt(parts[2], 10);
+                const month = MONTH_NAMES_ID[parseInt(parts[1], 10)] || parts[1];
+                return `${day} ${month} ${parts[0]}`;
             }
-
-            if (tempat) {
-                tempat = tempat.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-            }
-
-            let formattedTgl = formatDateToIndonesian(rawTgl);
-
-            if (tempat && formattedTgl && formattedTgl !== "-") {
-                return `${tempat}, ${formattedTgl}`;
-            } else if (tempat) {
-                return tempat;
-            } else if (formattedTgl && formattedTgl !== "-") {
-                return formattedTgl;
-            }
-
-            return strVal;
+            return isoDate;
         }
 
-        function formatDateToIndonesian(val) {
-            if (!val || val === "-" || val === "undefined") return "-";
-            let strVal = String(val).trim();
-
-            if (strVal.includes("T")) {
-                let d = new Date(strVal);
-                if (!isNaN(d.getTime())) {
-                    let day = d.getDate();
-                    let month = MONTH_NAMES_ID[d.getMonth() + 1];
-                    let year = d.getFullYear();
-                    return `${day} ${month} ${year}`;
-                }
+        function formatDateSlash(isoDate) {
+            if (!isoDate || isoDate === "-") return "-";
+            const parts = String(isoDate).split("T")[0].split("-");
+            if (parts.length === 3 && parts[0].length === 4) {
+                return `${parts[2]}/${parts[1]}/${parts[0]}`;
             }
-
-            let partsText = strVal.split(/\s+/);
-            if (partsText.length === 3) {
-                let day = partsText[0];
-                let monthStr = partsText[1].toLowerCase();
-                let monthNum = parseInt(MONTH_MAP_ID[monthStr], 10);
-                let month = MONTH_NAMES_ID[monthNum] || partsText[1];
-                let year = partsText[2];
-                return `${day} ${month} ${year}`;
-            }
-
-            if (strVal.includes("-")) {
-                let parts = strVal.split("-");
-                if (parts.length === 3 && parts[0].length === 4) {
-                    let day = parseInt(parts[2], 10);
-                    let monthNum = parseInt(parts[1], 10);
-                    let month = MONTH_NAMES_ID[monthNum];
-                    return `${day} ${month} ${parts[0]}`;
-                }
-            }
-
-            if (strVal.includes("/")) {
-                let parts = strVal.split("/");
-                if (parts.length === 3) {
-                    let day = parseInt(parts[0], 10);
-                    let monthNum = parseInt(parts[1], 10);
-                    let month = MONTH_NAMES_ID[monthNum];
-                    return `${day} ${month} ${parts[2]}`;
-                }
-            }
-
-            return strVal;
+            return isoDate;
         }
 
-        function parseToInputDate(val) {
-            if (!val || val === "-" || val === "undefined") return "";
-            let strVal = String(val).trim();
-
-            if (strVal.includes(",")) {
-                let parts = strVal.split(",");
-                strVal = parts.slice(1).join(",").trim();
-            }
-
-            if (strVal.includes("T")) {
-                let d = new Date(strVal);
-                if (!isNaN(d.getTime())) {
-                    let year = d.getFullYear();
-                    let month = String(d.getMonth() + 1).padStart(2, '0');
-                    let day = String(d.getDate()).padStart(2, '0');
-                    return `${year}-${month}-${day}`;
-                }
-            }
-
-            if (strVal.includes("/")) {
-                let parts = strVal.split("/");
-                if (parts.length === 3) {
-                    let day = parts[0].padStart(2, '0');
-                    let month = parts[1].padStart(2, '0');
-                    let year = parts[2];
-                    return `${year}-${month}-${day}`;
-                }
-            }
-
-            let partsText = strVal.split(/\s+/);
-            if (partsText.length === 3) {
-                let day = partsText[0].padStart(2, '0');
-                let monthStr = partsText[1].toLowerCase();
-                let month = MONTH_MAP_ID[monthStr];
-                let year = partsText[2];
-                if (month && !isNaN(day) && !isNaN(year)) {
-                    return `${year}-${month}-${day}`;
-                }
-            }
-
-            if (strVal.includes("-")) {
-                let parts = strVal.split("-");
-                if (parts.length === 3 && parts[0].length === 4) {
-                    return strVal;
-                }
-            }
-
-            return "";
+        function formatTempatTglLahir(tempat, tglIso) {
+            const cleanTempat = tempat ? String(tempat).trim().toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) : "";
+            const tglText = tglIso ? formatDateToIndonesian(tglIso) : "";
+            if (cleanTempat && tglText && tglText !== "-") return `${cleanTempat}, ${tglText}`;
+            if (cleanTempat) return cleanTempat;
+            if (tglText && tglText !== "-") return tglText;
+            return "-";
         }
 
-        function formatDateValue(val) {
-            if (!val || val === "-" || val === "undefined") return "-";
-            let strVal = String(val).trim();
+        // Filter khusus personel aktif berkedudukan Kisaran (KIS)
+        async function fetchSupabaseData() {
+            if (!window.db) return;
+            try {
+                const { data, error } = await window.db
+                    .from("pegawai")
+                    .select(`
+                        nipp,
+                        nama,
+                        jabatan,
+                        kedudukan,
+                        tempat_lahir,
+                        tanggal_lahir,
+                        pendidikan,
+                        binaan,
+                        mulai_bekerja,
+                        status_aktif,
+                        sertifikasi_asp (no_asp, tingkat, tanggal_berlaku_sd)
+                    `)
+                    .eq("status_aktif", true)
+                    .ilike("kedudukan", "%KIS%");
 
-            if (strVal.includes("T")) {
-                let d = new Date(strVal);
-                if (!isNaN(d.getTime())) {
-                    let day = String(d.getDate()).padStart(2, '0');
-                    let month = String(d.getMonth() + 1).padStart(2, '0');
-                    let year = d.getFullYear();
-                    return `${day}/${month}/${year}`;
-                }
+                if (error) throw error;
+
+                combinedData = (data || []).map(item => {
+                    const cert = Array.isArray(item.sertifikasi_asp) ? item.sertifikasi_asp[0] : (item.sertifikasi_asp || {});
+                    return {
+                        nama: item.nama || "",
+                        nipp: String(item.nipp || ""),
+                        jabatan: item.jabatan || "",
+                        kedudukan: item.kedudukan || "KIS",
+                        tempatLahir: item.tempat_lahir || "",
+                        tanggalLahirIso: item.tanggal_lahir || "",
+                        tempatTglLahirFormatted: formatTempatTglLahir(item.tempat_lahir, item.tanggal_lahir),
+                        pendidikan: item.pendidikan || "",
+                        noAsp: cert?.no_asp || "",
+                        tingkat: cert?.tingkat || "",
+                        expAspIso: cert?.tanggal_berlaku_sd || "",
+                        expAsp: formatDateSlash(cert?.tanggal_berlaku_sd),
+                        binaan: item.binaan || "-",
+                        mulaiBekerjaIso: item.mulai_bekerja || "",
+                        mulaiBekerja: formatDateSlash(item.mulai_bekerja)
+                    };
+                }).filter(i => cleanNipp(i.nipp) !== "");
+
+                combinedData.sort((a, b) => {
+                    const rankA = JABATAN_RANK[String(a.jabatan).toUpperCase().trim()] || 99;
+                    const rankB = JABATAN_RANK[String(b.jabatan).toUpperCase().trim()] || 99;
+                    if (rankA !== rankB) return rankA - rankB;
+                    return a.nama.localeCompare(b.nama);
+                });
+
+                const badgeEl = document.getElementById("totalPersonelBadge");
+                if (badgeEl) badgeEl.textContent = `Kedudukan: KIS (${combinedData.length} Personel)`;
+
+                renderTable(combinedData);
+                await loadExistingEotmSetting();
+            } catch (error) {
+                Swal.fire("Error Koneksi Database", error.message, "error");
             }
-
-            if (strVal.includes("-")) {
-                let parts = strVal.split("-");
-                if (parts.length === 3 && parts[0].length === 4) {
-                    return `${parts[2].padStart(2, '0')}/${parts[1].padStart(2, '0')}/${parts[0]}`;
-                }
-            }
-
-            return strVal;
         }
 
-        const JABATAN_RANK = {
-            "KUPT CREW KA": 1,
-            "PENYELIA INSTRUKTUR": 2,
-            "PENYELIA DINAS": 3,
-            "MASINIS MADYA": 4,
-            "MASINIS MUDA": 5,
-            "MASINIS PERTAMA": 6
+        window.initPageData = async function() {
+            await fetchSupabaseData();
         };
 
-        async function fetchSpreadsheetData() {
-            try {
-                const response = await fetch(APPS_SCRIPT_URL, { method: "GET", redirect: "follow" });
-                const result = await response.json();
-
-                if (result.result === "success" || result.status === "success") {
-                    let rawDatabase = [];
-                    let rawSertifikasiMap = {};
-
-                    if (result.data) {
-                        if (Array.isArray(result.data)) {
-                            rawDatabase = result.data;
-                        } else if (typeof result.data === 'object') {
-                            rawDatabase = result.data["Database"] || result.data["database"] || [];
-                            const sertifikasiList = result.data["Sertifikasi"] || result.data["sertifikasi"] || [];
-                            
-                            // PEMETAAN SHEET SERTIFIKASI YANG LEBIH FLEKSIBEL (MEMBERSIHKAN SPASI & HURUF KAPITAL)
-                            sertifikasiList.forEach(sItem => {
-                                // Cari key yang merepresentasikan NIPP secara dinamis
-                                let sNipp = "";
-                                Object.keys(sItem).forEach(k => {
-                                    if (k.trim().toUpperCase() === "NIPP") {
-                                        sNipp = cleanNipp(sItem[k]);
-                                    }
-                                });
-
-                                if (sNipp) {
-                                    let nAsp = "", tAsp = "", eAsp = "";
-                                    Object.keys(sItem).forEach(k => {
-                                        let cleanK = k.trim().toUpperCase();
-                                        if (cleanK.includes("NO ASP") || cleanK.includes("SERTIFIKASI")) nAsp = sItem[k];
-                                        if (cleanK.includes("TINGKAT")) tAsp = sItem[k];
-                                        if (cleanK.includes("BERLAKU") || cleanK.includes("EXPIRED")) eAsp = sItem[k];
-                                    });
-
-                                    rawSertifikasiMap[sNipp] = {
-                                        noAsp: nAsp,
-                                        tingkat: tAsp,
-                                        expAsp: eAsp
-                                    };
-                                }
-                            });
-                        }
-                    }
-
-                    // PEMETAAN SHEET DATABASE
-                    combinedData = rawDatabase.map(item => {
-                        const cNipp = cleanNipp(item["NIPP"] || item["Nip"] || item["nipp"]);
-                        const cert = rawSertifikasiMap[cNipp] || {};
-
-                        const rawMulai = item["Mulai Bekerja"] || item["MULAI BEKERJA"] || item["mulai_bekerja"] || "";
-                        const rawTempatTglLahir = item["Tempat, Tanggal Lahir"] || item["TEMPAT TANGGAL LAHIR"] || item["Tempat Tanggal Lahir"] || item["TANGGAL LAHIR"] || "";
-                        let tempatTglLahirFormatted = formatTempatTglLahir(rawTempatTglLahir);
-
-                        let pendidikanVal = item["Pendidikan yang Diakui"] || item["PENDIDIKAN YANG DIAKUI"] || item["Pendidikan Yang Diakui"] || item["PENDIDIKAN"] || "";
-                        let noAspVal = item["No ASP"] || item["NO ASP"] || cert.noAsp || "";
-                        let tingkatVal = item["Tingkat"] || item["TINGKAT"] || item["Tingkat ASP"] || cert.tingkat || "";
-                        let rawExpAsp = item["Berlaku sd."] || item["BERLAKU SD"] || item["Tanggal Expired"] || item["TANGGAL EXPIRED ASP"] || cert.expAsp || "";
-
-                        return {
-                            rowIndex: item._rowIndex,
-                            nama: item["NAMA"] || item["Nama"] || item["nama"] || "",
-                            nipp: item["NIPP"] || item["Nip"] || item["nipp"] || "",
-                            jabatan: item["Jabatan"] || item["JABATAN"] || item["jabatan"] || "",
-                            rawTempatTglLahir: rawTempatTglLahir,
-                            tempatTglLahirFormatted: tempatTglLahirFormatted,
-                            pendidikan: pendidikanVal,
-                            noAsp: noAspVal,
-                            tingkat: tingkatVal,
-                            expAsp: formatDateValue(rawExpAsp),
-                            binaan: item["Binaan"] || item["BINAAN"] || item["binaan"] || "-",
-                            mulaiBekerja: formatDateValue(rawMulai)
-                        };
-                    }).filter(i => cleanNipp(i.nipp) !== "");
-
-                    combinedData.sort((a, b) => {
-                        const rankA = JABATAN_RANK[String(a.jabatan).toUpperCase().trim()] || 99;
-                        const rankB = JABATAN_RANK[String(b.jabatan).toUpperCase().trim()] || 99;
-
-                        if (rankA !== rankB) {
-                            return rankA - rankB;
-                        }
-                        return a.nama.localeCompare(b.nama);
-                    });
-
-                    renderTable(combinedData);
-                    loadExistingEotmSetting();
-                } else {
-                    Swal.fire("Error", "Gagal mengambil data dari Google Sheets", "error");
-                }
-            } catch (error) {
-                Swal.fire("Error Koneksi", error.message, "error");
+        document.addEventListener("DOMContentLoaded", function() {
+            if (window.currentFirebaseUser && combinedData.length === 0) {
+                window.initPageData(window.currentFirebaseUser);
             }
-        }
-        
+        });
+        document.getElementById("tableBody")?.addEventListener("click", (e) => {
+            const btnEdit = e.target.closest(".js-edit-personel");
+            const btnDel = e.target.closest(".js-delete-personel");
+            if (btnEdit) openEditModal(btnEdit.dataset.nipp);
+            else if (btnDel) deletePersonel(btnDel.dataset.nipp, btnDel.dataset.nama);
+        });
+
         function renderTable(dataList) {
             const tbody = document.getElementById("tableBody");
             if (dataList.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:20px;">Data personel tidak ditemukan.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding:20px; color:#64748b;">Data personel kedudukan KIS tidak ditemukan.</td></tr>`;
                 return;
             }
 
@@ -845,7 +571,7 @@
                     <tr>
                         <td>${idx + 1}</td>
                         <td><strong>${safeNama}</strong></td>
-                        <td>${safeNipp}</td>
+                        <td style="font-family: monospace; font-weight: 700;">${safeNipp}</td>
                         <td>${escapeHtml(item.jabatan) || '-'}</td>
                         <td>${escapeHtml(item.tempatTglLahirFormatted) || '-'}</td>
                         <td>${escapeHtml(item.pendidikan) || '-'}</td>
@@ -855,8 +581,8 @@
                         <td>${escapeHtml(item.binaan) || '-'}</td>
                         <td>${escapeHtml(item.mulaiBekerja) || '-'}</td>
                         <td style="text-align:center;">
-                            <button class="btn-action btn-edit" onclick="openEditModal('${safeNipp}')"><i class="fa-solid fa-pen"></i> Edit</button>
-                            <button class="btn-action btn-delete" onclick="deletePersonel(${item.rowIndex}, '${safeNipp}', '${safeNama}')"><i class="fa-solid fa-trash"></i> Hapus</button>
+                            <button type="button" class="btn-action btn-edit js-edit-personel" data-nipp="${safeNipp}">${ICON_EDIT_SVG} Edit</button>
+                            <button type="button" class="btn-action btn-delete js-delete-personel" data-nipp="${safeNipp}" data-nama="${safeNama}">${ICON_DELETE_SVG} Hapus</button>
                         </td>
                     </tr>
                 `;
@@ -866,7 +592,7 @@
 
         function filterTable() {
             const keyword = document.getElementById("searchInput").value.toLowerCase();
-            const filtered = combinedData.filter(item => 
+            const filtered = combinedData.filter(item =>
                 String(item.nama).toLowerCase().includes(keyword) ||
                 String(item.nipp).toLowerCase().includes(keyword) ||
                 String(item.jabatan).toLowerCase().includes(keyword) ||
@@ -883,41 +609,31 @@
             if (!item) return;
 
             document.getElementById("modalTitle").innerText = "Edit Data Personel";
-            document.getElementById("editRowIndex").value = item.rowIndex || "";
-            
+            document.getElementById("editModeFlag").value = "edit";
+
             document.getElementById("inputNama").value = item.nama;
-            document.getElementById("inputNipp").value = item.nipp;
+            const nippInput = document.getElementById("inputNipp");
+            nippInput.value = item.nipp;
+            nippInput.readOnly = true;
+
             document.getElementById("inputJabatan").value = item.jabatan;
-
-            let rawStr = item.rawTempatTglLahir || "";
-            let tempat = "";
-            let tglStr = rawStr;
-            if (rawStr.includes("/")) {
-                let parts = rawStr.split("/");
-                tempat = parts[0].trim();
-                tglStr = parts.slice(1).join("/").trim();
-            } else if (rawStr.includes(",")) {
-                let parts = rawStr.split(",");
-                tempat = parts[0].trim();
-                tglStr = parts.slice(1).join(",").trim();
-            }
-
-            document.getElementById("inputTempatLahir").value = tempat || "";
-            document.getElementById("inputTanggalLahir").value = parseToInputDate(tglStr);
+            document.getElementById("inputTempatLahir").value = item.tempatLahir || "";
+            document.getElementById("inputTanggalLahir").value = item.tanggalLahirIso || "";
             document.getElementById("inputPendidikan").value = item.pendidikan || "";
             document.getElementById("inputNoAsp").value = item.noAsp || "";
             document.getElementById("inputTingkat").value = item.tingkat || "";
-            document.getElementById("inputExpAsp").value = parseToInputDate(item.expAsp);
+            document.getElementById("inputExpAsp").value = item.expAspIso || "";
             document.getElementById("inputBinaan").value = item.binaan && item.binaan !== "-" ? item.binaan : "-";
-            document.getElementById("inputMulaiBekerja").value = parseToInputDate(item.mulaiBekerja);
+            document.getElementById("inputMulaiBekerja").value = item.mulaiBekerjaIso || "";
 
             document.getElementById("personnelModal").style.display = "flex";
         }
 
         function openAddModal() {
             document.getElementById("modalTitle").innerText = "Tambah Personel Baru";
-            document.getElementById("editRowIndex").value = "";
+            document.getElementById("editModeFlag").value = "add";
             document.getElementById("personnelForm").reset();
+            document.getElementById("inputNipp").readOnly = false;
             document.getElementById("personnelModal").style.display = "flex";
         }
 
@@ -925,6 +641,7 @@
             document.getElementById("personnelModal").style.display = "none";
         }
 
+        // PEGAWAI TERBAIK BULANAN (EOTM)
         const inputNippEotm = document.getElementById("inputNippEotm");
         const previewEotmBox = document.getElementById("previewEotmBox");
         const prevFotoEotm = document.getElementById("prevFotoEotm");
@@ -933,7 +650,6 @@
 
         function updateEotmPreview(nippRaw) {
             const nippClean = cleanNipp(nippRaw);
-            
             if (!nippClean) {
                 previewEotmBox.style.display = "none";
                 eotmSelectedData = null;
@@ -941,15 +657,10 @@
             }
 
             const matchPersonel = combinedData.find(item => cleanNipp(item.nipp) === nippClean);
-
             if (matchPersonel) {
                 const initialSvg = generateInitialsAvatarSvg(matchPersonel.nama);
                 const pngPath = `../assets/struktur-organisasi/${nippClean}.png`;
-
-                prevFotoEotm.onerror = function() {
-                    this.onerror = null;
-                    this.src = initialSvg;
-                };
+                prevFotoEotm.onerror = function() { this.onerror = null; this.src = initialSvg; };
                 prevFotoEotm.src = pngPath;
 
                 eotmSelectedData = {
@@ -958,202 +669,168 @@
                     jabatan: matchPersonel.jabatan || "Masinis",
                     foto: pngPath
                 };
-
                 prevNamaEotm.innerText = matchPersonel.nama;
                 prevJabatanEotm.innerText = `NIPP. ${matchPersonel.nipp} • ${matchPersonel.jabatan || 'Masinis'}`;
             } else {
                 const initialSvg = generateInitialsAvatarSvg("Pegawai");
                 prevFotoEotm.src = initialSvg;
-
-                eotmSelectedData = {
-                    nipp: nippClean,
-                    nama: "Nama Pegawai Tidak Ditemukan",
-                    jabatan: "-",
-                    foto: initialSvg
-                };
-
-                prevNamaEotm.innerText = "NIPP Tidak Terdaftar di Spreadsheet";
+                eotmSelectedData = null;
+                prevNamaEotm.innerText = "NIPP Tidak Terdaftar";
                 prevJabatanEotm.innerText = `NIPP. ${nippClean}`;
             }
-
             previewEotmBox.style.display = "flex";
         }
 
-        inputNippEotm?.addEventListener("input", (e) => {
-            updateEotmPreview(e.target.value);
-        });
-
+        inputNippEotm?.addEventListener("input", (e) => updateEotmPreview(e.target.value));
         document.getElementById("btnCariEotm")?.addEventListener("click", () => {
-            const inputVal = inputNippEotm.value.trim();
-            if (!inputVal) {
-                Swal.fire("Peringatan", "Masukkan NIPP terlebih dahulu!", "warning");
-                return;
-            }
-            updateEotmPreview(inputVal);
+            const val = inputNippEotm.value.trim();
+            if (!val) { Swal.fire("Peringatan", "Masukkan NIPP terlebih dahulu!", "warning"); return; }
+            updateEotmPreview(val);
         });
 
         async function loadExistingEotmSetting() {
-            try {
-                const response = await fetch(`${APPS_SCRIPT_URL}?action=getEotm`);
-                const data = await response.json();
+            if (!window.db) return;
+            const { data, error } = await window.db
+                .from("pegawai_terbaik")
+                .select("nipp")
+                .order("periode_tahun", { ascending: false })
+                .order("periode_bulan", { ascending: false })
+                .limit(1)
+                .maybeSingle();
 
-                if (data.result === "success" && data.nipp) {
-                    document.getElementById("inputNippEotm").value = data.nipp;
-                    updateEotmPreview(data.nipp);
-                }
-            } catch (err) {
-                console.error("Gagal membaca EOTM dari Apps Script:", err);
+            if (!error && data?.nipp) {
+                document.getElementById("inputNippEotm").value = data.nipp;
+                updateEotmPreview(data.nipp);
             }
         }
 
         document.getElementById("eotmForm")?.addEventListener("submit", async (e) => {
             e.preventDefault();
-
             if (!eotmSelectedData) {
-                Swal.fire("Peringatan", "Silakan ketik NIPP yang valid terlebih dahulu!", "warning");
+                Swal.fire("Peringatan", "Silakan masukkan NIPP personel Kisaran (KIS) yang valid terlebih dahulu!", "warning");
                 return;
             }
 
             const btnSimpan = document.getElementById("btnSimpanEotm");
+            const originalHtml = btnSimpan.innerHTML;
             btnSimpan.disabled = true;
-            btnSimpan.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+            btnSimpan.textContent = "Menyimpan...";
 
             try {
-                const authToken = await getFirebaseToken();
+                const now = new Date();
+                const bulan = now.getMonth() + 1;
+                const tahun = now.getFullYear();
 
-                const payload = {
-                    action: "saveEotm",
-                    authToken: authToken,
-                    nipp: eotmSelectedData.nipp,
-                    updatedAt: new Date().toISOString()
-                };
+                await window.db
+                    .from("pegawai_terbaik")
+                    .delete()
+                    .eq("periode_bulan", bulan)
+                    .eq("periode_tahun", tahun);
 
-                const res = await fetch(APPS_SCRIPT_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify(payload)
-                });
+                const { error } = await window.db
+                    .from("pegawai_terbaik")
+                    .insert([{
+                        nipp: eotmSelectedData.nipp,
+                        periode_bulan: bulan,
+                        periode_tahun: tahun,
+                        updated_at: now.toISOString()
+                    }]);
 
-                const result = await res.json();
+                if (error) throw error;
 
-                if (result.result === "success") {
-                    await sendLogToSpreadsheet(eotmSelectedData.nipp, eotmSelectedData.nama, "Menetapkan Pegawai Terbaik Bulanan");
-
-                    Swal.fire({
-                        title: "Berhasil Disimpan!",
-                        text: "Pegawai Bulanan Terbaik berhasil diperbarui di Google Sheets.",
-                        icon: "success",
-                        confirmButtonColor: "#f06400"
-                    });
-                } else {
-                    throw new Error(result.message || "Gagal menyimpan data.");
-                }
+                await sendLogToSupabase(eotmSelectedData.nipp, eotmSelectedData.nama, "Menetapkan Pegawai Terbaik Bulanan");
+                Swal.fire({ title: "Berhasil Disimpan!", text: "Pegawai Bulanan Terbaik berhasil diperbarui.", icon: "success", confirmButtonColor: "#f06400" });
             } catch (err) {
-                Swal.fire("Gagal", "Gagal menyimpan ke Google Sheets: " + err.message, "error");
+                Swal.fire("Gagal", "Gagal menyimpan ke Database: " + err.message, "error");
             } finally {
                 btnSimpan.disabled = false;
-                btnSimpan.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Simpan Pegawai Terbaik`;
+                btnSimpan.innerHTML = originalHtml;
             }
         });
 
-        // SIMPAN / EDIT DATA PERSONEL DAN SESUAIKAN KEMBALI KE PATTERN NAMA HEADER SPREADSHEET
+        // SIMPAN / EDIT DATA PERSONEL + SINKRONISASI SERTIFIKASI_ASP
         document.getElementById("personnelForm").addEventListener("submit", async function(e) {
             e.preventDefault();
             const btnSave = document.getElementById("btnSaveData");
-            const rIndex = document.getElementById("editRowIndex").value;
+            const isUpdate = document.getElementById("editModeFlag").value === "edit";
 
-            const inputNama = document.getElementById("inputNama").value.trim();
-            const inputNipp = document.getElementById("inputNipp").value.trim();
+            const inputNama = document.getElementById("inputNama").value.trim().toUpperCase();
+            const inputNipp = cleanNipp(document.getElementById("inputNipp").value);
             const inputJabatan = document.getElementById("inputJabatan").value;
             const inputTempatLahir = document.getElementById("inputTempatLahir").value.trim();
+            const inputTanggalLahir = document.getElementById("inputTanggalLahir").value || null;
             const inputPendidikan = document.getElementById("inputPendidikan").value.trim();
             const inputNoAsp = document.getElementById("inputNoAsp").value.trim();
             const inputTingkat = document.getElementById("inputTingkat").value;
+            const inputExpAsp = document.getElementById("inputExpAsp").value || null;
             const inputBinaan = document.getElementById("inputBinaan").value;
-
-            let rawTglLahir = document.getElementById("inputTanggalLahir").value;
-            let formattedTglLahirText = formatDateToIndonesian(rawTglLahir);
-
-            let tempatTglLahirSaved = "";
-            if (inputTempatLahir && formattedTglLahirText && formattedTglLahirText !== "-") {
-                tempatTglLahirSaved = `${inputTempatLahir}, ${formattedTglLahirText}`;
-            } else if (inputTempatLahir) {
-                tempatTglLahirSaved = inputTempatLahir;
-            } else {
-                tempatTglLahirSaved = formattedTglLahirText !== "-" ? formattedTglLahirText : "";
-            }
-
-            let rawExpAsp = document.getElementById("inputExpAsp").value;
-            let formattedExpAsp = "";
-            if (rawExpAsp) {
-                let parts = rawExpAsp.split("-");
-                if (parts.length === 3) {
-                    formattedExpAsp = `${parts[2]}/${parts[1]}/${parts[0]}`;
-                }
-            }
-            
-            let rawMulai = document.getElementById("inputMulaiBekerja").value;
-            let formattedMulai = "";
-            if (rawMulai) {
-                let parts = rawMulai.split("-");
-                if (parts.length === 3) {
-                    formattedMulai = `${parts[2]}/${parts[1]}/${parts[0]}`;
-                }
-            }
+            const inputMulaiBekerja = document.getElementById("inputMulaiBekerja").value || null;
 
             btnSave.disabled = true;
-            btnSave.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+            btnSave.textContent = "Menyimpan...";
 
             try {
-                const authToken = await getFirebaseToken();
-                const isUpdate = !!rIndex;
+                const pegawaiRecord = {
+                    nipp: inputNipp,
+                    nama: inputNama,
+                    jabatan: inputJabatan,
+                    kelompok: getKelompokFromJabatan(inputJabatan), // <-- Letakkan di dalam objek ini
+                    kedudukan: "KIS",
+                    tempat_lahir: inputTempatLahir || null,
+                    tanggal_lahir: inputTanggalLahir,
+                    pendidikan: inputPendidikan || null,
+                    binaan: inputBinaan,
+                    mulai_bekerja: inputMulaiBekerja,
+                    status_aktif: true,
+                    updated_at: new Date().toISOString()
+                };
 
-                const response = await fetch(APPS_SCRIPT_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify({
-                        action: isUpdate ? "update" : "add",
-                        authToken: authToken,
-                        sheetName: "Database",
-                        rowIndex: isUpdate ? parseInt(rIndex, 10) : null,
-                        data: {
-                            "NAMA": inputNama,
-                            "NIPP": inputNipp,
-                            "Jabatan": inputJabatan,
-                            "Tempat, Tanggal Lahir": tempatTglLahirSaved,
-                            "Pendidikan yang Diakui": inputPendidikan,
-                            "No ASP": inputNoAsp,
-                            "Tingkat": inputTingkat,
-                            "Berlaku sd.": formattedExpAsp,
-                            "Binaan": inputBinaan,
-                            "Mulai Bekerja": formattedMulai
-                        }
-                    })
-                });
+                const { error: pegErr } = await window.db
+                    .from("pegawai")
+                    .upsert(pegawaiRecord, { onConflict: "nipp" });
+                if (pegErr) throw pegErr;
 
-                const resJson = await response.json();
-                if (resJson.result === "success") {
-                    const actionLogText = isUpdate ? "Mengubah Data Personel" : "Menambahkan Personel Baru";
-                    await sendLogToSpreadsheet(inputNipp, inputNama, actionLogText);
+                if (inputNoAsp || inputTingkat || inputExpAsp) {
+                    const { error: certErr } = await window.db
+                        .from("sertifikasi_asp")
+                        .upsert({
+                            nipp: inputNipp,
+                            jenis_sertifikat: "ASP",
+                            no_asp: inputNoAsp || null,
+                            tingkat: inputTingkat || null,
+                            tanggal_berlaku_sd: inputExpAsp,
+                            updated_at: new Date().toISOString()
+                        }, { onConflict: "nipp" });
 
-                    Swal.fire("Berhasil!", "Data personel berhasil diperbarui di Google Sheets!", "success");
-                    closeModal();
-                    fetchSpreadsheetData();
-                } else {
-                    throw new Error(resJson.message || "Gagal menyimpan data.");
+                    if (certErr) throw certErr;
                 }
+
+                const actionLogText = isUpdate ? "Mengubah Data Personel" : "Menambahkan Personel Baru";
+                await sendLogToSupabase(inputNipp, inputNama, actionLogText);
+
+                Swal.fire("Berhasil!", "Data personel & sertifikasi berhasil diperbarui!", "success");
+                closeModal();
+                await fetchSupabaseData();
             } catch (error) {
                 Swal.fire("Gagal", "Gagal memperbarui data: " + error.message, "error");
             } finally {
                 btnSave.disabled = false;
-                btnSave.innerText = "Simpan Perubahan";
+                btnSave.textContent = "Simpan Perubahan";
             }
         });
 
-        async function deletePersonel(rIndex, nipp, nama) {
+        function getKelompokFromJabatan(jabatan) {
+            const j = String(jabatan || "").trim().toUpperCase();
+            if (j.includes("KUPT CREW KA")) return "KUPT CREW KA";
+            if (j === "PENYELIA DINAS" || j === "PENYELIA INSTRUKTUR" || j.startsWith("PENYELIA")) return "PENYELIA";
+            if (["MASINIS MADYA", "MASINIS MUDYA", "MASINIS MUDA", "MASINIS PERTAMA"].includes(j) || j.startsWith("MASINIS")) return "MASINIS";
+            return "LAINNYA";
+        }
+
+        async function deletePersonel(nipp, nama) {
             const confirm = await Swal.fire({
                 title: 'Hapus Personel?',
-                text: 'Data personel ini akan dihapus dari sheet database.',
+                text: `Data personel ${nama} (${nipp}) akan dihapus dari database.`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#ef4444',
@@ -1162,27 +839,22 @@
 
             if (confirm.isConfirmed) {
                 try {
-                    const authToken = await getFirebaseToken();
+                    const targetNipp = cleanNipp(nipp);
 
-                    const response = await fetch(APPS_SCRIPT_URL, {
-                        method: "POST",
-                        headers: { "Content-Type": "text/plain;charset=utf-8" },
-                        body: JSON.stringify({ 
-                            action: "delete", 
-                            authToken: authToken,
-                            sheetName: "Database", 
-                            rowIndex: rIndex 
-                        })
-                    });
-                    const resJson = await response.json();
-                    if (resJson.result === "success") {
-                        await sendLogToSpreadsheet(nipp, nama, "Menghapus Data Personel");
+                    await window.db.from("pegawai_terbaik").delete().eq("nipp", targetNipp);
+                    await window.db.from("sertifikasi_asp").delete().eq("nipp", targetNipp);
+                    await window.db.from("progress_pengajuan_asp").delete().eq("nipp", targetNipp);
 
-                        Swal.fire("Terhapus!", "Data berhasil dihapus.", "success");
-                        fetchSpreadsheetData();
-                    } else {
-                        throw new Error(resJson.message || "Gagal menghapus data.");
-                    }
+                    const { error } = await window.db
+                        .from("pegawai")
+                        .delete()
+                        .eq("nipp", targetNipp);
+
+                    if (error) throw error;
+
+                    await sendLogToSupabase(targetNipp, nama, "Menghapus Data Personel");
+                    Swal.fire("Terhapus!", "Data berhasil dihapus dari Database", "success");
+                    await fetchSupabaseData();
                 } catch (error) {
                     Swal.fire("Gagal", error.message, "error");
                 }
@@ -1192,8 +864,6 @@
         document.getElementById('btn-toggle-menu')?.addEventListener('click', () => {
             document.getElementById('app-sidebar').classList.toggle('collapsed');
         });
-
-        document.addEventListener("DOMContentLoaded", fetchSpreadsheetData);
     </script>
 </body>
 </html>

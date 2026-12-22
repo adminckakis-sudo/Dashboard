@@ -46,12 +46,12 @@
                         <span class="sidebar-text">Homepage</span>
                     </a>
                     <a href="../personel/personel.html" class="sidebar-item" title="Dashboard Personel">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                    </svg>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                        </svg>
                         <span class="sidebar-text">Personel</span>
                     </a>
                     <a href="dashboard-cuti.html" class="sidebar-item active" title="Dashboard Cuti">
@@ -75,16 +75,17 @@
                         </a>                        
                     </div>
                     <div>
-                    <a href="../sertifikasi/dashboard-sertifikasi.html" class="sidebar-item" title="Dashboard Sertifikasi">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="16" rx="2" ry="2"></rect>
-                            <circle cx="9" cy="10" r="2.5"></circle>
-                            <path d="M15 8h2"></path>
-                            <path d="M15 12h2"></path>
-                            <path d="M7 16c0-1.5 1.5-2.5 3-2.5s3 1 3 2.5"></path>
-                        </svg>
-                        <span class="sidebar-text">Sertifikasi</span>
-                    </a>
+                        <a href="../sertifikasi/dashboard-sertifikasi.html" class="sidebar-item" title="Dashboard Sertifikasi">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="16" rx="2" ry="2"></rect>
+                                <circle cx="9" cy="10" r="2.5"></circle>
+                                <path d="M15 8h2"></path>
+                                <path d="M15 12h2"></path>
+                                <path d="M7 16c0-1.5 1.5-2.5 3-2.5s3 1 3 2.5"></path>
+                            </svg>
+                            <span class="sidebar-text">Sertifikasi</span>
+                        </a>
+                    </div>
                 </nav>
             </div>
         </aside>
@@ -99,42 +100,39 @@
                         </div>
                     </div>
 
-                    <!-- Toolbar Utama (Tanpa Filter Manual) -->
-<!-- Toolbar Utama -->
-<div class="bulan-toolbar" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap;">
-    <div class="toolbar-left" style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-        <div class="global-search-wrapper" style="width: 320px; max-width: 100%;">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"/>
-                <line x1="21" x2="16.65" y1="21" y2="16.65"/>
-            </svg>
-            <input type="text" id="input-cari-sisa-cuti" placeholder="Cari nama atau NIPP pegawai..." aria-label="Cari nama atau NIPP dalam database cuti" style="padding: 9px 12px 9px 34px; font-size: 0.85rem; width: 100%; border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: #1e293b; background-color: #ffffff;">
-        </div>
-        <span class="table-count-label" id="label-jumlah-cuti" style="font-size: 0.82rem; color: var(--text-muted); font-weight: 500;">Memuat data bulan aktif...</span>
-    </div>
-</div>
+                    <!-- Toolbar Utama -->
+                    <div class="bulan-toolbar" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap;">
+                        <div class="toolbar-left" style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                            <div class="global-search-wrapper" style="width: 320px; max-width: 100%;">
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="8"/>
+                                    <line x1="21" x2="16.65" y1="21" y2="16.65"/>
+                                </svg>
+                                <input type="text" id="input-cari-sisa-cuti" placeholder="Cari nama atau NIPP pegawai..." aria-label="Cari nama atau NIPP dalam database cuti" style="padding: 9px 12px 9px 34px; font-size: 0.85rem; width: 100%; border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: #1e293b; background-color: #ffffff;">
+                            </div>
+                            <span class="table-count-label" id="label-jumlah-cuti" style="font-size: 0.82rem; color: var(--text-muted); font-weight: 500;">Memuat data bulan aktif...</span>
+                        </div>
+                    </div>
 
-<!-- Tabel Sisa Cuti -->
-<div class="table-responsive-wrapper">
-    <table class="data-table" id="tabel-sisa-cuti">
-        <thead>
-            <tr>
-                <th scope="col" class="cell-center">No</th>
-                <th scope="col">Nama Pegawai</th>
-                <th scope="col" class="cell-center">NIPP</th>
-                <th scope="col" class="cell-center">Hak Cuti</th>
-                <th scope="col" class="cell-center">Cuti Terpakai</th>
-                <th scope="col" class="cell-center">Sisa Cuti</th>
-                <th scope="col">Detail Tanggal Pengambilan Cuti</th>
-            </tr>
-        </thead>
-        <tbody id="tabel-sisa-cuti-body">
-            <tr><td colspan="7" class="cell-center" style="padding: 30px; color: var(--text-muted);">Menghubungkan ke database pegawai...</td></tr>
-        </tbody>
-    </table>
-</div>
-                    
-                    
+                    <!-- Tabel Sisa Cuti -->
+                    <div class="table-responsive-wrapper">
+                        <table class="data-table" id="tabel-sisa-cuti">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="cell-center">No</th>
+                                    <th scope="col">Nama Pegawai</th>
+                                    <th scope="col" class="cell-center">NIPP</th>
+                                    <th scope="col" class="cell-center">Hak Cuti</th>
+                                    <th scope="col" class="cell-center">Cuti Terpakai</th>
+                                    <th scope="col" class="cell-center">Sisa Cuti</th>
+                                    <th scope="col">Detail Tanggal Pengambilan Cuti</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabel-sisa-cuti-body">
+                                <tr><td colspan="7" class="cell-center" style="padding: 30px; color: var(--text-muted);">Menghubungkan ke database pegawai...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </section>
             </div>
         </main>
@@ -145,17 +143,19 @@
             const btnToggle = document.getElementById("btn-toggle-menu");
             const sidebar = document.getElementById("app-sidebar");
             
-            if(btnToggle && sidebar) {
+            if (btnToggle && sidebar) {
                 btnToggle.addEventListener("click", function() {
                     sidebar.classList.toggle("collapsed");
                 });
             }
         });
     </script>
+
+    <!-- 1. SDK Resmi Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- 2. Konfigurasi Koneksi Supabase -->
+    <script src="../js/supabase-config.js"></script>
+    <!-- 3. Script Utama Dashboard -->
     <script src="../js/main.js"></script>
 </body>
-<<<<<<< HEAD
 </html>
-=======
-</html>
->>>>>>> origin/main

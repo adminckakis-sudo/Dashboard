@@ -10,9 +10,11 @@
   <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
-<link rel="shortcut icon" href="../favicon.ico">
-<link rel="apple-touch-icon" href="../favicon.ico">
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="apple-touch-icon" href="../favicon.ico">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-config.js"></script>
   <!-- FLATPICKR UNTUK FORMAT TANGGAL dd/mm/yyyy -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -334,7 +336,7 @@
             </svg>
             <span class="sidebar-text">Laporan Dinas</span>
           </a>
-        <a href="./cetak.html" class="sidebar-item" title="Cetak Laporan Dinas">
+        <a href="./cetak-laporan-dinas.html" class="sidebar-item" title="Cetak Laporan Dinas">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -351,7 +353,7 @@
             </svg>
             <span class="sidebar-text">Report G43A</span>
           </a>
-        <a href="./premi.html" class="sidebar-item" title="Cetak Report G43A">
+        <a href="./cetak-laporan-premi.html" class="sidebar-item" title="Cetak Report G43A">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -445,7 +447,12 @@
         showCancelButton: true, confirmButtonColor: '#ef4444', cancelButtonColor: '#64748b',
         confirmButtonText: 'Ya, Logout', cancelButtonText: 'Batal'
       }).then((result) => {
-        if (result.isConfirmed) { localStorage.clear(); window.location.href = "login.html"; }
+        if (result.isConfirmed) {
+          localStorage.removeItem("loggedInUserNipp");
+          localStorage.removeItem("loggedInUserNama");
+          localStorage.removeItem("loggedInUserJabatan");
+          window.location.href = "login.html";
+        }
       });
     }
 
@@ -461,25 +468,10 @@
 
     let activeEditType = 'awal';
     let flatpickrEditInstance = null;
-    const API_URL = "https://script.google.com/macros/s/AKfycbz5n0dQOljQC5akl_34b71_kIzSPeCwJ2e_rZ4BfG-EOjy9_V7Cjg1pPHf8EepoLdmZvw/exec";
     
     let crewOptions = [];
     let crewKedudukanMap = {};
     const optionKedudukanList = ["UPT CREW KA KIS", "UPT CREW KA TBI", "UPT CREW KA MDN"];
-
-    // Ambil Data Crew & Kedudukan dari API
-    async function loadCrewData() {
-      try {
-        const res = await fetch(API_URL + "?action=getFormDinasData");
-        const data = await res.json();
-        if (data.status === "success" || data.result === "success") {
-          crewOptions = (data.crew || []).map(item => ({ value: item, text: item }));
-          crewKedudukanMap = data.crewDetails || {};
-        }
-      } catch (err) {
-        console.error("Gagal memuat master data crew:", err);
-      }
-    }
 
     function switchEditTab(type) {
       activeEditType = type;
@@ -502,174 +494,37 @@
       tbody.appendChild(tr);
     }
 
-    async function loadEditData() {
-      let tanggalYMD = "";
-
-      if (flatpickrEditInstance && flatpickrEditInstance.selectedDates.length > 0) {
-        tanggalYMD = flatpickrEditInstance.formatDate(flatpickrEditInstance.selectedDates[0], "Y-m-d");
-      } else {
-        const rawVal = document.getElementById("inputTanggalEdit").value.trim();
-        const parts = rawVal.split("/");
-        if (parts.length === 3) {
-          tanggalYMD = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-        } else {
-          tanggalYMD = rawVal;
-        }
-      }
-
-      const formattedDisplayDate = document.getElementById("inputTanggalEdit").value;
-
-      if (!tanggalYMD) {
-        Swal.fire("Peringatan", "Pilih tanggal dinas terlebih dahulu!", "warning");
-        return;
-      }
-
-      const headerRow = document.getElementById("tableHeaderRow");
-      const tbody = document.getElementById("tableBodyRow");
-      document.getElementById("rowCountInfo").textContent = "Total Baris: Memuat...";
-      renderEditSkeleton(tbody, activeEditType);
-      try {
-        const res = await fetch(`${API_URL}?action=getEditData&tanggal=${encodeURIComponent(tanggalYMD)}&tipe=${encodeURIComponent(activeEditType)}`);
-        const result = await res.json();
-
-        if (result.status === "success") {
-          const rows = result.data || [];
-          document.getElementById("rowCountInfo").textContent = `Total Baris: ${rows.length}`;
-          
-        if (rows.length === 0) {
-          headerRow.textContent = '';
-          const thInfo = document.createElement('th');
-          thInfo.textContent = 'Informasi';
-          headerRow.appendChild(thInfo);
-
-          tbody.textContent = '';
-          const trEmpty = document.createElement('tr');
-          const tdEmpty = document.createElement('td');
-          tdEmpty.colSpan = 12;
-          tdEmpty.style.padding = '30px';
-          tdEmpty.style.color = '#64748b';
-          tdEmpty.style.fontWeight = '500';
-          tdEmpty.textContent = `Tidak ada data laporan ditemukan pada tanggal ${formattedDisplayDate}.`;
-          trEmpty.appendChild(tdEmpty);
-          tbody.appendChild(trEmpty);
-          return;
-        }
-          
-          const keys = Object.keys(rows[0]).filter(k => {
-            const cleanKey = k.toLowerCase().replace(/[^a-z0-9]/g, "");
-            return k !== '_rowIndex' && cleanKey !== 'waktuinput';
-          });
-
-          let customWidths = [];
-          if (activeEditType === 'awal') {
-            customWidths = [50, 70, 80, 90, 260, 260, 200, 60, 150, 100, 80];
-          } else {
-            customWidths = [50, 70, 80, 90, 60, 70, 260, 260, 200, 160, 150, 100, 80];
-          }
-
-          let colgroupHtml = "";
-          keys.forEach((k, idx) => {
-            const w = Number(customWidths[idx]) || 130; 
-            colgroupHtml += `<col style="width: ${w}px;">`;
-          });
-          colgroupHtml += `<col style="width: 140px;">`;
-          document.getElementById("tableColgroup").innerHTML = colgroupHtml;
-
-          let thHtml = "";
-          keys.forEach(k => { thHtml += `<th>${escapeHtml(k)}</th>`; });
-          thHtml += `<th style="width: 140px; background-color: #f1f5f9;">Aksi Cepat</th>`;
-          headerRow.innerHTML = thHtml;
-
-          let trHtml = "";
-          rows.forEach((row, rowIndex) => {
-            const safeRowIndex = escapeHtml(row._rowIndex);
-            trHtml += `<tr data-rowindex="${safeRowIndex}">`;
-            keys.forEach((k, colIndex) => {
-              const safeKey = escapeHtml(k);
-              const val = row[k] !== undefined ? row[k] : '';
-              const safeVal = escapeHtml(val);
-              const cleanKey = k.toLowerCase().replace(/[^a-z]/g, "");
-              const isReadOnly = (cleanKey === 'no' || cleanKey === 'tanggal');
-
-              if (isReadOnly) {
-                trHtml += `<td><textarea class="edit-input" data-key="${safeKey}" data-row="${rowIndex}" data-col="${colIndex}" readonly style="background:#f1f5f9; color:#64748b; font-weight:bold; cursor:not-allowed;">${safeVal}</textarea></td>`;
-              } else if (cleanKey === 'masinis' || cleanKey.includes('asistenmasinis') || cleanKey.includes('asisten')) {
-                trHtml += `<td><select class="ts-crew-edit" data-key="${safeKey}" data-row="${rowIndex}"><option value="${safeVal}">${safeVal}</option></select></td>`;
-              } else if (cleanKey === 'kedudukan') {
-                let parts = String(val).split(" / ");
-                let kedM = parts[0] ? parts[0].trim() : "UPT CREW KA KIS";
-                let kedA = parts[1] ? parts[1].trim() : kedM;
-
-                trHtml += `
-                  <td>
-                    <div style="display:flex; flex-direction:column; gap:4px; padding:2px;">
-                      <select class="edit-select ked-masinis-select" data-key="${safeKey}" data-role="masinis" style="font-size:0.75rem; padding:4px; border:1px solid #cbd5e1; border-radius:3px;">
-                        ${optionKedudukanList.map(opt => `<option value="${escapeHtml(opt)}" ${opt === kedM ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
-                      </select>
-                      <select class="edit-select ked-asisten-select" data-key="${safeKey}" data-role="asisten" style="font-size:0.75rem; padding:4px; border:1px solid #cbd5e1; border-radius:3px;">
-                        ${optionKedudukanList.map(opt => `<option value="${escapeHtml(opt)}" ${opt === kedA ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
-                      </select>
-                    </div>
-                  </td>
-                `;
-              } else {
-                trHtml += `<td><textarea class="edit-input" data-key="${safeKey}" data-row="${rowIndex}" data-col="${colIndex}">${safeVal}</textarea></td>`;
-              }
-            });
-
-            trHtml += `
-              <td>
-                <div class="action-cell">
-                  <button type="button" class="btn-action-row btn-save-row" onclick="saveRow(this)">💾 Simpan</button>
-                  <button type="button" class="btn-action-row btn-del-row" onclick="deleteRow(this)">🗑️ Hapus</button>
-                </div>
-              </td>
-            `;
-            trHtml += `</tr>`;
-          });
-          tbody.innerHTML = trHtml;
-
-          initTableTomSelects();
-          initSpreadsheetKeyboardNav();
-        } else {
-          Swal.fire("Gagal", result.message || "Gagal mengambil data.", "error");
-        }
-      } catch (err) {
-        console.error(err);
-        document.getElementById("rowCountInfo").textContent = "Total Baris: 0";
-        Swal.fire("Error", "Gagal memuat data dari server.", "error");
-      }
-    }
+    
     function renderEditSkeleton(tbody, tipe) {
-  const headerRow = document.getElementById("tableHeaderRow");
-  const colgroup = document.getElementById("tableColgroup");
+      const headerRow = document.getElementById("tableHeaderRow");
+      const colgroup = document.getElementById("tableColgroup");
 
-  const headersAwal = ["NO", "TANGGAL", "NO KA", "LOKOMOTIF", "MASINIS", "ASISTEN MASINIS", "KEDUDUKAN", "TONASE", "KETERANGAN", "PENYELIA", "AKSI"];
-  const widthsAwal  = [50, 95, 80, 100, 240, 240, 190, 75, 160, 120, 140];
+      const headersAwal = ["NO", "TANGGAL", "NO KA", "LOKOMOTIF", "MASINIS", "ASISTEN MASINIS", "KEDUDUKAN", "TONASE", "KETERANGAN", "PENYELIA", "AKSI"];
+      const widthsAwal  = [50, 95, 80, 100, 240, 240, 190, 75, 160, 120, 140];
 
-  const headersAkhir = ["NO", "TANGGAL", "NO KA", "LOKOMOTIF", "DATANG", "LAMBAT", "MASINIS", "ASISTEN MASINIS", "KEDUDUKAN", "KEJADIAN", "KETERANGAN", "PENYELIA", "AKSI"];
-  const widthsAkhir  = [50, 95, 80, 100, 75, 75, 240, 240, 190, 160, 150, 120, 140];
+      const headersAkhir = ["NO", "TANGGAL", "NO KA", "LOKOMOTIF", "DATANG", "LAMBAT", "MASINIS", "ASISTEN MASINIS", "KEDUDUKAN", "KEJADIAN", "KETERANGAN", "PENYELIA", "AKSI"];
+      const widthsAkhir  = [50, 95, 80, 100, 75, 75, 240, 240, 190, 160, 150, 120, 140];
 
-  const headers = tipe === 'awal' ? headersAwal : headersAkhir;
-  const widths  = tipe === 'awal' ? widthsAwal : widthsAkhir;
+      const headers = tipe === 'awal' ? headersAwal : headersAkhir;
+      const widths  = tipe === 'awal' ? widthsAwal : widthsAkhir;
 
-  if (colgroup) {
-    colgroup.innerHTML = widths.map(w => `<col style="width: ${w}px;">`).join("");
-  }
-  if (headerRow) {
-    headerRow.innerHTML = headers.map(h => `<th>${h}</th>`).join("");
-  }
+      if (colgroup) {
+        colgroup.innerHTML = widths.map(w => `<col style="width: ${w}px;">`).join("");
+      }
+      if (headerRow) {
+        headerRow.innerHTML = headers.map(h => `<th>${h}</th>`).join("");
+      }
 
-  let html = "";
-  for (let r = 0; r < 5; r++) {
-    html += `<tr>`;
-    for (let c = 0; c < headers.length; c++) {
-      html += `<td><span class="skeleton-box lg"></span></td>`;
+      let html = "";
+      for (let r = 0; r < 5; r++) {
+        html += `<tr>`;
+        for (let c = 0; c < headers.length; c++) {
+          html += `<td><span class="skeleton-box lg"></span></td>`;
+        }
+        html += `</tr>`;
+      }
+      tbody.innerHTML = html;
     }
-    html += `</tr>`;
-  }
-  tbody.innerHTML = html;
-}
 
     function initTableTomSelects() {
       const tsElements = document.querySelectorAll(".ts-crew-edit");
@@ -724,61 +579,272 @@
         });
       });
     }
+    // Ambil Data Crew & Kedudukan dari Supabase (tabel pegawai)
+    async function loadCrewData() {
+      try {
+        const { data, error } = await window.supabaseClient
+          .from("pegawai")
+          .select("nama, nipp, jabatan, kedudukan")
+          .not("jabatan", "ilike", "%KUPT CREW KA%")
+          .order("nama", { ascending: true });
 
-    async function saveRow(btn) {
-      const tr = btn.closest("tr");
-      const rowIndex = tr.getAttribute("data-rowindex");
-      let rowData = {};
+        if (error) throw error;
 
-      const inputs = tr.querySelectorAll(".edit-input");
-      inputs.forEach(input => {
-        rowData[input.getAttribute("data-key")] = input.value;
+        const kedudukanOrder = { KIS: 1, MDN: 2, TBI: 3 };
+        const sortedData = [...(data || [])].sort((a, b) => {
+          const kA = String(a.kedudukan || "").trim().toUpperCase().replace("UPT CREW KA ", "");
+          const kB = String(b.kedudukan || "").trim().toUpperCase().replace("UPT CREW KA ", "");
+          const rankA = kedudukanOrder[kA] || 99;
+          const rankB = kedudukanOrder[kB] || 99;
+          if (rankA !== rankB) return rankA - rankB;
+
+          const nippA = parseInt(String(a.nipp || "").replace(/\D/g, ""), 10) || 0;
+          const nippB = parseInt(String(b.nipp || "").replace(/\D/g, ""), 10) || 0;
+          if (nippA !== nippB) return nippA - nippB;
+
+          return String(a.nama || "").trim().toUpperCase().localeCompare(String(b.nama || "").trim().toUpperCase(), "id");
+        });
+
+        crewOptions = [];
+        crewKedudukanMap = {};
+
+        sortedData.forEach(row => {
+          const nama = String(row.nama || "").trim().toUpperCase();
+          const nipp = String(row.nipp || "").trim();
+          const rawKedudukan = String(row.kedudukan || "").trim().toUpperCase();
+          if (!nama || !nipp) return;
+
+          const label = `${nama} - ${nipp}`;
+          crewOptions.push({ value: label, text: label });
+
+          if (rawKedudukan) {
+            crewKedudukanMap[label] = rawKedudukan.startsWith("UPT CREW KA")
+              ? rawKedudukan
+              : `UPT CREW KA ${rawKedudukan}`;
+          }
+        });
+      } catch (err) {
+        console.error("Gagal memuat master data crew dari Database:", err);
+      }
+    }
+
+    async function loadEditData() {
+      let tanggalYMD = "";
+
+      if (flatpickrEditInstance && flatpickrEditInstance.selectedDates.length > 0) {
+        tanggalYMD = flatpickrEditInstance.formatDate(flatpickrEditInstance.selectedDates[0], "Y-m-d");
+      } else {
+        const rawVal = document.getElementById("inputTanggalEdit").value.trim();
+        const parts = rawVal.split("/");
+        if (parts.length === 3) {
+          tanggalYMD = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+        } else {
+          tanggalYMD = rawVal;
+        }
+      }
+
+      const formattedDisplayDate = document.getElementById("inputTanggalEdit").value;
+
+      if (!tanggalYMD) {
+        Swal.fire("Peringatan", "Pilih tanggal dinas terlebih dahulu!", "warning");
+        return;
+      }
+
+      const headerRow = document.getElementById("tableHeaderRow");
+      const tbody = document.getElementById("tableBodyRow");
+      document.getElementById("rowCountInfo").textContent = "Total Baris: Memuat...";
+      renderEditSkeleton(tbody, activeEditType);
+
+      try {
+        const tableName = activeEditType === 'awal' ? "form_awal_dinas" : "form_akhir_dinas";
+        const { data: rawRows, error } = await window.supabaseClient
+          .from(tableName)
+          .select("*")
+          .eq("tanggal", tanggalYMD)
+          .order("id", { ascending: true });
+
+        if (error) throw error;
+
+        const rows = (rawRows || []).map((r, idx) => {
+          const tglDisplay = r.tanggal ? r.tanggal.split("-").reverse().join("/") : "";
+          if (activeEditType === 'awal') {
+            return {
+              _rowIndex: r.id,
+              NO: idx + 1,
+              TANGGAL: tglDisplay,
+              NO_KA: r.no_ka ?? "",
+              NO_LOKOMOTIF: r.no_lokomotif ?? "",
+              MASINIS: r.masinis ?? "",
+              ASISTEN_MASINIS: r.asisten_masinis ?? "",
+              KEDUDUKAN: r.kedudukan ?? "",
+              TONASE: r.tonase ?? "",
+              KETERANGAN: r.keterangan ?? "",
+              CATATAN_PREMI: r.catatan_premi ?? "",
+              PENYELIA: r.penyelia ?? "",
+              DINASAN_PENYELIA: r.dinasan_penyelia ?? ""
+            };
+          } else {
+            return {
+              _rowIndex: r.id,
+              NO: idx + 1,
+              TANGGAL: tglDisplay,
+              NO_KA: r.no_ka ?? "",
+              NO_LOKOMOTIF: r.no_lokomotif ?? "",
+              JAM_DATANG: r.jam_datang ?? "",
+              LAMBAT_MENIT: r.lambat_menit ?? "0",
+              MASINIS: r.masinis ?? "",
+              ASISTEN_MASINIS: r.asisten_masinis ?? "",
+              KEDUDUKAN: r.kedudukan ?? "",
+              KEJADIAN_SELAMA_PERJALANAN: r.kejadian_selama_perjalanan ?? "",
+              KETERANGAN: r.keterangan ?? "",
+              CATATAN_PREMI: r.catatan_premi ?? "",
+              PENYELIA: r.penyelia ?? "",
+              DINASAN_PENYELIA: r.dinasan_penyelia ?? ""
+            };
+          }
+        });
+
+        document.getElementById("rowCountInfo").textContent = `Total Baris: ${rows.length}`;
+
+        if (rows.length === 0) {
+          headerRow.textContent = '';
+          const thInfo = document.createElement('th');
+          thInfo.textContent = 'Informasi';
+          headerRow.appendChild(thInfo);
+
+          renderTableMessage(tbody, `Tidak ada data laporan ditemukan pada tanggal ${formattedDisplayDate}.`, true);
+          return;
+        }
+
+        const keys = Object.keys(rows[0]).filter(k => k !== '_rowIndex');
+
+        let customWidths = [];
+        if (activeEditType === 'awal') {
+          customWidths = [50, 95, 80, 100, 260, 260, 200, 70, 150, 140, 160, 100];
+        } else {
+          customWidths = [50, 95, 80, 100, 80, 80, 260, 260, 200, 160, 150, 140, 160, 100];
+        }
+
+        let colgroupHtml = "";
+        keys.forEach((k, idx) => {
+          const w = Number(customWidths[idx]) || 130;
+          colgroupHtml += `<col style="width: ${w}px;">`;
+        });
+        colgroupHtml += `<col style="width: 140px;">`;
+        document.getElementById("tableColgroup").innerHTML = colgroupHtml;
+
+        let thHtml = "";
+        keys.forEach(k => { thHtml += `<th>${escapeHtml(k.replace(/_/g, " "))}</th>`; });
+        thHtml += `<th style="width: 140px; background-color: #f1f5f9;">Aksi Cepat</th>`;
+        headerRow.innerHTML = thHtml;
+
+        let trHtml = "";
+        rows.forEach((row, rowIndex) => {
+          const safeRowIndex = escapeHtml(row._rowIndex);
+          trHtml += `<tr data-rowindex="${safeRowIndex}">`;
+          keys.forEach((k, colIndex) => {
+            const safeKey = escapeHtml(k);
+            const val = row[k] !== undefined ? row[k] : '';
+            const safeVal = escapeHtml(val);
+            const cleanKey = k.toLowerCase().replace(/[^a-z]/g, "");
+            const isReadOnly = (cleanKey === 'no' || cleanKey === 'tanggal');
+
+            if (isReadOnly) {
+              trHtml += `<td><textarea class="edit-input" data-key="${safeKey}" data-row="${rowIndex}" data-col="${colIndex}" readonly style="background:#f1f5f9; color:#64748b; font-weight:bold; cursor:not-allowed;">${safeVal}</textarea></td>`;
+            } else if (cleanKey === 'masinis' || cleanKey.includes('asisten')) {
+              trHtml += `<td><select class="ts-crew-edit" data-key="${safeKey}" data-row="${rowIndex}"><option value="${safeVal}">${safeVal}</option></select></td>`;
+            } else if (cleanKey === 'kedudukan') {
+              let parts = String(val).split(" / ");
+              let kedM = parts[0] ? parts[0].trim() : "UPT CREW KA KIS";
+              let kedA = parts[1] ? parts[1].trim() : kedM;
+
+              trHtml += `
+                <td>
+                  <div style="display:flex; flex-direction:column; gap:4px; padding:2px;">
+                    <select class="edit-select ked-masinis-select" data-key="${safeKey}" data-role="masinis" style="font-size:0.75rem; padding:4px; border:1px solid #cbd5e1; border-radius:3px;">
+                      ${optionKedudukanList.map(opt => `<option value="${escapeHtml(opt)}" ${opt === kedM ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
+                    </select>
+                    <select class="edit-select ked-asisten-select" data-key="${safeKey}" data-role="asisten" style="font-size:0.75rem; padding:4px; border:1px solid #cbd5e1; border-radius:3px;">
+                      ${optionKedudukanList.map(opt => `<option value="${escapeHtml(opt)}" ${opt === kedA ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
+                    </select>
+                  </div>
+                </td>
+              `;
+            } else {
+              trHtml += `<td><textarea class="edit-input" data-key="${safeKey}" data-row="${rowIndex}" data-col="${colIndex}">${safeVal}</textarea></td>`;
+            }
+          });
+
+          trHtml += `
+            <td>
+              <div class="action-cell">
+                <button type="button" class="btn-action-row btn-save-row" onclick="saveRow(this)">💾 Simpan</button>
+                <button type="button" class="btn-action-row btn-del-row" onclick="deleteRow(this)">🗑️ Hapus</button>
+              </div>
+            </td>
+          `;
+          trHtml += `</tr>`;
+        });
+        tbody.innerHTML = trHtml;
+
+        initTableTomSelects();
+        initSpreadsheetKeyboardNav();
+      } catch (err) {
+        console.error(err);
+        document.getElementById("rowCountInfo").textContent = "Total Baris: 0";
+        Swal.fire("Error", err.message || "Gagal memuat data.", "error");
+      }
+    }
+
+    function collectRowPayload(tr) {
+      const rowData = {};
+      tr.querySelectorAll(".edit-input").forEach(input => {
+        const key = String(input.getAttribute("data-key") || "").toLowerCase();
+        rowData[key] = input.value;
       });
-
-      const tsElements = tr.querySelectorAll(".ts-crew-edit");
-      tsElements.forEach(selectEl => {
-        const key = selectEl.getAttribute("data-key");
+      tr.querySelectorAll(".ts-crew-edit").forEach(selectEl => {
+        const key = String(selectEl.getAttribute("data-key") || "").toLowerCase();
         rowData[key] = selectEl.value || "-";
       });
-
       const selKedM = tr.querySelector(".ked-masinis-select");
       const selKedA = tr.querySelector(".ked-asisten-select");
       if (selKedM && selKedA) {
-        const keyKed = selKedM.getAttribute("data-key");
+        const keyKed = String(selKedM.getAttribute("data-key") || "").toLowerCase();
         rowData[keyKed] = `${selKedM.value} / ${selKedA.value}`;
       }
+      return rowData;
+    }
+
+    async function saveRow(btn) {
+      const tr = btn.closest("tr");
+      const rowId = Number(tr.getAttribute("data-rowindex"));
+      const rowData = collectRowPayload(tr);
 
       const originalText = btn.innerHTML;
-      btn.disabled = true; 
+      btn.disabled = true;
       btn.innerHTML = `<span class="spinner-arch"></span> Menyimpan...`;
 
       try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "updateFormDinas",
-            tipe: activeEditType,
-            rowIndex: rowIndex,
-            data: rowData
-          })
+        const { error } = await window.supabaseClient.rpc("update_form_dinas", {
+          input_nipp: String(loggedInNipp || "").trim(),
+          input_tipe: activeEditType,
+          input_id: rowId,
+          input_data: rowData
         });
-        const result = await res.json();
-        if (result.status === "success") {
-          Swal.fire({ title: 'Berhasil', text: 'Perubahan data berhasil disimpan.', icon: 'success', timer: 1200, showConfirmButton: false });
-        } else {
-          Swal.fire('Gagal', result.message, 'error');
-        }
+        if (error) throw error;
+
+        Swal.fire({ title: 'Berhasil', text: 'Perubahan data berhasil disimpan.', icon: 'success', timer: 1200, showConfirmButton: false });
       } catch (err) {
-        Swal.fire('Error', 'Gagal terhubung ke server.', 'error');
+        Swal.fire('Gagal', err.message || 'Gagal menyimpan ke Database.', 'error');
       } finally {
-        btn.disabled = false; 
+        btn.disabled = false;
         btn.innerHTML = originalText;
       }
     }
 
     async function deleteRow(btn) {
       const tr = btn.closest("tr");
-      const rowIndex = tr.getAttribute("data-rowindex");
+      const rowId = Number(tr.getAttribute("data-rowindex"));
 
       const confirm = await Swal.fire({
         title: 'Hapus Baris Data?',
@@ -793,23 +859,17 @@
 
       if (confirm.isConfirmed) {
         try {
-          const res = await fetch(API_URL, {
-            method: "POST",
-            body: JSON.stringify({
-              action: "deleteFormDinas",
-              tipe: activeEditType,
-              rowIndex: rowIndex
-            })
+          const { error } = await window.supabaseClient.rpc("delete_form_dinas", {
+            input_nipp: String(loggedInNipp || "").trim(),
+            input_tipe: activeEditType,
+            input_id: rowId
           });
-          const result = await res.json();
-          if (result.status === "success") {
-            Swal.fire('Terhapus!', 'Baris data berhasil dihapus.', 'success');
-            tr.remove();
-          } else {
-            Swal.fire('Gagal', result.message, 'error');
-          }
+          if (error) throw error;
+
+          Swal.fire('Terhapus!', 'Baris data berhasil dihapus.', 'success');
+          tr.remove();
         } catch (err) {
-          Swal.fire('Error', 'Gagal terhubung ke server.', 'error');
+          Swal.fire('Gagal', err.message || 'Gagal menghapus data dari Database.', 'error');
         }
       }
     }
@@ -837,41 +897,18 @@
       const concurrency = 4;
 
       const saveSingleTr = async (tr) => {
-        const rowIndex = tr.getAttribute("data-rowindex");
-        const rowData = {};
-
-        tr.querySelectorAll(".edit-input").forEach(input => {
-          rowData[input.getAttribute("data-key")] = input.value;
-        });
-
-        tr.querySelectorAll(".ts-crew-edit").forEach(selectEl => {
-          const key = selectEl.getAttribute("data-key");
-          rowData[key] = selectEl.value || "-";
-        });
-
-        const selKedM = tr.querySelector(".ked-masinis-select");
-        const selKedA = tr.querySelector(".ked-asisten-select");
-        if (selKedM && selKedA) {
-          const keyKed = selKedM.getAttribute("data-key");
-          rowData[keyKed] = `${selKedM.value} / ${selKedA.value}`;
-        }
+        const rowId = Number(tr.getAttribute("data-rowindex"));
+        const rowData = collectRowPayload(tr);
 
         try {
-          const res = await fetch(API_URL, {
-            method: "POST",
-            body: JSON.stringify({
-              action: "updateFormDinas",
-              tipe: activeEditType,
-              rowIndex: rowIndex,
-              data: rowData
-            })
+          const { error } = await window.supabaseClient.rpc("update_form_dinas", {
+            input_nipp: String(loggedInNipp || "").trim(),
+            input_tipe: activeEditType,
+            input_id: rowId,
+            input_data: rowData
           });
-          const result = await res.json();
-          if (result.status === "success") {
-            successCount++;
-          } else {
-            failCount++;
-          }
+          if (error) failCount++;
+          else successCount++;
         } catch (err) {
           failCount++;
         }
@@ -891,6 +928,7 @@
         Swal.fire("Selesai dengan Catatan", `Tersimpan: ${successCount} baris, Gagal: ${failCount} baris.`, "warning");
       }
     }
+
 
     function toggleSidebar() { document.getElementById('app-sidebar').classList.toggle('collapsed'); }
 

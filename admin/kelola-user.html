@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kelola User Login (NIPP) - UPT Crew KA Kisaran</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="../js/supabase-client.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <script type="module">
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAej1I-XTtLTrOBC-qx_omRByTkmQroBZE",
+      authDomain: "login-page-dashboard.firebaseapp.com",
+      projectId: "login-page-dashboard",
+      storageBucket: "login-page-dashboard.firebasestorage.app",
+      messagingSenderId: "817524864615",
+      appId: "1:817524864615:web:fc27233cbf881e726e06c2",
+      measurementId: "G-CLG98RXRNT"
+    };
+
+    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    const fsDb = getFirestore(app);
+
+    window.checkIsSuperAdmin = async function (user) {
+      if (!user?.uid) return false;
+      try {
+        const snap = await getDoc(doc(fsDb, "users", user.uid));
+        return snap.exists() && String(snap.data().role || "").trim().toLowerCase() === "superadmin";
+      } catch (e) {
+        console.error("Gagal memeriksa role superadmin:", e);
+        return false;
+      }
+    };
+  </script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      background-image: linear-gradient(135deg, rgba(18, 29, 66, 0.92) 0%, rgba(28, 42, 95, 0.88) 100%), url('../assets/images/assesment.jpg');
+      background-size: cover; background-position: center; background-attachment: fixed;
+      font-family: 'Montserrat', sans-serif; color: #0f172a; margin: 0; padding: 0;
+    }
+    .btn-menu-toggle {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; min-width: 36px; min-height: 36px; padding: 6px 10px;
+      border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-logout {
+      background-color: #dc2626; color: #fff; border: none; min-height: 36px;
+      padding: 8px 14px; border-radius: 6px; font-weight: 700; font-size: 0.8rem;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-logout:hover { background-color: #b91c1c; }
+
+    .page-container { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
+    .page-title {
+      font-size: 1.45rem; font-weight: 800; color: #fff; text-align: center;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3); margin-bottom: 18px;
+    }
+    .toolbar-card {
+      background: #fff; border-radius: 12px; padding: 16px 20px; margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+    .toolbar-left { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .input-ctrl, .select-ctrl {
+      padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 0.83rem; font-family: inherit; outline: none;
+    }
+    .input-ctrl { min-width: 240px; }
+    .input-ctrl:focus, .select-ctrl:focus { border-color: #F06400; box-shadow: 0 0 0 2px rgba(240,100,0,0.15); }
+
+    .btn-navy {
+      background: #1C2A5F; color: #fff; border: none; padding: 9px 14px;
+      border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .btn-navy:hover { background: #121d42; }
+    .btn-add {
+      background: #059669; color: #fff; border: none; padding: 9px 16px;
+      border-radius: 6px; font-weight: 700; font-size: 0.82rem; cursor: pointer;
+    }
+    .btn-add:hover { background: #047857; }
+
+    .table-card {
+      background: #fff; border-radius: 12px; padding: 18px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.22);
+    }
+    .meta-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; font-size: 0.8rem; font-weight: 600; color: #475569; flex-wrap: wrap; gap: 8px;
+    }
+    .table-responsive { width: 100%; overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 8px; }
+    table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 0.82rem; }
+    th {
+      background: #1C2A5F; color: #fff; padding: 11px 10px; font-size: 0.74rem;
+      text-transform: uppercase; border: 1px solid #2d3e75;
+    }
+    td { padding: 10px; border: 1px solid #e2e8f0; vertical-align: middle; }
+    tbody tr:hover { background: #f8fafc; }
+
+    .badge-active {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: #dcfce7; color: #166534; font-size: 0.72rem; font-weight: 700;
+    }
+    .badge-inactive {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: #fee2e2; color: #991b1b; font-size: 0.72rem; font-weight: 700;
+    }
+    .action-group { display: flex; gap: 6px; justify-content: center; }
+    .btn-sm {
+      padding: 5px 10px; border-radius: 5px; font-size: 0.74rem; font-weight: 700;
+      cursor: pointer; border: 1px solid transparent; font-family: inherit;
+    }
+    .btn-edit { background: #fff; color: #1e293b; border-color: #cbd5e1; }
+    .btn-edit:hover { background: #1C2A5F; color: #fff; border-color: #1C2A5F; }
+    .btn-toggle { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .btn-toggle:hover { background: #f59e0b; color: #fff; }
+    .btn-del { background: #fff1f2; color: #dc2626; border-color: #fecdd3; }
+    .btn-del:hover { background: #dc2626; color: #fff; }
+
+    .modal-grid { display: flex; flex-direction: column; gap: 12px; text-align: left; font-size: 0.82rem; }
+    .modal-col { display: flex; flex-direction: column; gap: 4px; }
+    .modal-col label { font-weight: 700; color: #1e293b; font-size: 0.78rem; }
+    .modal-input {
+      width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px;
+      font-size: 0.82rem; font-family: inherit; outline: none;
+    }
+    .modal-input:focus { border-color: #F06400; box-shadow: 0 0 0 2px rgba(240,100,0,0.15); }
+    .denied-box {
+      background: #fff; border-radius: 12px; padding: 40px 24px; text-align: center;
+      max-width: 520px; margin: 60px auto; box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-header" role="banner">
+    <div class="top-header-inner">
+      <div class="header-left-group">
+        <button id="btn-toggle-menu" type="button" onclick="document.getElementById('app-sidebar').classList.toggle('collapsed')" class="btn-menu-toggle" aria-label="Menu">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="brand-affiliation">
+          <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
+        </div>
+      </div>
+      <div class="header-right-group" style="display:flex; align-items:center; gap:12px;">
+        <span id="admin-email" style="font-size:0.78rem; font-weight:700; color:#cbd5e1;">--</span>
+        <button type="button" class="btn-logout" onclick="handleLogout()">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-layout-wrapper">
+    <aside class="app-sidebar collapsed" id="app-sidebar" aria-label="Sidebar Navigasi">
+      <div>
+        <div class="sidebar-section-title" style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--kai-orange); letter-spacing:1px; margin-bottom:14px; padding-left:4px;">MENU UTAMA</div>
+        <nav style="display:flex; flex-direction:column; gap:6px;">
+          <a href="../index.html" class="sidebar-item"><span class="sidebar-text">Homepage</span></a>
+          <a href="./homepage-admin.html" class="sidebar-item active"><span class="sidebar-text">Administrator</span></a>
+          <div class="sidebar-sub-menu" style="display:flex; flex-direction:column; gap:2px; padding-left:16px; margin-top:2px; border-left:2px solid rgba(240,100,0,0.3);">
+            <a href="../penyelia-dinas/master-dinasan.html" class="sidebar-sub-item" style="color:#cbd5e1; text-decoration:none; padding:6px 10px; font-size:0.8rem; font-weight:700; border-radius:4px;">Master Dinasan G43</a>
+            <a href="./kelola-personel.html" class="sidebar-sub-item" style="color:#cbd5e1; text-decoration:none; padding:6px 10px; font-size:0.8rem; font-weight:700; border-radius:4px;">Pengelolaan Personel</a>
+            <a href="./kelola-user.html" class="sidebar-sub-item" style="color:#fff; background:rgba(240,100,0,0.25); text-decoration:none; padding:6px 10px; font-size:0.8rem; font-weight:700; border-radius:4px;">Kelola User Login</a>
+          </div>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="app-main-content">
+      <div id="accessDeniedView" class="denied-box" style="display:none;">
+        <h2 style="color:#dc2626; margin-top:0;">Akses Ditolak</h2>
+        <p style="color:#475569; font-size:0.88rem;">Halaman ini hanya dapat diakses oleh Super Admin.</p>
+        <a href="./homepage-admin.html" class="btn-navy" style="display:inline-block; text-decoration:none; margin-top:10px;">Kembali ke Portal Admin</a>
+      </div>
+
+      <div id="mainContentView" class="page-container" style="display:none;">
+        <h1 class="page-title">Kelola User Login (Daftar NIPP)</h1>
+
+        <div class="toolbar-card">
+          <div class="toolbar-left">
+            <input type="text" id="searchInput" class="input-ctrl" placeholder="Cari NIPP, Nama, Jabatan..." oninput="renderTable()" />
+            <select id="statusFilter" class="select-ctrl" onchange="renderTable()">
+              <option value="ALL">Semua Status</option>
+              <option value="ACTIVE">Aktif</option>
+              <option value="INACTIVE">Nonaktif</option>
+            </select>
+            <button type="button" class="btn-navy" onclick="loadUsers()">&#8635; Muat Ulang</button>
+          </div>
+          <button type="button" class="btn-add" onclick="openUserModal(null)">+ Tambah User NIPP</button>
+        </div>
+
+        <div class="table-card">
+          <div class="meta-bar">
+            <span id="summaryInfo">Memuat daftar user...</span>
+            <span>Tabel Supabase: <code>public.allowed_login_nipp</code></span>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:50px;">No</th>
+                  <th style="width:130px;">NIPP</th>
+                  <th style="text-align:left;">Nama</th>
+                  <th style="text-align:left;">Jabatan</th>
+                  <th style="width:120px;">Status</th>
+                  <th style="width:220px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="userTableBody">
+                <tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let ALL_USERS = [];
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    async function loadUsers() {
+      const tbody = document.getElementById("userTableBody");
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Memuat database...</td></tr>`;
+      try {
+        const { data, error } = await window.db
+          .from("allowed_login_nipp")
+          .select("*")
+          .order("nipp", { ascending: true });
+        if (error) throw error;
+        ALL_USERS = data || [];
+        renderTable();
+      } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:#dc2626;">Gagal memuat: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+    document.getElementById("userTableBody")?.addEventListener("click", (e) => {
+      const bEdit = e.target.closest(".js-user-edit");
+      const bToggle = e.target.closest(".js-user-toggle");
+      const bDel = e.target.closest(".js-user-del");
+      if (bEdit) openUserModal(bEdit.dataset.nipp);
+      else if (bToggle) toggleUserStatus(bToggle.dataset.nipp, bToggle.dataset.active === "true");
+      else if (bDel) deleteUser(bDel.dataset.nipp);
+    });
+
+    function renderTable() {
+      const tbody = document.getElementById("userTableBody");
+      const summary = document.getElementById("summaryInfo");
+      const kw = (document.getElementById("searchInput").value || "").trim().toUpperCase();
+      const status = document.getElementById("statusFilter").value;
+
+      const filtered = ALL_USERS.filter(u => {
+        const isActive = u.is_active !== false;
+        if (status === "ACTIVE" && !isActive) return false;
+        if (status === "INACTIVE" && isActive) return false;
+        if (!kw) return true;
+        return [u.nipp, u.nama, u.jabatan].join(" ").toUpperCase().includes(kw);
+      });
+
+      summary.textContent = `Menampilkan ${filtered.length} dari ${ALL_USERS.length} user`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:#64748b;">Tidak ada data user.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((u, i) => {
+        const isActive = u.is_active !== false;
+        const nippSafe = escapeHtml(u.nipp);
+        return `
+          <tr>
+            <td style="text-align:center; font-weight:700;">${i + 1}</td>
+            <td style="text-align:center; font-weight:700; color:#1C2A5F;">${nippSafe}</td>
+            <td>${escapeHtml(u.nama || "-")}</td>
+            <td>${escapeHtml(u.jabatan || "-")}</td>
+            <td style="text-align:center;">
+              <span class="${isActive ? "badge-active" : "badge-inactive"}">${isActive ? "Aktif" : "Nonaktif"}</span>
+            </td>
+            <td>
+              <div class="action-group">
+                <button type="button" class="btn-sm btn-edit js-user-edit" data-nipp="${nippSafe}">Edit</button>
+                <button type="button" class="btn-sm btn-toggle js-user-toggle" data-nipp="${nippSafe}" data-active="${isActive}">${isActive ? "Nonaktifkan" : "Aktifkan"}</button>
+                <button type="button" class="btn-sm btn-del js-user-del" data-nipp="${nippSafe}">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openUserModal(targetNipp) {
+      const existing = targetNipp ? ALL_USERS.find(u => String(u.nipp) === String(targetNipp)) : null;
+      const isEdit = Boolean(existing);
+
+      Swal.fire({
+        title: isEdit ? `Edit User: ${escapeHtml(existing.nipp)}` : "Tambah User Login (NIPP)",
+        width: "460px",
+        html: `
+          <div class="modal-grid">
+            <div class="modal-col">
+              <label>NIPP *</label>
+              <input id="uNipp" class="modal-input" value="${escapeHtml(isEdit ? existing.nipp : "")}" ${isEdit ? "readonly style='background:#f1f5f9;'" : ""} placeholder="Contoh: 74258" />
+            </div>
+            <div class="modal-col">
+              <label>Nama Lengkap</label>
+              <input id="uNama" class="modal-input" value="${escapeHtml(isEdit ? (existing.nama || "") : "")}" placeholder="Nama pegawai" />
+            </div>
+            <div class="modal-col">
+              <label>Jabatan</label>
+              <select id="uJabatan" class="modal-input">
+                <option value="KUPT CREW KA" ${(existing?.jabatan || "") === "KUPT CREW KA" ? "selected" : ""}>KUPT CREW KA</option>
+                <option value="PENYELIA INSTRUKTUR" ${(existing?.jabatan || "") === "PENYELIA INSTRUKTUR" ? "selected" : ""}>PENYELIA INSTRUKTUR</option>
+                <option value="PENYELIA DINAS" ${(existing?.jabatan || "") === "PENYELIA DINAS" ? "selected" : ""}>PENYELIA DINAS</option>
+                <option value="ADMIN" ${(existing?.jabatan || "") === "ADMIN" ? "selected" : ""}>ADMIN</option>
+                <option value="MASINIS" ${(existing?.jabatan || "") === "MASINIS" ? "selected" : ""}>MASINIS</option>
+              </select>
+            </div>
+            <div class="modal-col">
+              <label>Status Login</label>
+              <select id="uStatus" class="modal-input">
+                <option value="true" ${existing?.is_active !== false ? "selected" : ""}>Aktif (Diizinkan Login)</option>
+                <option value="false" ${existing?.is_active === false ? "selected" : ""}>Nonaktif (Diblokir)</option>
+              </select>
+            </div>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: isEdit ? "Simpan Perubahan" : "Tambah User",
+        cancelButtonText: "Batal",
+        confirmButtonColor: "#059669",
+        preConfirm: () => {
+          const nipp = document.getElementById("uNipp").value.trim();
+          const nama = document.getElementById("uNama").value.trim().toUpperCase();
+          const jabatan = document.getElementById("uJabatan").value;
+          const is_active = document.getElementById("uStatus").value === "true";
+          if (!nipp) {
+            Swal.showValidationMessage("NIPP wajib diisi!");
+            return false;
+          }
+          return { nipp, nama, jabatan, is_active };
+        }
+      }).then(async (res) => {
+        if (!res.isConfirmed) return;
+        Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try {
+          if (isEdit) {
+            const { error } = await window.db
+              .from("allowed_login_nipp")
+              .update({
+                nama: res.value.nama,
+                jabatan: res.value.jabatan,
+                is_active: res.value.is_active
+              })
+              .eq("nipp", res.value.nipp);
+            if (error) throw error;
+          } else {
+            const { error } = await window.db
+              .from("allowed_login_nipp")
+              .insert([res.value]);
+            if (error) throw error;
+          }
+          await loadUsers();
+          Swal.fire({ icon: "success", title: "Berhasil", timer: 1100, showConfirmButton: false });
+        } catch (err) {
+          console.error(err);
+          Swal.fire("Gagal", err.message || "Gagal menyimpan data.", "error");
+        }
+      });
+    }
+
+    async function toggleUserStatus(nipp, currentActive) {
+      try {
+        const { error } = await window.db
+          .from("allowed_login_nipp")
+          .update({ is_active: !currentActive })
+          .eq("nipp", nipp);
+        if (error) throw error;
+        await loadUsers();
+      } catch (err) {
+        Swal.fire("Gagal", err.message, "error");
+      }
+    }
+
+    async function deleteUser(nipp) {
+      const confirm = await Swal.fire({
+        title: "Hapus User NIPP?",
+        html: `Hapus akses login untuk NIPP <b>${escapeHtml(nipp)}</b>?`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#dc2626",
+        confirmButtonText: "Ya, Hapus",
+        cancelButtonText: "Batal"
+      });
+      if (!confirm.isConfirmed) return;
+
+      try {
+        const { error } = await window.db
+          .from("allowed_login_nipp")
+          .delete()
+          .eq("nipp", nipp);
+        if (error) throw error;
+        await loadUsers();
+        Swal.fire({ icon: "success", title: "Terhapus", timer: 1100, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire("Gagal", err.message, "error");
+      }
+    }
+
+    window.initPageData = async function (user) {
+      const isSuperAdmin = typeof window.checkIsSuperAdmin === "function"
+        ? await window.checkIsSuperAdmin(user)
+        : false;
+
+      if (!isSuperAdmin) {
+        document.getElementById("accessDeniedView").style.display = "block";
+        document.getElementById("mainContentView").style.display = "none";
+        return;
+      }
+      document.getElementById("accessDeniedView").style.display = "none";
+      document.getElementById("mainContentView").style.display = "block";
+      loadUsers();
+    };
+  </script>
+</body>
+</html>

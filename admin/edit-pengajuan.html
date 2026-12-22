@@ -11,81 +11,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- SWEETALERT2 FOR MODERN POP-UP NOTIFICATIONS -->
+    <!-- Flatpickr Date Picker (Format dd/mm/yyyy) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
+
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-    <!-- FIREBASE AUTHENTICATION GATEKEEPER -->
-    <!-- FIREBASE AUTHENTICATION & GATEKEEPER (SAMA DENGAN HOMEPAGE-ADMIN) -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import {
-            getAuth,
-            onAuthStateChanged,
-            signOut,
-            setPersistence,
-            browserLocalPersistence
-        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyAej1I-XTtLTrOBC-qx_omRByTkmQroBZE",
-            authDomain: "login-page-dashboard.firebaseapp.com",
-            projectId: "login-page-dashboard",
-            storageBucket: "login-page-dashboard.firebasestorage.app",
-            messagingSenderId: "817524864615",
-            appId: "1:817524864615:web:fc27233cbf881e726e06c2",
-            measurementId: "G-CLG98RXRNT"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        window.auth = auth;
-
-        const TIMEOUT_LIMIT = 15 * 60 * 1000;
-
-        function updateLastActiveTimestamp() {
-            localStorage.setItem("lastActiveTime", Date.now().toString());
-        }
-
-        window.addEventListener("beforeunload", updateLastActiveTimestamp);
-        document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "hidden") updateLastActiveTimestamp();
-        });
-
-        // WAJIB tunggu setPersistence selesai sebelum onAuthStateChanged
-        (async () => {
-            try {
-                await setPersistence(auth, browserLocalPersistence);
-            } catch (e) {
-                console.warn("Persistence error:", e);
-            }
-
-            onAuthStateChanged(auth, async (user) => {
-                const redirectTarget = encodeURIComponent(window.location.href);
-
-                if (!user) {
-                    window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
-                    return;
-                }
-
-                const lastActive = localStorage.getItem("lastActiveTime");
-                const now = Date.now();
-
-                if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
-                    localStorage.removeItem("lastActiveTime");
-                    await signOut(auth);
-                    window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
-                    return;
-                }
-
-                updateLastActiveTimestamp();
-
-                // Panggil fungsi inisialisasi khusus halaman ini jika ada
-                if (typeof window.initPageData === "function") {
-                    window.initPageData(user);
-                }
-            });
-        })();
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script type="module" src="../js/supabase-client.js"></script>
 
     <style>
         .card-container {
@@ -118,9 +51,7 @@
             transition: background-color 0.2s ease;
             cursor: pointer;
         }
-        .btn-add-pengajuan:hover {
-            background-color: #d95700;
-        }
+        .btn-add-pengajuan:hover { background-color: #d95700; }
         .badge-status {
             padding: 4px 10px;
             border-radius: 12px;
@@ -182,19 +113,13 @@
             font-size: 0.75rem;
             cursor: pointer;
         }
-        .btn-action:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
+        .btn-action:disabled { opacity: 0.6; cursor: not-allowed; }
         .btn-update { background-color: var(--kai-orange, #f06400); color: #fff; }
         .btn-update:hover:not(:disabled) { background-color: #d95700; }
         .btn-delete { background-color: #ef4444; color: #fff; }
         .btn-delete:hover:not(:disabled) { background-color: #dc2626; }
 
-        .form-group-custom {
-            margin-bottom: 12px;
-            position: relative;
-        }
+        .form-group-custom { margin-bottom: 12px; position: relative; }
         .form-group-custom label {
             display: block;
             font-size: 0.8rem;
@@ -211,19 +136,16 @@
             font-size: 0.85rem;
             box-sizing: border-box;
         }
-        .form-control-custom:focus {
-            outline: none;
-            border-color: var(--kai-orange, #f06400);
-        }
-        .form-control-custom:read-only {
-            background-color: #f1f5f9;
-            color: #64748b;
+        .form-control-custom:focus { outline: none; border-color: var(--kai-orange, #f06400); }
+        .form-control-custom:read-only { background-color: #f1f5f9; color: #64748b; }
+        .form-control-custom.date-picker-input {
+            background-color: #ffffff;
+            color: #0f172a;
+            cursor: pointer;
         }
         .search-suggestions {
             position: absolute;
-            top: 100%;
-            left: 0;
-            right: 0;
+            top: 100%; left: 0; right: 0;
             background: #fff;
             border: 1px solid #cbd5e1;
             border-top: none;
@@ -244,19 +166,9 @@
             gap: 8px;
             border-bottom: 1px solid #f1f5f9;
         }
-        .suggestion-item:last-child {
-            border-bottom: none;
-        }
-        .suggestion-item:hover {
-            background-color: #fff7ed;
-            color: #c2410c;
-        }
-        .suggestion-nipp {
-            font-family: monospace;
-            font-weight: 700;
-            color: #475569;
-            font-size: 0.78rem;
-        }
+        .suggestion-item:last-child { border-bottom: none; }
+        .suggestion-item:hover { background-color: #fff7ed; color: #c2410c; }
+        .suggestion-nipp { font-family: monospace; font-weight: 700; color: #475569; font-size: 0.78rem; }
         .step-item {
             display: flex;
             align-items: center;
@@ -266,23 +178,27 @@
             border: 1px solid #e2e8f0;
             border-radius: 6px;
             margin-bottom: 8px;
+            gap: 8px;
         }
-        .step-item.disabled {
-            opacity: 0.5;
-            background: #f1f5f9;
-        }
-        .step-label {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 0.85rem;
-            font-weight: 600;
+        .step-item.disabled { opacity: 0.5; background: #f1f5f9; }
+        .step-label { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+        .step-date-input {
+            width: 112px;
+            padding: 4px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--kai-orange, #f06400);
+            text-align: center;
+            background: #fff;
             cursor: pointer;
         }
-        .step-date {
-            font-size: 0.75rem;
-            color: var(--kai-orange, #f06400);
-            font-weight: 700;
+        .step-date-input:disabled {
+            background: transparent;
+            border-color: transparent;
+            color: #94a3b8;
+            cursor: default;
         }
         .alert-error {
             background-color: #fef2f2;
@@ -294,6 +210,7 @@
             margin-top: 4px;
             display: none;
         }
+        .flatpickr-calendar { z-index: 2000 !important; }
     </style>
 </head>
 <body>
@@ -320,19 +237,15 @@
         <aside class="app-sidebar collapsed" id="app-sidebar" aria-label="Sidebar Navigasi">
             <div>
                 <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
-                
                 <nav style="display: flex; flex-direction: column; gap: 6px;">
                     <a href="../index.html" class="sidebar-item" title="Homepage">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                         <span class="sidebar-text">Homepage</span>
-                    </a>              
+                    </a>
                     <a href="./homepage-admin.html" class="sidebar-item active" title="Administrator">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14h-2v-2h2zm0-4h-2V7h2z"></path>
-                        </svg>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14h-2v-2h2zm0-4h-2V7h2z"></path></svg>
                         <span class="sidebar-text">Administrator</span>
                     </a>
-
                     <div class="sidebar-sub-menu" style="display: flex; flex-direction: column; gap: 2px; padding-left: 16px; margin-top: 2px; border-left: 2px solid rgba(240, 100, 0, 0.3);">
                         <a href="../penyelia-dinas/master-dinasan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Master Dinasan G43</span>
@@ -343,13 +256,13 @@
                         <a href="../jadwal-dinasan/pola-dinasan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Pola Dinasan</span>
                         </a>
-                        <a href="./edit-pengajuan.html" class="sidebar-sub-item active style="color:var(--kai-orange); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                        <a href="./edit-pengajuan.html" class="sidebar-sub-item active" style="color: var(--kai-orange); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Sertifikasi</span>
                         </a>
                         <a href="./import-asp.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Update Database ASP</span>
                         </a>
-                        </div>
+                    </div>
                 </nav>
             </div>
         </aside>
@@ -412,17 +325,10 @@
     <div id="addModal" class="modal-backdrop">
         <div class="modal-content">
             <h3 style="margin-top:0; color: var(--kai-blue); margin-bottom: 16px;">Input Pengajuan Sertifikasi Baru</h3>
-
             <form id="formTambahPengajuan">
                 <div class="form-group-custom">
-                    <label for="searchPegawaiModal">Cari Nama atau NIPP Pegawai</label>
-                    <input
-                        type="text"
-                        id="searchPegawaiModal"
-                        class="form-control-custom"
-                        placeholder="Ketik nama pegawai atau NIPP untuk mencari..."
-                        autocomplete="off"
-                    >
+                    <label for="searchPegawaiModal">Cari Nama atau NIPP Pegawai (Kedudukan Kisaran)</label>
+                    <input type="text" id="searchPegawaiModal" class="form-control-custom" placeholder="Ketik nama pegawai atau NIPP untuk mencari..." autocomplete="off">
                     <div id="pegawaiSuggestions" class="search-suggestions"></div>
                 </div>
 
@@ -465,47 +371,33 @@
 
                 <div style="margin-bottom: 16px;">
                     <div class="step-item" id="containerRefresh">
-                        <label class="step-label">
-                            <input type="checkbox" id="chkRefresh"> 1. Refresh
-                        </label>
-                        <span class="step-date" id="dateRefresh">-</span>
+                        <label class="step-label"><input type="checkbox" id="chkRefresh"> 1. Refresh</label>
+                        <input type="text" class="step-date-input" id="dateRefresh" placeholder="-" disabled readonly>
                     </div>
-
                     <div class="step-item" id="containerDiajukan">
-                        <label class="step-label">
-                            <input type="checkbox" id="chkDiajukan" disabled> 2. Sudah Diajukan
-                        </label>
-                        <span class="step-date" id="dateDiajukan">-</span>
+                        <label class="step-label"><input type="checkbox" id="chkDiajukan" disabled> 2. Sudah Diajukan</label>
+                        <input type="text" class="step-date-input" id="dateDiajukan" placeholder="-" disabled readonly>
                     </div>
-
                     <div class="step-item" id="containerDisetujuiMT">
-                        <label class="step-label">
-                            <input type="checkbox" id="chkDisetujuiMT" disabled> 3. Disetujui MT
-                        </label>
-                        <span class="step-date" id="dateDisetujuiMT">-</span>
+                        <label class="step-label"><input type="checkbox" id="chkDisetujuiMT" disabled> 3. Disetujui MT</label>
+                        <input type="text" class="step-date-input" id="dateDisetujuiMT" placeholder="-" disabled readonly>
                     </div>
-
                     <div class="step-item" id="containerUjiSertifikasi">
-                        <label class="step-label">
-                            <input type="checkbox" id="chkUjiSertifikasi" disabled> 4. Uji Sertifikasi
-                        </label>
-                        <span class="step-date" id="dateUjiSertifikasi">-</span>
+                        <label class="step-label"><input type="checkbox" id="chkUjiSertifikasi" disabled> 4. Uji Sertifikasi</label>
+                        <input type="text" class="step-date-input" id="dateUjiSertifikasi" placeholder="-" disabled readonly>
                     </div>
-
                     <div class="step-item" id="containerTerimaSmartCard">
-                        <label class="step-label">
-                            <input type="checkbox" id="chkTerimaSmartCard" disabled> 5. Terima Smart Card
-                        </label>
-                        <span class="step-date" id="dateTerimaSmartCard">-</span>
+                        <label class="step-label"><input type="checkbox" id="chkTerimaSmartCard" disabled> 5. Terima Smart Card</label>
+                        <input type="text" class="step-date-input" id="dateTerimaSmartCard" placeholder="-" disabled readonly>
                     </div>
                 </div>
 
                 <div id="smartCardUploadContainer" style="display: none; background: #f8fafc; padding: 12px; border: 1px dashed #cbd5e1; border-radius: 6px; margin-bottom: 16px;">
                     <div class="form-group-custom" style="margin-bottom: 10px;">
                         <label for="smartCardExpInput" style="font-size: 0.8rem; font-weight: 700; display: block; margin-bottom: 4px;">
-                            Tanggal Kadaluwarsa Smart Card Baru
+                            Tanggal Kadaluwarsa Smart Card Baru (dd/mm/yyyy)
                         </label>
-                        <input type="date" id="smartCardExpInput" class="form-control-custom">
+                        <input type="text" id="smartCardExpInput" class="form-control-custom date-picker-input" placeholder="Pilih tanggal (dd/mm/yyyy)..." autocomplete="off">
                     </div>
 
                     <div id="smartCardNoAspWrapper" class="form-group-custom" style="display: none; margin-bottom: 0;">
@@ -525,17 +417,14 @@
     </div>
 
     <script>
-        var WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz5n0dQOljQC5akl_34b71_kIzSPeCwJ2e_rZ4BfG-EOjy9_V7Cjg1pPHf8EepoLdmZvw/exec";
-        var SPREADSHEET_ID = "1g4GYx89S9pRe4214Z7DKAPoFP84fP4JyUjCzp-THIBM";
-        var ASP_GID = "392940711";
-        var PROGRESS_GID = "569359553";
-
         var rawData = [];
         var pengajuanList = [];
         var perpanjanganList = [];
         var activeTab = 'BARU';
         var isSubmittingAdd = false;
         var matchedPegawai = null;
+        var expDatePicker = null;
+        var stepDatePickers = {};
 
         var steps = [
             { key: 'refresh', chk: 'chkRefresh', date: 'dateRefresh', container: 'containerRefresh' },
@@ -549,177 +438,268 @@
             return String(nipp || '').replace(/\s+/g, '').trim();
         }
 
-        function parseBoolCell(cell) {
-            if (!cell || cell.v === null || cell.v === undefined) return false;
-            if (typeof cell.v === 'boolean') return cell.v;
-            var s = String(cell.v).trim().toUpperCase();
-            return s === 'TRUE' || s === '1' || s === 'YA';
-        }
-
-        function parseGoogleDate(val) {
-            if (!val) return null;
-            if (typeof val === 'string' && val.indexOf('Date(') === 0) {
-                var parts = val.match(/\d+/g);
-                if (parts) return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10), parseInt(parts[2], 10));
-            }
-            var d = new Date(val);
-            return isNaN(d.getTime()) ? null : d;
-        }
-
-        function formatDateISOToVerbose(d) {
+        // Format Date ke dd/mm/yyyy
+        function formatDateDDMMYYYY(d) {
+            if (!d || isNaN(d.getTime())) return '-';
             var day = String(d.getDate()).padStart(2, '0');
-            var months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
-            var month = months[d.getMonth()];
+            var month = String(d.getMonth() + 1).padStart(2, '0');
             var year = d.getFullYear();
-            return day + ' ' + month + ' ' + year;
+            return day + '/' + month + '/' + year;
         }
 
-        async function getSafeIdToken() {
-            try {
-                if (!window.auth || !window.auth.currentUser) return "";
-                return await window.auth.currentUser.getIdToken(false);
-            } catch (err) {
-                console.warn("Lewati refresh token Firebase:", err);
-                return "";
+        // Konversi string dd/mm/yyyy atau yyyy-mm-dd ke format ISO yyyy-mm-dd untuk Supabase
+        function parseToISODate(val) {
+            if (!val) return '';
+            var str = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+            var match = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+            if (match) {
+                var dd = match[1].padStart(2, '0');
+                var mm = match[2].padStart(2, '0');
+                var yyyy = match[3];
+                return yyyy + '-' + mm + '-' + dd;
             }
+            return '';
         }
 
-        async function sendLogToSpreadsheet(nipp, nama, actionText) {
+        function formatTingkatTitleCase(val) {
+            var s = String(val || '').trim().toLowerCase();
+            return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+        }
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        async function sendLogToSupabase(nipp, nama, actionText) {
             try {
-                const token = await getSafeIdToken();
+                if (!window.db) return;
                 const userEmail = window.currentUserEmail || window.auth?.currentUser?.email || "Admin";
-
-                const payload = {
-                    action: "log",
-                    authToken: token,
-                    data: {
-                        timestamp: new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }),
-                        adminEmail: userEmail,
-                        nipp: nipp || "-",
-                        nama: nama || "-",
-                        action: actionText
-                    }
-                };
-
-                await fetch(WEB_APP_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify(payload)
-                });
+                await window.db.from('datalogger').insert([{
+                    admin_email: userEmail,
+                    nipp: nipp || "-",
+                    nama_pegawai: nama || "-",
+                    aktivitas: actionText
+                }]);
             } catch (error) {
                 console.error("Gagal mengirim log:", error);
             }
         }
 
-        function fetchMasterPegawai() {
-            window.handleAspResponse = function(response) {
-                if (!response || !response.table || !response.table.rows) return;
+        // 1. Ambil seluruh pegawai aktif kedudukan Kisaran beserta data sertifikat ASP
+        async function fetchMasterPegawai() {
+            if (!window.db) return;
+            const { data, error } = await window.db
+                .from('pegawai')
+                .select('nipp, nama, jabatan, kedudukan, status_aktif, sertifikasi_asp(tingkat, tanggal_berlaku_sd, no_asp)')
+                .eq('status_aktif', true)
+                .ilike('kedudukan', '%KIS%')
+                .order('nama', { ascending: true });
 
-                rawData = response.table.rows.map(function(r) {
-                    var c = r.c;
-                    if (!c) return null;
+            if (error) {
+                console.error("Gagal memuat master pegawai Kisaran:", error);
+                return;
+            }
 
-                    var namaVal = (c[1] && c[1].v !== null && c[1].v !== undefined) ? String(c[1].v).trim() : '';
-                    var nippVal = (c[2] && c[2].v !== null && c[2].v !== undefined) ? normalizeNipp(c[2].v) : '';
-                    var jabatanVal = (c[3] && c[3].v !== null && c[3].v !== undefined) ? String(c[3].v).trim() : '';
-                    var tingkatVal = (c[4] && c[4].v !== null && c[4].v !== undefined) ? String(c[4].v).trim() : '';
-
-                    return {
-                        nama: namaVal,
-                        nipp: nippVal,
-                        jabatan: jabatanVal,
-                        tingkat: tingkatVal
-                    };
-                }).filter(function(item) {
-                    return item !== null && item.nipp !== '' && item.nipp.toUpperCase() !== 'NIPP';
-                });
-            };
-
-            var existingScript = document.getElementById('gviz-asp-script');
-            if (existingScript) existingScript.remove();
-
-            var script = document.createElement('script');
-            script.id = 'gviz-asp-script';
-            script.src = "https://docs.google.com/spreadsheets/d/" + SPREADSHEET_ID + "/gviz/tq?gid=" + ASP_GID + "&tqx=responseHandler:handleAspResponse&_t=" + Date.now();
-            document.body.appendChild(script);
+            rawData = (data || []).map(p => {
+                const cert = Array.isArray(p.sertifikasi_asp) ? p.sertifikasi_asp[0] : p.sertifikasi_asp;
+                return {
+                    nama: p.nama || '',
+                    nipp: normalizeNipp(p.nipp),
+                    jabatan: p.jabatan || '',
+                    kedudukan: p.kedudukan || '',
+                    tingkat: cert?.tingkat || '',
+                    tanggal_berlaku_sd: cert?.tanggal_berlaku_sd || null,
+                    no_asp: cert?.no_asp || ''
+                };
+            }).filter(item => item.nipp !== '');
         }
 
-        function fetchProgressSheetData() {
-            window.handleProgressSheetResponse = function(response) {
-                if (!response || !response.table || !response.table.rows) return;
+        // 2. Muat progress dari Supabase + otomatis masukkan ke database jika sisa berlaku < 2 tahun (< 730 hari)
+        async function fetchProgressSheetData() {
+            if (!window.db) return;
+            const { data, error } = await window.db
+                .from('progress_pengajuan_asp')
+                .select(`
+                    id,
+                    nipp,
+                    tingkat,
+                    jenis,
+                    habis_masa_berlaku,
+                    refresh,
+                    diajukan,
+                    disetujui_mt,
+                    uji_sertifikasi,
+                    hasil,
+                    terima_smartcard,
+                    expired_baru,
+                    pegawai (nama, jabatan),
+                    tgl_refresh,
+                    tgl_diajukan,
+                    tgl_disetujui_mt,
+                    tgl_uji_sertifikasi,
+                    tgl_terima_smartcard
+                `)
+                .eq('terima_smartcard', false)
+                .order('id', { ascending: true });
 
-                var today = new Date();
-                var baruRows = [];
-                var perpRows = [];
+            if (error) {
+                console.error("Gagal memuat progress pengajuan:", error);
+                Swal.fire("Error Database", error.message, "error");
+                return;
+            }
 
-                response.table.rows.forEach(function(r) {
-                    var c = r.c;
-                    if (!c) return;
+            var today = new Date();
+            today.setHours(0, 0, 0, 0);
 
-                    var namaVal = (c[1] && c[1].v !== null && c[1].v !== undefined) ? String(c[1].v).trim() : '';
-                    var nippVal = (c[2] && c[2].v !== null && c[2].v !== undefined) ? normalizeNipp(c[2].v) : '';
-                    if (!nippVal || nippVal.toUpperCase() === 'NIPP') return;
+            var baruRows = [];
+            var perpMap = new Map();
 
-                    var jabatanVal = (c[3] && c[3].v !== null && c[3].v !== undefined) ? String(c[3].v).trim() : '-';
-                    var tingkatVal = (c[4] && c[4].v !== null && c[4].v !== undefined) ? String(c[4].v).trim().toUpperCase() : 'PERTAMA';
-                    var jenisVal = (c[5] && c[5].v !== null && c[5].v !== undefined) ? String(c[5].v).trim().toUpperCase() : 'BARU';
+            (data || []).forEach(function(r) {
+                var peg = Array.isArray(r.pegawai) ? r.pegawai[0] : r.pegawai;
+                var nippVal = normalizeNipp(r.nipp);
+                if (!nippVal) return;
 
-                    var expCell = c[6];
-                    var expDateObj = parseGoogleDate(expCell && expCell.v);
-                    var expDateStr = (expCell && expCell.f) ? String(expCell.f).trim() : (expDateObj ? formatDateISOToVerbose(expDateObj) : '-');
-                    var diffDays = expDateObj ? Math.ceil((expDateObj.getTime() - today.getTime()) / (1000 * 3600 * 24)) : null;
+                var masterMatch = rawData.find(m => m.nipp === nippVal);
+                var rawExp = r.habis_masa_berlaku || masterMatch?.tanggal_berlaku_sd || null;
+                var expDateObj = rawExp ? new Date(rawExp + 'T00:00:00') : null;
+                var expDateStr = (expDateObj && !isNaN(expDateObj.getTime())) ? formatDateDDMMYYYY(expDateObj) : '-';
+                var diffDays = (expDateObj && !isNaN(expDateObj.getTime()))
+                    ? Math.ceil((expDateObj.getTime() - today.getTime()) / (1000 * 3600 * 24))
+                    : null;
 
-                    var isSmartCardReceived = parseBoolCell(c[12]);
-                    if (isSmartCardReceived) return;
-
-                    var record = {
-                        nama: namaVal,
-                        nipp: nippVal,
-                        jabatan: jabatanVal,
-                        tingkat: tingkatVal,
-                        jenis: jenisVal,
-                        expDateObj: expDateObj,
-                        expDateStr: expDateStr,
-                        diffDays: diffDays,
-                        refresh: parseBoolCell(c[7]),
-                        refreshDate: '',
-                        diajukan: parseBoolCell(c[8]),
-                        diajukanDate: '',
-                        disetujuiMT: parseBoolCell(c[9]),
-                        disetujuiMTDate: '',
-                        ujiSertifikasi: parseBoolCell(c[10]),
-                        ujiSertifikasiDate: '',
-                        hasil: (c[11] && c[11].v !== null && c[11].v !== undefined) ? String(c[11].v).trim().toUpperCase() : 'PROSES',
-                        terimaSmartCard: false,
-                        terimaSmartCardDate: '',
-                        smartCardExpDate: '',
-                        noAsp: ''
-                    };
-
-                    if (jenisVal === 'PERPANJANGAN') {
-                        perpRows.push(record);
-                    } else {
-                        baruRows.push(record);
+                var jenisVal = String(r.jenis || 'BARU').trim().toUpperCase();
+                var formatStepDate = function(isoStr, isDone) {
+                    if (isoStr) {
+                        var d = new Date(isoStr + 'T00:00:00');
+                        if (!isNaN(d.getTime())) return formatDateDDMMYYYY(d);
                     }
-                });
+                    return isDone ? 'Selesai' : '';
+                };
 
-                pengajuanList = baruRows;
-                perpanjanganList = perpRows;
+                var record = {
+                    id: r.id,
+                    nama: peg?.nama || masterMatch?.nama || '-',
+                    nipp: nippVal,
+                    jabatan: peg?.jabatan || masterMatch?.jabatan || '-',
+                    tingkat: String(r.tingkat || masterMatch?.tingkat || 'PERTAMA').trim().toUpperCase(),
+                    jenis: jenisVal,
+                    expDateRaw: rawExp,
+                    expDateObj: expDateObj,
+                    expDateStr: expDateStr,
+                    diffDays: diffDays,
+                    refresh: Boolean(r.refresh),
+                    refreshDate: formatStepDate(r.tgl_refresh, r.refresh),
+                    diajukan: Boolean(r.diajukan),
+                    diajukanDate: formatStepDate(r.tgl_diajukan, r.diajukan),
+                    disetujuiMT: Boolean(r.disetujui_mt),
+                    disetujuiMTDate: formatStepDate(r.tgl_disetujui_mt, r.disetujui_mt),
+                    ujiSertifikasi: Boolean(r.uji_sertifikasi),
+                    ujiSertifikasiDate: formatStepDate(r.tgl_uji_sertifikasi, r.uji_sertifikasi),
+                    hasil: String(r.hasil || 'PROSES').trim().toUpperCase(),
+                    terimaSmartCard: false,
+                    terimaSmartCardDate: formatStepDate(r.tgl_terima_smartcard, r.terima_smartcard),
+                    smartCardExpDate: r.expired_baru || '',
+                    noAsp: masterMatch?.no_asp || ''
+                };
+                if (jenisVal === 'PERPANJANGAN') {
+                    perpMap.set(nippVal, record);
+                } else {
+                    baruRows.push(record);
+                }
+            });
 
-                localStorage.setItem('pengajuanBaruList', JSON.stringify(pengajuanList));
-                localStorage.setItem('perpanjanganList', JSON.stringify(perpanjanganList));
+            // Deteksi otomatis pegawai Kisaran dengan masa berlaku < 2 tahun (< 730 hari)
+            var kandidatBaruDatabase = [];
 
-                renderTable();
-            };
+            rawData.forEach(function(peg) {
+                if (!peg.tanggal_berlaku_sd) return;
 
-            var existingScript = document.getElementById('gviz-progress-script');
-            if (existingScript) existingScript.remove();
+                var expDateObj = new Date(peg.tanggal_berlaku_sd + 'T00:00:00');
+                if (isNaN(expDateObj.getTime())) return;
 
-            var script = document.createElement('script');
-            script.id = 'gviz-progress-script';
-            script.src = "https://docs.google.com/spreadsheets/d/" + SPREADSHEET_ID + "/gviz/tq?gid=" + PROGRESS_GID + "&tqx=responseHandler:handleProgressSheetResponse&_t=" + Date.now();
-            document.body.appendChild(script);
+                var diffDays = Math.ceil((expDateObj.getTime() - today.getTime()) / (1000 * 3600 * 24));
+
+                if (diffDays < 730 && !perpMap.has(peg.nipp)) {
+                    kandidatBaruDatabase.push({
+                        nipp: peg.nipp,
+                        tingkat: String(peg.tingkat || 'PERTAMA').trim().toUpperCase(),
+                        jenis: 'PERPANJANGAN',
+                        habis_masa_berlaku: peg.tanggal_berlaku_sd,
+                        refresh: false,
+                        diajukan: false,
+                        disetujui_mt: false,
+                        uji_sertifikasi: false,
+                        hasil: 'PROSES',
+                        terima_smartcard: false
+                    });
+                }
+            });
+
+            // Simpan otomatis ke tabel progress_pengajuan_asp jika ditemukan kandidat baru (< 2 tahun)
+            if (kandidatBaruDatabase.length > 0) {
+                const { data: insertedRows, error: autoInsErr } = await window.db
+                    .from('progress_pengajuan_asp')
+                    .insert(kandidatBaruDatabase)
+                    .select('id, nipp, tingkat, jenis, habis_masa_berlaku');
+
+                if (autoInsErr) {
+                    console.error("Gagal auto-insert perpanjangan < 2 tahun:", autoInsErr);
+                } else if (insertedRows) {
+                    insertedRows.forEach(function(ins) {
+                        var peg = rawData.find(m => m.nipp === normalizeNipp(ins.nipp));
+                        var expDateObj = new Date(ins.habis_masa_berlaku + 'T00:00:00');
+                        var diffDays = Math.ceil((expDateObj.getTime() - today.getTime()) / (1000 * 3600 * 24));
+
+                        perpMap.set(normalizeNipp(ins.nipp), {
+                            id: ins.id,
+                            nama: peg?.nama || '-',
+                            nipp: normalizeNipp(ins.nipp),
+                            jabatan: peg?.jabatan || '-',
+                            tingkat: ins.tingkat,
+                            jenis: 'PERPANJANGAN',
+                            expDateRaw: ins.habis_masa_berlaku,
+                            expDateObj: expDateObj,
+                            expDateStr: formatDateDDMMYYYY(expDateObj),
+                            diffDays: diffDays,
+                            refresh: false,
+                            refreshDate: '',
+                            diajukan: false,
+                            diajukanDate: '',
+                            disetujuiMT: false,
+                            disetujuiMTDate: '',
+                            ujiSertifikasi: false,
+                            ujiSertifikasiDate: '',
+                            hasil: 'PROSES',
+                            terimaSmartCard: false,
+                            terimaSmartCardDate: '',
+                            smartCardExpDate: '',
+                            noAsp: peg?.no_asp || ''
+                        });
+                    });
+                }
+            }
+
+            // Urutkan daftar perpanjangan dari sisa hari paling sedikit / sudah expired
+            var perpRows = Array.from(perpMap.values()).sort(function(a, b) {
+                var da = a.diffDays !== null ? a.diffDays : 999999;
+                var db = b.diffDays !== null ? b.diffDays : 999999;
+                return da - db;
+            });
+
+            pengajuanList = baruRows;
+            perpanjanganList = perpRows;
+            renderTable();
         }
+
+        window.initPageData = async function() {
+            await fetchMasterPegawai();
+            await fetchProgressSheetData();
+        };
 
         function switchTab(type) {
             activeTab = type;
@@ -743,11 +723,7 @@
         }
 
         function getTodayFormatted() {
-            var now = new Date();
-            var yyyy = now.getFullYear();
-            var mm = String(now.getMonth() + 1).padStart(2, '0');
-            var dd = String(now.getDate()).padStart(2, '0');
-            return dd + '/' + mm + '/' + yyyy;
+            return formatDateDDMMYYYY(new Date());
         }
 
         function toggleNoAspField() {
@@ -756,23 +732,19 @@
             var noAspInput = document.getElementById('smartCardNoAspInput');
             if (!expInput || !noAspWrapper || !noAspInput) return;
 
-            var hasExpDate = Boolean(expInput.value && expInput.value.trim() !== '');
+            var isoVal = parseToISODate(expInput.value);
+            var hasExpDate = Boolean(isoVal);
             var showNoAsp = hasExpDate && activeTab === 'BARU';
-
             noAspWrapper.style.display = showNoAsp ? 'block' : 'none';
-            if (!showNoAsp) {
-                noAspInput.value = '';
-            }
+            if (!showNoAsp) noAspInput.value = '';
         }
 
         function validateStepSequence() {
             var previousChecked = true;
-
             steps.forEach(function(s) {
                 var chkElem = document.getElementById(s.chk);
-                var dateElem = document.getElementById(s.date);
+                var dateInputElem = document.getElementById(s.date);
                 var containerElem = document.getElementById(s.container);
-
                 if (!chkElem) return;
 
                 if (previousChecked) {
@@ -781,8 +753,16 @@
                 } else {
                     chkElem.checked = false;
                     chkElem.disabled = true;
-                    dateElem.innerText = '-';
+                    dateInputElem.value = '';
+                    dateInputElem.disabled = true;
                     containerElem.classList.add('disabled');
+                }
+
+                if (chkElem.checked) {
+                    dateInputElem.disabled = false;
+                } else {
+                    dateInputElem.value = '';
+                    dateInputElem.disabled = true;
                 }
 
                 previousChecked = chkElem.checked;
@@ -790,10 +770,10 @@
 
             var smartCardChecked = document.getElementById('chkTerimaSmartCard').checked;
             var uploadContainer = document.getElementById('smartCardUploadContainer');
-            if (uploadContainer) {
-                uploadContainer.style.display = smartCardChecked ? 'block' : 'none';
-            }
+            if (uploadContainer) uploadContainer.style.display = smartCardChecked ? 'block' : 'none';
+
             if (!smartCardChecked) {
+                if (expDatePicker) expDatePicker.clear();
                 document.getElementById('smartCardExpInput').value = '';
                 document.getElementById('smartCardNoAspInput').value = '';
                 var noAspWrapper = document.getElementById('smartCardNoAspWrapper');
@@ -812,14 +792,25 @@
             document.getElementById('modalModeTitle').innerText = activeTab === 'BARU' ? 'Pengajuan Baru' : 'Perpanjangan';
             document.getElementById('modalNama').innerText = item.nama;
             document.getElementById('modalNipp').innerText = item.nipp;
-            document.getElementById('smartCardExpInput').value = item.smartCardExpDate || '';
             document.getElementById('smartCardNoAspInput').value = item.noAsp || '';
+
+            if (expDatePicker) {
+                if (item.smartCardExpDate) {
+                    expDatePicker.setDate(item.smartCardExpDate, false, 'Y-m-d');
+                } else {
+                    expDatePicker.clear();
+                }
+            }
 
             steps.forEach(function(s) {
                 var chkElem = document.getElementById(s.chk);
-                var dateElem = document.getElementById(s.date);
+                var dateInputElem = document.getElementById(s.date);
                 chkElem.checked = !!item[s.key];
-                dateElem.innerText = item[s.key + 'Date'] || '-';
+                var existingDate = item[s.key + 'Date'];
+                dateInputElem.value = (existingDate && existingDate !== '-') ? existingDate : '';
+                if (stepDatePickers[s.date] && /^\d{2}\/\d{2}\/\d{4}$/.test(dateInputElem.value)) {
+                    stepDatePickers[s.date].setDate(dateInputElem.value, false, 'd/m/Y');
+                }
             });
 
             validateStepSequence();
@@ -829,6 +820,7 @@
 
         function closeModal() {
             document.getElementById('updateModal').style.display = 'none';
+            if (expDatePicker) expDatePicker.clear();
             document.getElementById('smartCardExpInput').value = '';
             document.getElementById('smartCardNoAspInput').value = '';
             var noAspWrapper = document.getElementById('smartCardNoAspWrapper');
@@ -863,47 +855,20 @@
             }).then(async (result) => {
                 if (result.isConfirmed) {
                     try {
-                        const idToken = await getSafeIdToken();
-                        const res = await fetch(WEB_APP_URL, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                            body: JSON.stringify({
-                                authToken: idToken,
-                                action: "deleteProgress",
-                                jenis: "BARU",
-                                nipp: item.nipp
-                            })
-                        });
+                        const { error } = await window.db
+                            .from('progress_pengajuan_asp')
+                            .delete()
+                            .eq('id', item.id);
 
-                        const resText = await res.text();
-                        let resJson = {};
-                        try { resJson = JSON.parse(resText); } catch (_) {}
-                        if (resJson.result === "error" || resJson.status === "error") {
-                            throw new Error(resJson.message || "Gagal menghapus baris .");
-                        }
+                        if (error) throw error;
 
-                        await sendLogToSpreadsheet(item.nipp, item.nama, 'Menghapus Usulan Pengajuan Sertifikasi');
+                        await sendLogToSupabase(item.nipp, item.nama, 'Menghapus Usulan Pengajuan Sertifikasi');
 
                         pengajuanList.splice(index, 1);
-                        localStorage.setItem('pengajuanBaruList', JSON.stringify(pengajuanList));
-
-                        Swal.fire({
-                            title: 'Berhasil!',
-                            text: 'Data pengajuan berhasil dihapus.',
-                            icon: 'success',
-                            confirmButtonColor: '#f06400'
-                        });
-
+                        Swal.fire({ title: 'Berhasil!', text: 'Data pengajuan berhasil dihapus.', icon: 'success', confirmButtonColor: '#f06400' });
                         renderTable();
-                        setTimeout(fetchProgressSheetData, 1200);
                     } catch (err) {
-                        console.error("Gagal menghapus data di Spreadsheet:", err);
-                        Swal.fire({
-                            title: 'Gagal Menghapus!',
-                            text: 'Gagal menghapus baris: ' + err.message,
-                            icon: 'error',
-                            confirmButtonColor: '#f06400'
-                        });
+                        Swal.fire({ title: 'Gagal Menghapus!', text: err.message, icon: 'error', confirmButtonColor: '#f06400' });
                     }
                 }
             });
@@ -912,7 +877,6 @@
         function renderTable() {
             var tbody = document.getElementById('progressTableBody');
             var trHead = document.getElementById('tableHeaderRow');
-
             if (!tbody) return;
 
             if (activeTab === 'BARU') {
@@ -934,26 +898,20 @@
                 pengajuanList.forEach(function(item, index) {
                     var countChecked = 0;
                     steps.forEach(function(s) { if (item[s.key]) countChecked++; });
-
-                    var isComplete = countChecked === steps.length;
-                    var statusBadge = isComplete
+                    var statusBadge = countChecked === steps.length
                         ? '<span class="badge-status badge-success">Selesai (5/5)</span>'
                         : '<span class="badge-status badge-process">Proses (' + countChecked + '/5)</span>';
 
                     var row = document.createElement('tr');
                     row.innerHTML = `
                         <td class="cell-center">${index + 1}</td>
-                        <td class="cell-center" style="font-family: monospace; font-weight:700;">${item.nipp}</td>
-                        <td style="font-weight: 600;">${item.nama}</td>
-                        <td class="cell-center">${item.tingkat}</td>
+                        <td class="cell-center" style="font-family: monospace; font-weight:700;">${escapeHtml(item.nipp)}</td>
+                        <td style="font-weight: 600;">${escapeHtml(item.nama)}</td>
+                        <td class="cell-center">${escapeHtml(item.tingkat)}</td>
                         <td class="cell-center">${statusBadge}</td>
                         <td class="cell-center" style="display: flex; justify-content: center; gap: 6px;">
-                            <button type="button" class="btn-action btn-update btn-edit-row" data-nipp="${item.nipp}">
-                                Edit
-                            </button>
-                            <button type="button" class="btn-action btn-delete btn-delete-row" data-nipp="${item.nipp}">
-                                Hapus
-                            </button>
+                            <button type="button" class="btn-action btn-update btn-edit-row" data-nipp="${escapeHtml(item.nipp)}">Edit</button>
+                            <button type="button" class="btn-action btn-delete btn-delete-row" data-nipp="${escapeHtml(item.nipp)}">Hapus</button>
                         </td>
                     `;
                     tbody.appendChild(row);
@@ -978,9 +936,7 @@
                 perpanjanganList.forEach(function(item, index) {
                     var countChecked = 0;
                     steps.forEach(function(s) { if (item[s.key]) countChecked++; });
-
-                    var isComplete = countChecked === steps.length;
-                    var statusBadge = isComplete
+                    var statusBadge = countChecked === steps.length
                         ? '<span class="badge-status badge-success">Selesai (5/5)</span>'
                         : '<span class="badge-status badge-process">Proses (' + countChecked + '/5)</span>';
 
@@ -993,52 +949,63 @@
                     var row = document.createElement('tr');
                     row.innerHTML = `
                         <td class="cell-center">${index + 1}</td>
-                        <td class="cell-center" style="font-family: monospace; font-weight:700;">${item.nipp}</td>
-                        <td style="font-weight: 600;">${item.nama}</td>
-                        <td class="cell-center">${item.expDateStr}</td>
+                        <td class="cell-center" style="font-family: monospace; font-weight:700;">${escapeHtml(item.nipp)}</td>
+                        <td style="font-weight: 600;">${escapeHtml(item.nama)}</td>
+                        <td class="cell-center">${escapeHtml(item.expDateStr)}</td>
                         <td class="cell-center">${sisaWaktuBadge}</td>
                         <td class="cell-center">${statusBadge}</td>
                         <td class="cell-center">
-                            <button type="button" class="btn-action btn-update btn-edit-row" data-nipp="${item.nipp}">
-                                Progress
-                            </button>
+                            <button type="button" class="btn-action btn-update btn-edit-row" data-nipp="${escapeHtml(item.nipp)}">Progress</button>
                         </td>
                     `;
                     tbody.appendChild(row);
                 });
             }
 
-            document.querySelectorAll('.btn-edit-row').forEach(function(btn) {
-                btn.addEventListener('click', function() {
-                    openModalByNipp(this.getAttribute('data-nipp'));
-                });
+            document.querySelectorAll('.btn-edit-row').forEach(btn => {
+                btn.addEventListener('click', () => openModalByNipp(btn.getAttribute('data-nipp')));
             });
-
-            document.querySelectorAll('.btn-delete-row').forEach(function(btn) {
-                btn.addEventListener('click', function() {
-                    deletePengajuanByNipp(this.getAttribute('data-nipp'));
-                });
+            document.querySelectorAll('.btn-delete-row').forEach(btn => {
+                btn.addEventListener('click', () => deletePengajuanByNipp(btn.getAttribute('data-nipp')));
             });
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-            fetchMasterPegawai();
-            fetchProgressSheetData();
+            if (window.currentFirebaseUser && rawData.length === 0) {
+                window.initPageData(window.currentFirebaseUser);
+            }
 
             var btnToggle = document.getElementById('btn-toggle-menu');
             var sidebar = document.getElementById('app-sidebar');
             if (btnToggle && sidebar) {
-                btnToggle.addEventListener('click', function() { sidebar.classList.toggle('collapsed'); });
+                btnToggle.addEventListener('click', () => sidebar.classList.toggle('collapsed'));
+            }
+
+            // Inisialisasi Pemilih Tanggal Flatpickr dengan format dd/mm/yyyy
+            if (typeof flatpickr === 'function') {
+                expDatePicker = flatpickr('#smartCardExpInput', {
+                    dateFormat: 'd/m/Y',
+                    locale: 'id',
+                    allowInput: true,
+                    onChange: function() { toggleNoAspField(); },
+                    onClose: function() { toggleNoAspField(); }
+                });
+
+                steps.forEach(function(s) {
+                    stepDatePickers[s.date] = flatpickr('#' + s.date, {
+                        dateFormat: 'd/m/Y',
+                        locale: 'id',
+                        allowInput: false
+                    });
+                });
             }
 
             document.getElementById('btnOpenAddModal')?.addEventListener('click', function() {
                 document.getElementById('addModal').style.display = 'flex';
                 document.getElementById('searchPegawaiModal')?.focus();
             });
-
             document.getElementById('btnBatalAddModal')?.addEventListener('click', closeAddModal);
             document.getElementById('btnBatalModal')?.addEventListener('click', closeModal);
-
             document.getElementById('smartCardExpInput')?.addEventListener('input', toggleNoAspField);
             document.getElementById('smartCardExpInput')?.addEventListener('change', toggleNoAspField);
 
@@ -1075,14 +1042,12 @@
                     return;
                 }
 
-                var matches = rawData.filter(function(item) {
-                    var namaMatch = item.nama.toLowerCase().indexOf(q) !== -1;
-                    var nippMatch = item.nipp.toLowerCase().indexOf(q) !== -1;
-                    return namaMatch || nippMatch;
-                }).slice(0, 8);
+                var matches = rawData.filter(item =>
+                    item.nama.toLowerCase().includes(q) || item.nipp.toLowerCase().includes(q)
+                ).slice(0, 8);
 
                 if (matches.length === 0) {
-                    suggestionsBox.innerHTML = '<div class="suggestion-item" style="color:#64748b; cursor:default;">Pegawai tidak ditemukan</div>';
+                    suggestionsBox.innerHTML = '<div class="suggestion-item" style="color:#64748b; cursor:default;">Pegawai Kisaran tidak ditemukan</div>';
                     suggestionsBox.style.display = 'block';
                     return;
                 }
@@ -1091,8 +1056,7 @@
                 matches.forEach(function(item) {
                     var el = document.createElement('div');
                     el.className = 'suggestion-item';
-                    el.innerHTML = '<span><strong>' + item.nama + '</strong></span><span class="suggestion-nipp">' + item.nipp + '</span>';
-                    el.addEventListener('click', function() {
+                    el.innerHTML = '<span><strong>' + escapeHtml(item.nama) + '</strong></span><span class="suggestion-nipp">' + escapeHtml(item.nipp) + '</span>';                    el.addEventListener('click', function() {
                         searchModalInput.value = item.nama + ' (' + item.nipp + ')';
                         suggestionsBox.style.display = 'none';
                         applyMatchedPegawai(item);
@@ -1105,39 +1069,30 @@
             searchModalInput?.addEventListener('input', function() {
                 var val = this.value.trim();
                 renderPegawaiSuggestions(val);
-
                 if (!val) {
                     addNippInput.value = '';
                     applyMatchedPegawai(null);
                     return;
                 }
-
-                var exact = rawData.find(function(item) {
-                    return normalizeNipp(item.nipp) === normalizeNipp(val) || item.nama.toLowerCase() === val.toLowerCase();
-                });
-                if (exact) {
-                    applyMatchedPegawai(exact);
-                }
+                var exact = rawData.find(item =>
+                    normalizeNipp(item.nipp) === normalizeNipp(val) || item.nama.toLowerCase() === val.toLowerCase()
+                );
+                if (exact) applyMatchedPegawai(exact);
             });
 
             addNippInput?.addEventListener('input', function() {
                 var typedNipp = normalizeNipp(this.value);
                 addNippAlert.style.display = 'none';
-
-                if (typedNipp === '') {
+                if (!typedNipp) {
                     applyMatchedPegawai(null);
                     return;
                 }
-
-                var found = rawData.find(function(item) {
-                    return normalizeNipp(item.nipp) === typedNipp;
-                });
-
+                var found = rawData.find(item => normalizeNipp(item.nipp) === typedNipp);
                 if (found) {
                     applyMatchedPegawai(found);
                 } else {
                     applyMatchedPegawai(null);
-                    addNippAlert.innerText = 'Error: NIPP ' + typedNipp + ' tidak terdaftar di database!';
+                    addNippAlert.innerText = 'Error: NIPP ' + typedNipp + ' tidak terdaftar atau bukan pegawai berkedudukan di Kisaran (KIS)!';
                     addNippAlert.style.display = 'block';
                 }
             });
@@ -1148,16 +1103,13 @@
                 }
             });
 
-            // SIMPAN PENGAJUAN BARU + SINKRONISASI KE SHEET 'Progress Pengajuan'
+            // SIMPAN PENGAJUAN BARU KE SUPABASE
             document.getElementById('formTambahPengajuan')?.addEventListener('submit', async function(e) {
                 e.preventDefault();
                 if (isSubmittingAdd || !matchedPegawai) return;
 
                 var cleanNipp = normalizeNipp(addNippInput.value);
-                var alreadyExists = pengajuanList.some(function(item) {
-                    return normalizeNipp(item.nipp) === cleanNipp;
-                });
-
+                var alreadyExists = pengajuanList.some(item => normalizeNipp(item.nipp) === cleanNipp);
                 if (alreadyExists) {
                     addNippAlert.innerText = 'NIPP ' + cleanNipp + ' sudah ada dalam daftar Pengajuan Baru.';
                     addNippAlert.style.display = 'block';
@@ -1169,84 +1121,30 @@
                 var originalBtnText = btnSubmitAdd.innerText;
                 btnSubmitAdd.innerText = 'Menyimpan...';
 
-                var newEntry = {
-                    nama: addNamaInput.value,
-                    nipp: cleanNipp,
-                    jabatan: matchedPegawai ? matchedPegawai.jabatan : "-",
-                    tingkat: addTingkatSelect.value,
-                    jenis: "BARU",
-                    expDateObj: null,
-                    expDateStr: "-",
-                    diffDays: null,
-                    refresh: false,
-                    refreshDate: '',
-                    diajukan: false,
-                    diajukanDate: '',
-                    disetujuiMT: false,
-                    disetujuiMTDate: '',
-                    ujiSertifikasi: false,
-                    ujiSertifikasiDate: '',
-                    hasil: "PROSES",
-                    terimaSmartCard: false,
-                    terimaSmartCardDate: '',
-                    smartCardExpDate: '',
-                    noAsp: ''
-                };
-
                 try {
-                    const idToken = await getSafeIdToken();
-                    const res = await fetch(WEB_APP_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({
-                            authToken: idToken,
-                            action: "saveProgress",
-                            jenis: "BARU",
-                            nipp: newEntry.nipp,
-                            nama: newEntry.nama,
-                            jabatan: newEntry.jabatan,
-                            tingkat: newEntry.tingkat,
-                            expLama: "-",
+                    const { error } = await window.db
+                        .from('progress_pengajuan_asp')
+                        .insert([{
+                            nipp: cleanNipp,
+                            tingkat: addTingkatSelect.value,
+                            jenis: 'BARU',
                             refresh: false,
                             diajukan: false,
-                            disetujuiMT: false,
-                            ujiSertifikasi: false,
-                            hasil: "PROSES",
-                            terimaSmartCard: false,
-                            expBaru: ""
-                        })
-                    });
+                            disetujui_mt: false,
+                            uji_sertifikasi: false,
+                            hasil: 'PROSES',
+                            terima_smartcard: false
+                        }]);
 
-                    const resText = await res.text();
-                    let resJson = {};
-                    try { resJson = JSON.parse(resText); } catch (_) {}
-                    if (resJson.result === "error" || resJson.status === "error") {
-                        throw new Error(resJson.message || "Gagal menyimpan.");
-                    }
+                    if (error) throw error;
 
-                    await sendLogToSpreadsheet(newEntry.nipp, newEntry.nama, 'Menambahkan Usulan Pengajuan Sertifikasi Baru (' + newEntry.tingkat + ')');
+                    await sendLogToSupabase(cleanNipp, addNamaInput.value, 'Menambahkan Usulan Pengajuan Sertifikasi Baru (' + addTingkatSelect.value + ')');
 
-                    pengajuanList.push(newEntry);
-                    localStorage.setItem('pengajuanBaruList', JSON.stringify(pengajuanList));
-
-                    Swal.fire({
-                        title: 'Berhasil!',
-                        text: 'Pengajuan baru berhasil disimpan dan disinkronkan.',
-                        icon: 'success',
-                        confirmButtonColor: '#f06400'
-                    });
-
+                    Swal.fire({ title: 'Berhasil!', text: 'Pengajuan baru berhasil disimpan.', icon: 'success', confirmButtonColor: '#f06400' });
                     closeAddModal();
-                    renderTable();
-                    setTimeout(fetchProgressSheetData, 1200);
+                    await fetchProgressSheetData();
                 } catch (err) {
-                    console.error("Gagal sinkronisasi tambah data:", err);
-                    Swal.fire({
-                        title: 'Gagal Menyimpan!',
-                        text: 'Terjadi kendala saat mengirim data: ' + err.message,
-                        icon: 'error',
-                        confirmButtonColor: '#f06400'
-                    });
+                    Swal.fire({ title: 'Gagal Menyimpan!', text: err.message, icon: 'error', confirmButtonColor: '#f06400' });
                 } finally {
                     isSubmittingAdd = false;
                     btnSubmitAdd.innerText = originalBtnText;
@@ -1257,13 +1155,15 @@
                 var chkElem = document.getElementById(s.chk);
                 if (chkElem) {
                     chkElem.addEventListener('change', function() {
-                        var dateElem = document.getElementById(s.date);
+                        var dateInputElem = document.getElementById(s.date);
                         if (this.checked) {
-                            if (!dateElem.innerText || dateElem.innerText === '-') {
-                                dateElem.innerText = getTodayFormatted();
+                            if (!dateInputElem.value || dateInputElem.value === '-' || dateInputElem.value === 'Selesai') {
+                                var todayStr = getTodayFormatted();
+                                dateInputElem.value = todayStr;
+                                if (stepDatePickers[s.date]) stepDatePickers[s.date].setDate(todayStr, false, 'd/m/Y');
                             }
                         } else {
-                            dateElem.innerText = '-';
+                            dateInputElem.value = '';
                         }
                         validateStepSequence();
                         toggleNoAspField();
@@ -1271,170 +1171,154 @@
                 }
             });
 
-            // UPDATE PROGRESS + HAPUS OTOMATIS JIKA SELESAI (5/5) + SINKRONISASI SHEET SERTIFIKASI
-            var formUpdate = document.getElementById('formUpdateProgress');
-            if (formUpdate) {
-                formUpdate.addEventListener('submit', async function(e) {
-                    e.preventDefault();
+            // UPDATE PROGRESS + SINKRONISASI SERTIFIKASI_ASP + HAPUS JIKA SELESAI (5/5)
+            document.getElementById('formUpdateProgress')?.addEventListener('submit', async function(e) {
+                e.preventDefault();
 
-                    var idx = parseInt(document.getElementById('modalIndex').value, 10);
-                    var item = (activeTab === 'BARU') ? pengajuanList[idx] : perpanjanganList[idx];
-                    if (!item) return;
+                var idx = parseInt(document.getElementById('modalIndex').value, 10);
+                var item = (activeTab === 'BARU') ? pengajuanList[idx] : perpanjanganList[idx];
+                if (!item) return;
 
-                    steps.forEach(function(s) {
-                        var chkElem = document.getElementById(s.chk);
-                        var dateElem = document.getElementById(s.date);
+                steps.forEach(function(s) {
+                    var chkElem = document.getElementById(s.chk);
+                    var dateInputElem = document.getElementById(s.date);
+                    item[s.key] = chkElem.checked;
+                    item[s.key + 'Date'] = chkElem.checked ? (dateInputElem.value || 'Selesai') : '';
+                });
 
-                        item[s.key] = chkElem.checked;
-                        item[s.key + 'Date'] = chkElem.checked ? dateElem.innerText : '';
-                    });
+                var rawExpDisplay = document.getElementById('smartCardExpInput').value.trim();
+                var expDateISO = parseToISODate(rawExpDisplay);
+                var noAspVal = document.getElementById('smartCardNoAspInput').value.trim();
+                item.smartCardExpDate = expDateISO;
+                if (noAspVal) item.noAsp = noAspVal;
 
-                    var expDateVal = document.getElementById('smartCardExpInput').value;
-                    var noAspVal = document.getElementById('smartCardNoAspInput').value.trim();
-                    item.smartCardExpDate = expDateVal;
-                    if (noAspVal) item.noAsp = noAspVal;
+                var isAllStepsCompleted = steps.every(s => item[s.key] === true);
 
-                    var isAllStepsCompleted = steps.every(function(s) { return item[s.key] === true; });
+                if (isAllStepsCompleted && !expDateISO) {
+                    Swal.fire({ title: 'Tanggal Kadaluwarsa Wajib Diisi!', text: 'Silakan pilih tanggal kadaluwarsa Smart Card baru (dd/mm/yyyy).', icon: 'warning', confirmButtonColor: '#f06400' });
+                    return;
+                }
 
-                    if (isAllStepsCompleted && !expDateVal) {
-                        Swal.fire({
-                            title: 'Tanggal Kadaluwarsa Wajib Diisi!',
-                            text: 'Tahapan telah selesai (Terima Smart Card). Silakan isi tanggal kadaluwarsa Smart Card baru.',
-                            icon: 'warning',
-                            confirmButtonColor: '#f06400'
-                        });
-                        return;
-                    }
+                if (isAllStepsCompleted && activeTab === 'BARU' && !noAspVal) {
+                    toggleNoAspField();
+                    Swal.fire({ title: 'No ASP Wajib Diisi!', text: 'Masukkan No ASP untuk pengajuan baru.', icon: 'warning', confirmButtonColor: '#f06400' });
+                    return;
+                }
 
-                    if (isAllStepsCompleted && activeTab === 'BARU' && !noAspVal) {
-                        toggleNoAspField();
-                        Swal.fire({
-                            title: 'No ASP Wajib Diisi!',
-                            text: 'Tanggal kadaluwarsa sudah diisi. Silakan masukkan No ASP untuk pengajuan baru.',
-                            icon: 'warning',
-                            confirmButtonColor: '#f06400'
-                        });
-                        return;
-                    }
+                var btnSubmit = e.target.querySelector('button[type="submit"]');
+                btnSubmit.disabled = true;
+                var originalText = btnSubmit.innerText;
+                btnSubmit.innerText = 'Memproses...';
 
-                    var btnSubmit = e.target.querySelector('button[type="submit"]');
-                    btnSubmit.disabled = true;
-                    var originalText = btnSubmit.innerText;
-                    btnSubmit.innerText = 'Memproses...';
+                try {
+                    if (isAllStepsCompleted) {
+                        // 1. Update / Upsert ke sertifikasi_asp dengan format ISO yyyy-mm-dd
+                        const upsertPayload = {
+                            nipp: item.nipp,
+                            jenis_sertifikat: 'ASP',
+                            tingkat: formatTingkatTitleCase(item.tingkat),
+                            tanggal_berlaku_sd: expDateISO,
+                            updated_at: new Date().toISOString()
+                        };
+                        if (noAspVal) upsertPayload.no_asp = noAspVal;
 
-                    try {
-                        const idToken = await getSafeIdToken();
+                        const { error: certErr } = await window.db
+                            .from('sertifikasi_asp')
+                            .upsert(upsertPayload, { onConflict: 'nipp' });
+                        if (certErr) throw certErr;
 
-                        if (isAllStepsCompleted) {
-                            const res = await fetch(WEB_APP_URL, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                                body: JSON.stringify({
-                                    authToken: idToken,
-                                    action: "deleteProgress",
-                                    jenis: activeTab,
-                                    nipp: item.nipp,
-                                    nama: item.nama,
-                                    jabatan: item.jabatan || "-",
-                                    tingkat: item.tingkat,
-                                    expBaru: expDateVal,
-                                    noAsp: noAspVal || item.noAsp || ""
-                                })
-                            });
-
-                            const resText = await res.text();
-                            let resJson = {};
-                            try { resJson = JSON.parse(resText); } catch (_) {}
-                            if (resJson.result === "error" || resJson.status === "error") {
-                                throw new Error(resJson.message || "Gagal memperbarui & menghapus data.");
-                            }
-
-                            await sendLogToSpreadsheet(
-                                item.nipp,
-                                item.nama,
-                                'Menyelesaikan & Menghapus Progress ' + activeTab + ' Sertifikasi (Exp Baru: ' + expDateVal + (noAspVal ? ', No ASP: ' + noAspVal : '') + ')'
-                            );
-
-                            if (activeTab === 'BARU') {
-                                pengajuanList.splice(idx, 1);
-                                localStorage.setItem('pengajuanBaruList', JSON.stringify(pengajuanList));
-                            } else {
-                                perpanjanganList.splice(idx, 1);
-                                localStorage.setItem('perpanjanganList', JSON.stringify(perpanjanganList));
-                            }
-
-                            Swal.fire({
-                                title: 'Selesai!',
-                                text: 'Sertifikasi selesai (Smart Card diterima), database sertifikasi diperbarui, dan data dihapus dari daftar pengajuan.',
-                                icon: 'success',
-                                confirmButtonColor: '#f06400'
-                            });
-                        } else {
-                            const res = await fetch(WEB_APP_URL, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                                body: JSON.stringify({
-                                    authToken: idToken,
-                                    action: "saveProgress",
-                                    jenis: activeTab,
-                                    nipp: item.nipp,
-                                    nama: item.nama,
-                                    jabatan: item.jabatan || "-",
-                                    tingkat: item.tingkat,
-                                    expLama: item.expDateStr || "-",
-                                    refresh: item.refresh,
-                                    diajukan: item.diajukan,
-                                    disetujuiMT: item.disetujuiMT,
-                                    ujiSertifikasi: item.ujiSertifikasi,
-                                    hasil: (item.disetujuiMT && item.ujiSertifikasi) ? "LULUS" : "PROSES",
-                                    terimaSmartCard: false,
-                                    expBaru: "",
-                                    noAsp: noAspVal || item.noAsp || ""
-                                })
-                            });
-
-                            const resText = await res.text();
-                            let resJson = {};
-                            try { resJson = JSON.parse(resText); } catch (_) {}
-                            if (resJson.result === "error" || resJson.status === "error") {
-                                throw new Error(resJson.message || "Gagal menyimpan progress.");
-                            }
-
-                            await sendLogToSpreadsheet(item.nipp, item.nama, 'Memperbarui Progress ' + activeTab + ' Sertifikasi');
-
-                            if (activeTab === 'BARU') {
-                                localStorage.setItem('pengajuanBaruList', JSON.stringify(pengajuanList));
-                            } else {
-                                localStorage.setItem('perpanjanganList', JSON.stringify(perpanjanganList));
-                            }
-
-                            Swal.fire({
-                                title: 'Berhasil!',
-                                text: 'Progress tahapan berhasil disimpan dan diupdate.',
-                                icon: 'success',
-                                confirmButtonColor: '#f06400'
-                            });
+                        // 2. Hapus dari tabel antrean progress_pengajuan_asp
+                        if (item.id) {
+                            const { error: delErr } = await window.db
+                                .from('progress_pengajuan_asp')
+                                .delete()
+                                .eq('id', item.id);
+                            if (delErr) throw delErr;
                         }
 
-                        closeModal();
-                        renderTable();
-                        setTimeout(fetchProgressSheetData, 1200);
+                        await sendLogToSupabase(
+                            item.nipp,
+                            item.nama,
+                            'Menyelesaikan & Menghapus Progress ' + activeTab + ' Sertifikasi (Exp Baru: ' + rawExpDisplay + (noAspVal ? ', No ASP: ' + noAspVal : '') + ')'
+                        );
 
-                    } catch (error) {
-                        console.error("Gagal update:", error);
                         Swal.fire({
-                            title: 'Peringatan / Error!',
-                            text: 'Gagal memperbarui: ' + error.message,
-                            icon: 'warning',
+                            title: 'Selesai!',
+                            text: 'Sertifikasi selesai (Smart Card diterima), database sertifikasi diperbarui, dan data dihapus dari antrean pengajuan.',
+                            icon: 'success',
                             confirmButtonColor: '#f06400'
                         });
-                    } finally {
-                        btnSubmit.disabled = false;
-                        btnSubmit.innerText = originalText;
+                    } else {
+                        const progressPayload = {
+                            refresh: item.refresh,
+                            diajukan: item.diajukan,
+                            disetujui_mt: item.disetujuiMT,
+                            uji_sertifikasi: item.ujiSertifikasi,
+                            hasil: (item.disetujuiMT && item.ujiSertifikasi) ? 'LULUS' : 'PROSES',
+                            terima_smartcard: false,
+                            updated_at: new Date().toISOString(),
+                            tgl_refresh: parseToISODate(item.refreshDate) || null,
+                            tgl_diajukan: parseToISODate(item.diajukanDate) || null,
+                            tgl_disetujui_mt: parseToISODate(item.disetujuiMTDate) || null,
+                            tgl_uji_sertifikasi: parseToISODate(item.ujiSertifikasiDate) || null,
+                            tgl_terima_smartcard: parseToISODate(item.terimaSmartCardDate) || null
+                        };
+
+                        if (item.id) {
+                            const { error: updErr } = await window.db
+                                .from('progress_pengajuan_asp')
+                                .update(progressPayload)
+                                .eq('id', item.id);
+                            if (updErr) throw updErr;
+                        } else {
+                            const { error: insErr } = await window.db
+                                .from('progress_pengajuan_asp')
+                                .insert([{
+                                    ...progressPayload,
+                                    nipp: item.nipp,
+                                    tingkat: item.tingkat,
+                                    jenis: activeTab,
+                                    habis_masa_berlaku: item.expDateRaw || null
+                                }]);
+                            if (insErr) throw insErr;
+                        }
+
+                        await sendLogToSupabase(item.nipp, item.nama, 'Memperbarui Progress ' + activeTab + ' Sertifikasi');
+
+                        Swal.fire({
+                            title: 'Berhasil!',
+                            text: 'Progress tahapan berhasil disimpan.',
+                            icon: 'success',
+                            confirmButtonColor: '#f06400'
+                        });
                     }
-                });
-            }
+
+                    closeModal();
+                    await fetchProgressSheetData();
+                } catch (error) {
+                    console.error("Gagal update:", error);
+                    Swal.fire({ title: 'Peringatan / Error!', text: 'Gagal memperbarui: ' + error.message, icon: 'warning', confirmButtonColor: '#f06400' });
+                } finally {
+                    btnSubmit.disabled = false;
+                    btnSubmit.innerText = originalText;
+                }
+            });
         });
+
+        if (typeof window.handleLogout !== "function") {
+        window.handleLogout = async () => {
+            localStorage.removeItem("lastActiveTime");
+            try {
+                if (window.auth && typeof window.auth.signOut === "function") {
+                    await window.auth.signOut();
+                }
+            } catch (e) {
+                console.warn("Gagal signOut:", e);
+            }
+            window.location.href = "../login-admin.html";
+        };
+    }
+
     </script>
 </body>
 </html>

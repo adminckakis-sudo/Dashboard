@@ -562,17 +562,24 @@
             </div>
         </div>
     </div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/supabase-config.js"></script>
 
 <script>
+    function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     const btnToggle = document.getElementById('btn-toggle-menu');
     const sidebar = document.getElementById('app-sidebar');
     btnToggle?.addEventListener('click', () => {
         sidebar.classList.toggle('collapsed');
     });
-
-    const SPREADSHEET_ID = "1g4GYx89S9pRe4214Z7DKAPoFP84fP4JyUjCzp-THIBM";
-    const GID = "392940711";
-    const CSV_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID}`;
 
     const SLOTS_PER_YEAR = 4;
     const MIN_ROWS_PER_TIER = 4;
@@ -593,45 +600,77 @@
 
     let rawData = [];
 
-    async function fetchSpreadsheetData() {
+    async function fetchSupabaseMatrixData() {
         const loaderEl = document.getElementById('matrixLoader');
         const wrapperEl = document.getElementById('matrixWrapper');
+        const db = window.supabaseClient;
+
+        if (!db) {
+            loaderEl.innerHTML = '<span style="color:#fca5a5;font-weight:700;font-size:0.9rem;">Supabase client belum terinisialisasi.</span>';
+            return;
+        }
 
         try {
-            const response = await fetch(CSV_URL);
-            const csvText = await response.text();
-            const rows = parseCSV(csvText);
+            const { data, error } = await db
+                .from('sertifikasi_asp')
+                .select(`
+                    nipp,
+                    nomor_sertifikasi,
+                    tingkat,
+                    tanggal_berlaku_sd,
+                    pegawai!inner (
+                        nama,
+                        jabatan,
+                        kedudukan,
+                        status_aktif,
+                        urutan_tampil
+                    )
+                `)
+                .eq('pegawai.kedudukan', 'KIS')
+                .eq('pegawai.status_aktif', true);
 
-            rawData = rows.slice(1).map((row, index) => {
-                if (!row || row.length === 0 || !row[1]) return null;
+            if (error) throw error;
 
-                const nama = row[1] ? row[1].trim() : '';
-                const nipp = row[2] ? row[2].trim() : '';
-                if (!nama || !nipp || /^nama$/i.test(nama)) return null;
+            const sorted = (data || []).sort((a, b) => {
+                const uA = a.pegawai?.urutan_tampil ?? 999;
+                const uB = b.pegawai?.urutan_tampil ?? 999;
+                if (uA !== uB) return uA - uB;
+                return String(a.nipp).localeCompare(String(b.nipp), undefined, { numeric: true });
+            });
 
-                const tanggalExpired = row[6] ? row[6].trim() : '';
-                const tahunMatch = tanggalExpired.match(/\b(20\d{2})\b/);
+            rawData = sorted.map((row, index) => {
+                const nama = String(row.pegawai?.nama || '').trim();
+                const nipp = String(row.nipp || '').replace(/\D/g, '').trim();
+                const rawExp = row.tanggal_berlaku_sd ? String(row.tanggal_berlaku_sd).trim() : '';
+                const tahunMatch = rawExp.match(/\b(20\d{2})\b/);
                 const tahunExpired = tahunMatch ? tahunMatch[1] : '';
 
                 return {
-                    no: row[0] ? row[0].trim() : (index + 1),
-                    nama: nama,
-                    nipp: nipp,
-                    jabatan: row[3] ? row[3].trim() : '-',
-                    tingkat: normalizeTier(row[4] ? row[4].trim() : ''),
-                    tanggalExpired: tanggalExpired || '-',
-                    tahunExpired: tahunExpired,
-                    noAsp: row[7] ? row[7].trim() : '-'
+                    no: index + 1,
+                    nama,
+                    nipp,
+                    jabatan: String(row.pegawai?.jabatan || '-').trim(),
+                    tingkat: normalizeTier(String(row.tingkat || '')),
+                    tanggalExpired: formatTanggalIndoMatrix(rawExp),
+                    tahunExpired,
+                    noAsp: String(row.nomor_sertifikasi || '-').trim()
                 };
-            }).filter(item => item !== null);
+            }).filter(item => item.nama && item.nipp);
 
             renderAspMatrix();
             loaderEl.style.display = 'none';
             wrapperEl.style.display = 'block';
         } catch (error) {
-            console.error("Gagal memuat data dari Spreadsheet:", error);
-            loaderEl.innerHTML = '<span style="color:#fca5a5;font-weight:700;font-size:0.9rem;">Gagal memuat data dari Google Spreadsheet.</span>';
+            console.error("Gagal memuat data:", error);
+            loaderEl.innerHTML = '<span style="color:#fca5a5;font-weight:700;font-size:0.9rem;">Gagal memuat data.</span>';
         }
+    }
+
+    function formatTanggalIndoMatrix(dateStr) {
+        if (!dateStr || dateStr === '-') return '-';
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return dateStr;
+        return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
     }
 
     function normalizeTier(tingkatStr) {
@@ -642,46 +681,22 @@
         return tingkatStr;
     }
 
-    function parseCSV(text) {
-        return text.split(/\r?\n/).map(line => {
-            const result = [];
-            let current = '';
-            let inQuotes = false;
-            for (let i = 0; i < line.length; i++) {
-                const char = line[i];
-                if (char === '"') {
-                    if (inQuotes && line[i + 1] === '"') {
-                        current += '"';
-                        i++;
-                    } else {
-                        inQuotes = !inQuotes;
-                    }
-                } else if (char === ',' && !inQuotes) {
-                    result.push(current.trim());
-                    current = '';
-                } else {
-                    current += char;
-                }
-            }
-            result.push(current.trim());
-            return result;
-        });
-    }
 
     function handleCardImageError(img, nipp, nama) {
         if (!img.dataset.triedJpg) {
             img.dataset.triedJpg = 'true';
             img.src = `../assets/asp/${encodeURIComponent(nipp)}.jpg`;
         } else {
+            const safeNipp = escapeHtml(nipp);
+            const safeNama = escapeHtml(nama);
             img.parentElement.innerHTML = `
-                <div class="asp-card-fallback" title="${nama} (${nipp})">
-                    <div>${nipp}</div>
-                    <span>${nama}</span>
+                <div class="asp-card-fallback" title="${safeNama} (${safeNipp})">
+                    <div>${safeNipp}</div>
+                    <span>${safeNama}</span>
                 </div>
             `;
         }
     }
-
     function renderAspMatrix() {
         const table = document.getElementById('aspMatrixTable');
 
@@ -754,14 +769,18 @@
                     for (let s = 0; s < SLOTS_PER_YEAR; s++) {
                         const item = list[(r * SLOTS_PER_YEAR) + s];
                         if (item) {
-                            const safeNipp = item.nipp.replace(/'/g, "\\'");
                             const safeNama = item.nama.replace(/'/g, "\\'");
                             html += `
                                 <td class="asp-card-slot">
-                                    <div class="asp-card-item" role="button" tabindex="0" onclick="openCertByIndex(${item._idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCertByIndex(${item._idx});}" title="${item.nama} (${item.nipp}) - Expired: ${item.tanggalExpired}">
+                                    <div class="asp-card-item" role="button" tabindex="0"
+                                        onclick="openCertByIndex(${Number(item._idx)})"
+                                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCertByIndex(${Number(item._idx)});}"
+                                        title="${escapeHtml(item.nama)} (${escapeHtml(item.nipp)}) - Expired: ${escapeHtml(item.tanggalExpired)}">
                                         <img src="../assets/asp/${encodeURIComponent(item.nipp)}.png"
-                                             alt="${item.nipp}"
-                                             onerror="handleCardImageError(this, '${safeNipp}', '${safeNama}')">
+                                            alt="${escapeHtml(item.nipp)}"
+                                            data-nipp="${escapeHtml(item.nipp)}"
+                                            data-nama="${escapeHtml(item.nama)}"
+                                            onerror="handleCardImageError(this, this.dataset.nipp, this.dataset.nama)">
                                     </div>
                                 </td>
                             `;
@@ -805,11 +824,11 @@
         certModalTitle.innerText = item.nama;
 
         certDetailStrip.innerHTML = `
-            <div><span>NIPP</span><strong>${item.nipp}</strong></div>
-            <div><span>Jabatan</span><strong>${item.jabatan}</strong></div>
-            <div><span>Tingkat ASP</span><strong>${item.tingkat}</strong></div>
-            <div><span>Tanggal Expired</span><strong style="color: #dc2626;">${item.tanggalExpired}</strong></div>
-            <div><span>No ASP</span><strong>${item.noAsp}</strong></div>
+            <div><span>NIPP</span><strong>${escapeHtml(item.nipp)}</strong></div>
+            <div><span>Jabatan</span><strong>${escapeHtml(item.jabatan)}</strong></div>
+            <div><span>Tingkat ASP</span><strong>${escapeHtml(item.tingkat)}</strong></div>
+            <div><span>Tanggal Expired</span><strong style="color: #dc2626;">${escapeHtml(item.tanggalExpired)}</strong></div>
+            <div><span>No ASP</span><strong>${escapeHtml(item.noAsp)}</strong></div>
         `;
 
         certImage.style.display = 'none';
@@ -835,8 +854,8 @@
             };
             imgTesterJpg.onerror = function() {
                 certLoader.style.display = 'none';
-                document.getElementById('certErrorText').innerHTML = `Foto sertifikat <code>${item.nipp}.png</code> atau <code>${item.nipp}.jpg</code> tidak ditemukan di <code>../assets/asp/</code>`;
-                certError.style.display = 'block';
+            document.getElementById('certErrorText').innerHTML =
+                `Foto sertifikat <code>${escapeHtml(item.nipp)}.png</code> atau <code>${escapeHtml(item.nipp)}.jpg</code> tidak ditemukan di <code>../assets/asp/</code>`;                certError.style.display = 'block';
             };
             imgTesterJpg.src = jpgUrl;
         };
@@ -847,7 +866,7 @@
         document.getElementById('certModal').style.display = 'none';
     }
 
-    fetchSpreadsheetData();
+    fetchSupabaseMatrixData()
 
     document.addEventListener('keydown', function(event) {
         if (event.key === 'Escape' || event.key === 'Esc') {

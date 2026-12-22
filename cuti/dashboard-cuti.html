@@ -247,7 +247,7 @@
                         <h2 class="section-title">Tren Cuti Tahunan</h2>
                     </div>
                     <div class="tren-cuti-card">
-                        <!-- 4 KOTAK RINGKASAN STATISTIK -->
+                        <!-- 3 KOTAK RINGKASAN STATISTIK -->
                         <div class="tren-stats-summary-grid">
                             <div class="stat-box">
                                 <span class="stat-box-label">Total Cuti Setahun</span>
@@ -263,7 +263,6 @@
                                     <span class="stat-box-unit">Hari / Bulan</span>
                                 </div>
                             </div>
-                            <!-- KOTAK STATISTIK KE-3 -->
                             <div class="stat-box">
                                 <span class="stat-box-label">Rata-rata Orang Cuti / Bulan</span>
                                 <div class="stat-box-val-row">
@@ -301,6 +300,7 @@
                         </div>
                     </div>
                 </section>
+
                 <!-- SECTION 4: NAVIGATION DUAL GRID -->
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;" class="dashboard-grid-dual">
                     <section class="dashboard-section" style="margin-bottom: 0; display: flex; flex-direction: column;">
@@ -368,8 +368,7 @@
                             <th scope="col">Nama</th>
                             <th scope="col" class="cell-center">NIPP</th>
                             <th scope="col">Jabatan</th>
-                            <th scope="col">Keterangan</th>
-                        </tr>
+                            </tr>
                     </thead>
                     <tbody id="modal-table-body">
                         <!-- Data dimasukkan via JS -->
@@ -394,10 +393,12 @@
             }
         });
     </script>
+
+    <!-- 1. Library resmi Supabase JS dari CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- 2. File konfigurasi koneksi Supabase milik project Anda -->
+    <script src="../js/supabase-config.js"></script>
+    <!-- 3. Script utama dashboard -->
     <script src="../js/main.js"></script>
 </body>
-<<<<<<< HEAD
 </html>
-=======
-</html>
->>>>>>> origin/main

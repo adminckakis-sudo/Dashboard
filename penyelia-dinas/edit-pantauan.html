@@ -13,6 +13,8 @@
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
   <link rel="shortcut icon" href="../favicon.ico">
   <link rel="apple-touch-icon" href="../favicon.ico">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-config.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -544,7 +546,7 @@
             <span class="sidebar-text">Laporan Dinas</span>
           </a>
 
-          <a href="./cetak.html" class="sidebar-item" title="Cetak Laporan Dinas">
+          <a href="./cetak-laporan-dinas.html" class="sidebar-item" title="Cetak Laporan Dinas">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -553,7 +555,7 @@
             <span class="sidebar-text">Cetak Laporan Dinas</span>
           </a>
 
-          <a href="./edit-premi.html" class="sidebar-item" title="Report G43A">
+          <a href="./edit-cetak-laporan-premi.html" class="sidebar-item" title="Report G43A">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
               <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
@@ -562,7 +564,7 @@
             <span class="sidebar-text">Report G43A</span>
           </a>
 
-          <a href="./premi.html" class="sidebar-item" title="Cetak Report G43A">
+          <a href="./cetak-laporan-premi.html" class="sidebar-item" title="Cetak Report G43A">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -810,12 +812,16 @@
       </div>
       <div class="form-grid">
         <div>
-          <label>Masinis (Orang 1)</label>
-          <input type="text" id="kejMasinis" list="crewDatalist" placeholder="Ketik nama atau NIPP Masinis...">
+          <label>Masinis</label>
+          <select id="kejMasinis">
+            <option value="">-- Memuat daftar personel... --</option>
+          </select>
         </div>
         <div>
-          <label>Asisten Masinis (Orang 2)</label>
-          <input type="text" id="kejAsmas" list="crewDatalist" placeholder="Ketik nama atau NIPP Asisten Masinis...">
+          <label>Asisten Masinis</label>
+          <select id="kejAsmas">
+            <option value="">-- Memuat daftar personel... --</option>
+          </select>
         </div>
       </div>
       <div class="form-group">
@@ -922,7 +928,6 @@
 
   <script>
     
-    const API_URL = "https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec";
     let cacheData = {};
     let fpKejadian = null;
 
@@ -965,6 +970,56 @@
       });
     }
 
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    const BULAN_ID_MAP = {
+      januari: 0, februari: 1, maret: 2, april: 3, mei: 4, juni: 5,
+      juli: 6, agustus: 7, september: 8, oktober: 9, november: 10, desember: 11
+    };
+
+    function parseTanggalIndo(rawStr) {
+      if (!rawStr) return null;
+      const parts = String(rawStr).trim().toLowerCase().split(/\s+/);
+      if (parts.length !== 3) return null;
+      const day = parseInt(parts[0], 10);
+      const month = BULAN_ID_MAP[parts[1]];
+      const year = parseInt(parts[2], 10);
+      if (isNaN(day) || month === undefined || isNaN(year)) return null;
+      return { year, month, day };
+    }
+
+    // Return true jika kejadian sudah LEWAT bulan ini DAN berstatus CLOSE/CLOSED
+    function isExpiredClosedKejadian(tanggalStr, keteranganStr) {
+      const isClose = String(keteranganStr || "").toUpperCase().includes("CLOSE");
+      if (!isClose) return false; // OPEN wajib tetap tampil
+
+      const parsed = parseTanggalIndo(tanggalStr);
+      if (!parsed) return false; // Jika format tanggal tidak dikenali, jangan dihapus
+
+      const now = new Date();
+      const nowYear = now.getFullYear();
+      const nowMonth = now.getMonth(); // 0..11
+
+      // Lewat bulan jika tahun < tahun ini, atau tahun sama tetapi bulan < bulan ini
+      return (parsed.year < nowYear) || (parsed.year === nowYear && parsed.month < nowMonth);
+    }
+
+    function safeUrl(url) {
+      if (!url) return '#';
+      try {
+        const parsed = new URL(url, window.location.origin);
+        return ['http:', 'https:'].includes(parsed.protocol) ? parsed.href : '#';
+      } catch {
+        return '#';
+      }
+    }
+
     function toggleSidebar() {
       document.getElementById('app-sidebar').classList.toggle('collapsed');
     }
@@ -980,19 +1035,19 @@
       if (!tbody) return;
 
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="text-center" style="color:#64748b; padding:14px 8px;">${emptyLabel}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center" style="color:#64748b; padding:14px 8px;">${escapeHtml(emptyLabel)}</td></tr>`;
         return;
       }
 
       tbody.innerHTML = rows.map((t, idx) => `
         <tr>
           <td class="text-center">${idx + 1}</td>
-          <td>${t.PETAK_JALAN || '-'}</td>
-          <td>${t.LETAK_KM || '-'}</td>
-          <td class="text-center"><strong>${t.KECEPATAN || '-'}</strong></td>
+          <td>${escapeHtml(t.PETAK_JALAN || '-')}</td>
+          <td>${escapeHtml(t.LETAK_KM || '-')}</td>
+          <td class="text-center"><strong>${escapeHtml(t.KECEPATAN || '-')}</strong></td>
           <td class="text-center" style="white-space:nowrap;">
-            <button class="btn-edit" onclick="openModalTaspat(${t._rowIndex})">Edit</button>
-            <button class="btn-danger" onclick="hapusData('deleteTaspat', ${t._rowIndex})">Hapus</button>
+            <button class="btn-edit" onclick="openModalTaspat(${Number(t._rowIndex)})">Edit</button>
+            <button class="btn-danger" onclick="hapusData('deleteTaspat', ${Number(t._rowIndex)})">Hapus</button>
           </td>
         </tr>
       `).join("");
@@ -1001,26 +1056,121 @@
     // ===========================================================================
     // LOAD SELURUH DATA KE SEMUA SECTION
     // ===========================================================================
+    let CREW_OPTIONS_CACHE = [];
+
+    async function loadCrewDropdown() {
+      const selMas = document.getElementById("kejMasinis");
+      const selAsmas = document.getElementById("kejAsmas");
+      if (!selMas || !selAsmas) return;
+
+      try {
+        const { data, error } = await window.supabaseClient
+          .from("pegawai")
+          .select("nama, nipp, kedudukan")
+          .or("kedudukan.ilike.%UPT CREW KA KIS%,kedudukan.ilike.%KISARAN%,kedudukan.eq.KIS")
+          .order("nama", { ascending: true });
+
+        if (error) throw error;
+
+        CREW_OPTIONS_CACHE = (data || []).map(p => ({
+          nama: String(p.nama || "").trim().toUpperCase(),
+          nipp: String(p.nipp || "").replace(/\D/g, "")
+        })).filter(p => p.nama);
+
+        const optionsHtml =
+          `<option value="">-- Pilih Personel --</option>` +
+          CREW_OPTIONS_CACHE.map(p => {
+            const label = p.nipp ? `${p.nama} (${p.nipp})` : p.nama;
+            return `<option value="${escapeHtml(label)}">${escapeHtml(label)}</option>`;
+          }).join("");
+
+        selMas.innerHTML = optionsHtml;
+        selAsmas.innerHTML = optionsHtml;
+      } catch (err) {
+        console.error("Gagal memuat daftar personel:", err);
+        const fallback = `<option value="">-- Gagal memuat personel --</option>`;
+        selMas.innerHTML = fallback;
+        selAsmas.innerHTML = fallback;
+      }
+    }
+
+    function setSelectCrewValue(selectId, rawVal) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const val = String(rawVal || "").trim();
+      if (!val) {
+        sel.value = "";
+        return;
+      }
+      // Jika data lama di DB belum persis ada di daftar (misal format berbeda), tetap tampilkan agar tidak hilang saat Edit
+      const exists = Array.from(sel.options).some(opt => opt.value === val);
+      if (!exists) {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = val;
+        sel.appendChild(opt);
+      }
+      sel.value = val;
+    }
+
     async function loadAll() {
       renderPantauanSkeleton();
       try {
-        const res = await fetch(`${API_URL}?action=getPantauanAll`);
-        const json = await res.json();
-        if (json.status !== "success") {
-          Swal.fire("Error Server", json.message || "Gagal memuat data", "error");
-          return;
-        }
-        cacheData = json;
+        const [resKej, resTas, resDok, resCfg] = await Promise.all([
+          window.supabaseClient.from("pantauan_kejadian").select("*").order("id", { ascending: true }),
+          window.supabaseClient.from("pantauan_taspat").select("*").order("id", { ascending: true }),
+          window.supabaseClient.from("pantauan_dokumen").select("*"),
+          window.supabaseClient.from("pantauan_pengaturan").select("*").eq("key", "pengumuman").maybeSingle()
+        ]);
 
-        // Datalist Autocomplete Awak KA
-        if (Array.isArray(json.crewList)) {
-          document.getElementById("crewDatalist").innerHTML = json.crewList
-            .map(name => `<option value="${name}">`)
-            .join("");
+        if (resKej.error) throw resKej.error;
+        if (resTas.error) throw resTas.error;
+        if (resDok.error) throw resDok.error;
+
+        const allKejRaw = (resKej.data || []).map(k => ({
+          _rowIndex: k.id,
+          KA: k.ka || "",
+          TANGGAL: k.tanggal || "",
+          MASINIS: k.masinis || "",
+          ASISTEN_MASINIS: k.asisten_masinis || "",
+          KEJADIAN: k.kejadian || "",
+          TINDAK_LANJUT: k.tindak_lanjut || "",
+          KETERANGAN: k.keterangan || "OPEN"
+        }));
+
+        // Pisahkan data CLOSED yang sudah lewat bulan untuk dihapus otomatis
+        const expiredClosed = allKejRaw.filter(k => isExpiredClosedKejadian(k.TANGGAL, k.KETERANGAN));
+        const listKej = allKejRaw.filter(k => !isExpiredClosedKejadian(k.TANGGAL, k.KETERANGAN));
+
+        if (expiredClosed.length > 0 && loggedInNipp) {
+          Promise.all(
+            expiredClosed.map(k =>
+              window.supabaseClient.rpc("pantauan_delete_kejadian", {
+                input_nipp: String(loggedInNipp).trim(),
+                input_id: Number(k._rowIndex)
+              })
+            )
+          ).catch(err => console.warn("Auto-hapus kejadian lama gagal:", err));
         }
+
+        const listTas = (resTas.data || []).map(t => ({
+          _rowIndex: t.id,
+          LINTAS: t.lintas || "",
+          PETAK_JALAN: t.petak_jalan || "",
+          LETAK_KM: t.letak_km || "",
+          KECEPATAN: t.kecepatan || ""
+        }));
+
+        const listDok = (resDok.data || []).map(d => ({
+          KATEGORI: d.kategori || "",
+          JUDUL: d.judul || "",
+          URL: d.url || ""
+        }));
+
+        const pengumumanText = resCfg.data?.value || "-";
+        cacheData = { kejadian: listKej, taspat: listTas, dokumen: listDok, pengaturan: { pengumuman: pengumumanText } };
 
         // 1. RENDER SELURUH KEJADIAN
-        const listKej = json.kejadian || [];
         document.getElementById("countKejadian").textContent = `${listKej.length} Data`;
         if (listKej.length === 0) {
           document.getElementById("listKejadian").innerHTML = `<tr><td colspan="8" class="text-center">Belum ada data kejadian lintas.</td></tr>`;
@@ -1030,41 +1180,34 @@
             return `
               <tr>
                 <td class="text-center">${idx + 1}</td>
-                <td class="text-center"><strong>${k.KA}</strong></td>
-                <td class="text-center">${k.TANGGAL}</td>
+                <td class="text-center"><strong>${escapeHtml(k.KA)}</strong></td>
+                <td class="text-center">${escapeHtml(k.TANGGAL)}</td>
                 <td>
-                  <div>${k.MASINIS || '-'}</div>
-                  <div style="border-top:1px dashed #cbd5e1; margin-top:4px; padding-top:4px;">${k.ASISTEN_MASINIS || '-'}</div>
+                  <div>${escapeHtml(k.MASINIS || '-')}</div>
+                  <div style="border-top:1px dashed #cbd5e1; margin-top:4px; padding-top:4px;">${escapeHtml(k.ASISTEN_MASINIS || '-')}</div>
                 </td>
-                <td>${String(k.KEJADIAN || '-').replace(/\n/g, "<br>")}</td>
-                <td>${k.TINDAK_LANJUT || '-'}</td>
-                <td class="text-center"><span class="${isClose ? 'badge-closed' : 'badge-open'}">${k.KETERANGAN}</span></td>
+                <td>${escapeHtml(k.KEJADIAN || '-').replace(/\n/g, "<br>")}</td>
+                <td>${escapeHtml(k.TINDAK_LANJUT || '-')}</td>
+                <td class="text-center"><span class="${isClose ? 'badge-closed' : 'badge-open'}">${escapeHtml(k.KETERANGAN)}</span></td>
                 <td class="text-center" style="white-space:nowrap;">
                   <button class="btn-edit" onclick="openModalKejadian(${idx})">Edit</button>
-                  <button class="btn-danger" onclick="hapusData('deleteKejadian', ${k._rowIndex})">Hapus</button>
+                  <button class="btn-danger" onclick="hapusData('deleteKejadian', ${Number(k._rowIndex)})">Hapus</button>
                 </td>
               </tr>
             `;
           }).join("");
         }
 
-        // 2. RENDER TASPAT TERPISAH PER LINTAS (KIS-MDN, KIS-RAP, KIS-TNB)
-        const listTas = json.taspat || [];
+        // 2. RENDER TASPAT
         document.getElementById("countTaspat").textContent = `${listTas.length} Data`;
+        const normLintas = val => String(val || "").trim().toUpperCase();
+        renderTaspatGroup("listTaspatKisMdn", "countTaspatKisMdn", listTas.filter(t => normLintas(t.LINTAS) === "KIS-MDN"), "Belum ada taspat KIS-MDN.");
+        renderTaspatGroup("listTaspatKisRap", "countTaspatKisRap", listTas.filter(t => normLintas(t.LINTAS) === "KIS-RAP"), "Belum ada taspat KIS-RAP.");
+        renderTaspatGroup("listTaspatKisTnb", "countTaspatKisTnb", listTas.filter(t => normLintas(t.LINTAS) === "KIS-TNB"), "Belum ada taspat KIS-TNB.");
 
-        const normLintas = (val) => String(val || "").trim().toUpperCase();
-        const tasKisMdn = listTas.filter(t => normLintas(t.LINTAS) === "KIS-MDN");
-        const tasKisRap = listTas.filter(t => normLintas(t.LINTAS) === "KIS-RAP");
-        const tasKisTnb = listTas.filter(t => normLintas(t.LINTAS) === "KIS-TNB");
-
-        renderTaspatGroup("listTaspatKisMdn", "countTaspatKisMdn", tasKisMdn, "Belum ada taspat KIS-MDN.");
-        renderTaspatGroup("listTaspatKisRap", "countTaspatKisRap", tasKisRap, "Belum ada taspat KIS-RAP.");
-        renderTaspatGroup("listTaspatKisTnb", "countTaspatKisTnb", tasKisTnb, "Belum ada taspat KIS-TNB.");
-
-        // 3. RENDER SELURUH SLOT LINK GDRIVE (6 SLOT TETAP)
+        // 3. RENDER SLOT LINK GDRIVE
         const docMap = {};
-        (json.dokumen || []).forEach(d => { docMap[String(d.KATEGORI).toUpperCase()] = d; });
-
+        listDok.forEach(d => { docMap[String(d.KATEGORI).toUpperCase()] = d; });
         const allSlots = [
           { key: "MALKA", label: "MALKA" },
           { key: "WAM", label: "WAM" },
@@ -1073,52 +1216,93 @@
           { key: "JADWAL_HARI_INI", label: "JADWAL DINASAN - HARI INI" },
           { key: "JADWAL_ESOK_HARI", label: "JADWAL DINASAN - ESOK HARI" }
         ];
-
         document.getElementById("listDokumen").innerHTML = allSlots.map(slot => {
           const d = docMap[slot.key];
-          const judulVal = d ? d.JUDUL : "-";
+          const judulVal = d ? escapeHtml(d.JUDUL) : "-";
           const btnHtml = (d && d.URL)
-            ? `<a href="${d.URL}" target="_blank" rel="noopener noreferrer" class="btn-gdrive">Buka GDrive &#8599;</a>`
+            ? `<a href="${escapeHtml(safeUrl(d.URL))}" target="_blank" rel="noopener noreferrer" class="btn-gdrive">Buka GDrive &#8599;</a>`
             : `<span class="btn-gdrive btn-gdrive-disabled">Belum Ada Link</span>`;
           return `
             <tr>
-              <td><strong>${slot.label}</strong></td>
+              <td><strong>${escapeHtml(slot.label)}</strong></td>
               <td>${judulVal}</td>
               <td class="text-center">${btnHtml}</td>
               <td class="text-center">
-                <button class="btn-edit" onclick="openModalDokumen('${slot.key}')">Edit Link</button>
+                <button class="btn-edit" onclick="openModalDokumen('${escapeHtml(slot.key)}')">Edit Link</button>
               </td>
             </tr>
           `;
         }).join("");
 
         // 4. RENDER PENGUMUMAN
-        const pengumumanText = json.pengaturan?.pengumuman || "-";
         document.getElementById("previewPengumuman").textContent = pengumumanText;
         document.getElementById("cfgPengumuman").value = pengumumanText === "-" ? "" : pengumumanText;
-
       } catch (err) {
         console.error(err);
+        Swal.fire("Error Supabase", err.message || "Gagal memuat data", "error");
       }
     }
 
     async function postApi(payload, modalToClose) {
       Swal.fire({ title: "Menyimpan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      const nipp = String(loggedInNipp || "").trim();
       try {
-        const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
-        const json = await res.json();
-        if (json.status === "success") {
-          if (modalToClose) closeModal(modalToClose);
-          Swal.fire("Berhasil", json.message, "success");
-          loadAll();
-        } else {
-          Swal.fire("Gagal", json.message, "error");
+        let rpcRes;
+        if (payload.action === "saveKejadian") {
+          rpcRes = await window.supabaseClient.rpc("pantauan_save_kejadian", {
+            input_nipp: nipp,
+            input_id: payload.rowIndex ? Number(payload.rowIndex) : null,
+            p_ka: payload.ka || "",
+            p_tanggal: payload.tanggal || "",
+            p_masinis: payload.masinis || "",
+            p_asisten_masinis: payload.asisten_masinis || "",
+            p_kejadian: payload.kejadian || "",
+            p_tindak_lanjut: payload.tindak_lanjut || "",
+            p_keterangan: payload.keterangan || "OPEN"
+          });
+        } else if (payload.action === "deleteKejadian") {
+          rpcRes = await window.supabaseClient.rpc("pantauan_delete_kejadian", {
+            input_nipp: nipp,
+            input_id: Number(payload.rowIndex)
+          });
+        } else if (payload.action === "saveTaspat") {
+          rpcRes = await window.supabaseClient.rpc("pantauan_save_taspat", {
+            input_nipp: nipp,
+            input_id: payload.rowIndex ? Number(payload.rowIndex) : null,
+            p_lintas: payload.lintas || "",
+            p_petak_jalan: payload.petak_jalan || "",
+            p_letak_km: payload.letak_km || "",
+            p_kecepatan: payload.kecepatan || ""
+          });
+        } else if (payload.action === "deleteTaspat") {
+          rpcRes = await window.supabaseClient.rpc("pantauan_delete_taspat", {
+            input_nipp: nipp,
+            input_id: Number(payload.rowIndex)
+          });
+        } else if (payload.action === "saveDokumen") {
+          rpcRes = await window.supabaseClient.rpc("pantauan_save_dokumen", {
+            input_nipp: nipp,
+            p_kategori: payload.kategori || "",
+            p_judul: payload.judul || "",
+            p_url: payload.url || ""
+          });
+        } else if (payload.action === "savePengaturan") {
+          rpcRes = await window.supabaseClient.rpc("pantauan_save_pengaturan", {
+            input_nipp: nipp,
+            p_pengumuman: payload.pengumuman || ""
+          });
         }
+
+        if (rpcRes?.error) throw rpcRes.error;
+        if (modalToClose) closeModal(modalToClose);
+        Swal.fire("Berhasil", rpcRes?.data?.message || "Data berhasil disimpan.", "success");
+        loadAll();
       } catch (err) {
-        Swal.fire("Error", "Gagal terhubung ke server.", "error");
+        console.error(err);
+        Swal.fire("Gagal", err.message || "Gagal terhubung ke Supabase.", "error");
       }
     }
-
+    
     function renderPantauanSkeleton() {
       // 1. Tabel Kejadian (6 kolom di pantauan.html, 8 kolom di edit-pantauan.html)
       const tbodyKej = document.getElementById("tbodyKejadian") || document.getElementById("listKejadian");
@@ -1180,8 +1364,8 @@
         document.getElementById("kejRowIndex").value = k._rowIndex;
         document.getElementById("kejKa").value = k.KA;
         document.getElementById("kejTanggal").value = k.TANGGAL;
-        document.getElementById("kejMasinis").value = k.MASINIS || "";
-        document.getElementById("kejAsmas").value = k.ASISTEN_MASINIS || "";
+        setSelectCrewValue("kejMasinis", k.MASINIS || "");
+        setSelectCrewValue("kejAsmas", k.ASISTEN_MASINIS || "");
         document.getElementById("kejUraian").value = k.KEJADIAN;
         document.getElementById("kejTindak").value = k.TINDAK_LANJUT;
         document.getElementById("kejKeterangan").value = k.KETERANGAN;
@@ -1310,6 +1494,7 @@
         dateFormat: "d F Y",
         defaultDate: new Date()
       });
+      loadCrewDropdown();
       loadAll();
     });
   </script>

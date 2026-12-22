@@ -1,9 +1,10 @@
 // ==========================================================================
 // DASHBOARD REKAPITULASI UPT CREW KA KELAS C KISARAN
-// Modul Logika Data & Interaktivitas Antarmuka
+// Modul Logika Data & Interaktivitas Antarmuka (Terintegrasi Supabase)
 // ==========================================================================
 
 (function() {
+    if (!document.currentScript) return;
     const iconUrl = new URL('../favicon.ico', document.currentScript.src).href;
     let link = document.querySelector("link[rel~='icon']");
     if (!link) {
@@ -13,6 +14,62 @@
     }
     link.href = iconUrl;
 })();
+
+function getSupabase(silent = false) {
+    if (!window.supabaseClient) {
+        if (!silent) {
+            console.error('Supabase client belum terinisialisasi. Pastikan supabase-config.js dimuat sebelum main.js.');
+        }
+        return null;
+    }
+    return window.supabaseClient;
+}
+
+function escapeHtmlMain(unsafe) {
+    return String(unsafe ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function formatTanggalISO(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+// ==========================================================================
+// ATURAN PENGURUTAN JABATAN & NIPP TERKECIL
+// 1. KUPT Crew KA -> 2. Penyelia Instruktur -> 3. Penyelia Dinas
+// -> 4. Masinis Muda -> 5. Masinis Madya -> 6. Masinis Pertama (NIPP terkecil)
+// ==========================================================================
+function getBobotJabatan(jabatan) {
+    const j = String(jabatan || '').toUpperCase().trim();
+    if (j.includes('KUPT')) return 1;
+    if (j.includes('PENYELIA INSTRUKTUR')) return 2;
+    if (j.includes('PENYELIA DINAS')) return 3;
+    if (j.includes('MASINIS MADYA')) return 4;
+    if (j.includes('MASINIS MUDA')) return 5;
+    if (j.includes('MASINIS PERTAMA')) return 6;
+    return 99;
+}
+
+function urutkanDataPegawai(dataArray) {
+    if (!Array.isArray(dataArray)) return [];
+    return [...dataArray].sort((a, b) => {
+        const bobotA = getBobotJabatan(a.jabatan);
+        const bobotB = getBobotJabatan(b.jabatan);
+        if (bobotA !== bobotB) {
+            return bobotA - bobotB;
+        }
+        const nippA = parseInt(String(a.nipp || '').replace(/\D/g, ''), 10) || Number.MAX_SAFE_INTEGER;
+        const nippB = parseInt(String(b.nipp || '').replace(/\D/g, ''), 10) || Number.MAX_SAFE_INTEGER;
+        return nippA - nippB;
+    });
+}
 
 // 1. JAM & TANGGAL REAL-TIME
 function updateWaktu() {
@@ -45,26 +102,7 @@ updateWaktu();
 setInterval(updateWaktu, 1000);
 
 
-// 2. KONFIGURASI SPREADSHEET & GID
-const SPREADSHEET_ID = '1X_NX9VxRqUX5jtBNjyQU3pHPaz6btw6Y';
-const SPREADSHEET_PEGAWAI_ID = '1g4GYx89S9pRe4214Z7DKAPoFP84fP4JyUjCzp-THIBM';
-const GID_DATABASE_PEGAWAI = '1567798541';
-
-const GID_BULAN = {
-    0: "1431013582",
-    1: "839387196",
-    2: "1121946916",
-    3: "1597067271",
-    4: "1092692501",
-    5: "2067665246",
-    6: "617758769",
-    7: "19464564",
-    8: "1949858755",
-    9: "1190691987",
-    10: "1428406699",
-    11: "862241999"
-};
-
+// 2. KONSTANTA BULAN, CACHE & PENYIMPANAN NIPP PER BULAN BUKU CUTI
 const NAMA_BULAN_LENGKAP = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
@@ -72,22 +110,130 @@ const NAMA_BULAN_LENGKAP = [
 
 const NAMA_BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
+const SPREADSHEET_CUTI_ID = '1X_NX9VxRqUX5jtBNjyQU3pHPaz6btw6Y';
+const GID_BULAN_CUTI = {
+    1: '1431013582',  // JAN
+    2: '839387196',   // FEB
+    3: '1121946916',  // MAR
+    4: '1597067271',  // APR
+    5: '1092692501',  // MEI
+    6: '2067665246',  // JUNI
+    7: '617758769',   // JULI
+    8: '19464564',    // AGST
+    9: '1949858755',  // SEPT
+    10: '1190691987', // OKT
+    11: '1428406699', // NOV
+    12: '862241999'   // DES
+};
+
 let cacheDataPegawai = [];
+let cacheNippBukuCutiPerBulan = {}; // Format: { "2026-1": Set(["45100", ...]), ... }
 
+function parseCsvLine(line) {
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+            inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+            result.push(current.trim());
+            current = '';
+        } else {
+            current += ch;
+        }
+    }
+    result.push(current.trim());
+    return result;
+}
 
-// 3. INTEGRASI DATA DASHBOARD HARIAN (INDEX.HTML)
-async function muatDataDashboard() {
+// Ambil daftar NIPP yang terdaftar pada sheet bulan tertentu di Buku Cuti (1..12)
+async function getDaftarNippBukuCutiBulan(bulanSql, tahun = new Date().getFullYear()) {
+    const key = `${tahun}-${bulanSql}`;
+    if (cacheNippBukuCutiPerBulan[key]) {
+        return cacheNippBukuCutiPerBulan[key];
+    }
+
+    const storageKey = `buku_cuti_nipp_${key}`;
+    const cachedRaw = sessionStorage.getItem(storageKey);
+    if (cachedRaw) {
+        try {
+            const parsedArr = JSON.parse(cachedRaw);
+            const setDariCache = new Set(parsedArr);
+            cacheNippBukuCutiPerBulan[key] = setDariCache;
+            return setDariCache;
+        } catch (e) {
+            // Abaikan jika JSON rusak, lanjut fetch ulang
+        }
+    }
+
+    const gid = GID_BULAN_CUTI[bulanSql];
+    if (!gid) return null;
+
     try {
-        const bulanIndex = new Date().getMonth();
-        const targetGid = GID_BULAN[bulanIndex] || "641851831";
-        const tanggalHariIni = new Date().getDate();
-        const namaBulanStr = NAMA_BULAN_LENGKAP[bulanIndex];
+        const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_CUTI_ID}/export?format=csv&gid=${gid}&_t=${Date.now()}`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
 
-        const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${targetGid}`;
+        const text = await res.text();
+        const lines = text.split(/\r?\n/);
+        const nippSet = new Set();
 
-        const response = await fetch(SHEET_CSV_URL);
-        const dataText = await response.text();
-        const barisData = dataText.split('\n');
+        for (const line of lines) {
+            if (!line.trim()) continue;
+            const kolom = parseCsvLine(line);
+            if (kolom.length < 3) continue;
+
+            const nipp = (kolom[2] || '').replace(/\D/g, '');
+            if (nipp.length >= 4) {
+                nippSet.add(nipp);
+            }
+        }
+
+        // Hanya simpan jika sheet memang berisi daftar pegawai (menghindari sheet kosong total)
+        if (nippSet.size > 0) {
+            cacheNippBukuCutiPerBulan[key] = nippSet;
+            sessionStorage.setItem(storageKey, JSON.stringify([...nippSet]));
+            return nippSet;
+        }
+    } catch (err) {
+        console.warn(`Gagal memeriksa daftar NIPP sheet bulan ${bulanSql}:`, err);
+    }
+
+    return null;
+}
+
+
+// 3. INTEGRASI DATA DASHBOARD HARIAN (DASHBOARD-CUTI.HTML)
+async function muatDataDashboard() {
+    const db = getSupabase();
+    if (!db) return;
+
+    try {
+        const sekarang = new Date();
+        const hariIniStr = formatTanggalISO(sekarang);
+        const bulanSekarangSql = sekarang.getMonth() + 1;
+        const tahunSekarang = sekarang.getFullYear();
+
+        const [resPegawai, resJadwal, nippTerdaftarBulanIni] = await Promise.all([
+            db.from('pegawai')
+                .select('nipp, nama, jabatan, kelompok, kedudukan, urutan_tampil')
+                .eq('status_aktif', true)
+                .eq('kedudukan', 'KIS'),
+            db.from('jadwal_harian')
+                .select('nipp, kode_program, kode_real, catatan')
+                .eq('tanggal', hariIniStr),
+            getDaftarNippBukuCutiBulan(bulanSekarangSql, tahunSekarang)
+        ]);
+
+        if (resPegawai.error) throw resPegawai.error;
+        if (resJadwal.error) throw resJadwal.error;
+
+        const mapJadwalHariIni = {};
+        (resJadwal.data || []).forEach(j => {
+            mapJadwalHariIni[String(j.nipp).trim()] = j;
+        });
 
         let totalAsp = 0;
         let madya = 0;
@@ -101,98 +247,85 @@ async function muatDataDashboard() {
         let listMangkirHarian = [];
 
         cacheDataPegawai = [];
-        let processedNipps = new Set();
 
-        barisData.forEach(baris => {
-            const kolom = baris.split(',').map(k => k.replace(/"/g, '').trim());
+        // Saring hanya pegawai yang NIPP-nya ada di Buku Cuti bulan berjalan
+        const pegawaiTerfilter = (resPegawai.data || []).filter(p => {
+            const nippClean = String(p.nipp || '').replace(/\D/g, '').trim();
+            if (nippTerdaftarBulanIni && nippTerdaftarBulanIni.size > 0) {
+                return nippTerdaftarBulanIni.has(nippClean);
+            }
+            return true;
+        });
 
-            if (kolom.length >= 4) {
-                const nama = kolom[1] || '';
-                const potensiNipp = kolom[2];
-                const jabatan = kolom[3] ? kolom[3].toUpperCase() : '';
-                const keteranganAsli = kolom[kolom.length - 1] && kolom[kolom.length - 1] !== '-' ? kolom[kolom.length - 1] : '';
+        const pegawaiTerurut = urutkanDataPegawai(pegawaiTerfilter);
 
-                if (potensiNipp && !isNaN(potensiNipp) && potensiNipp.length >= 4 && !processedNipps.has(potensiNipp)) {
-                    processedNipps.add(potensiNipp);
+        pegawaiTerurut.forEach(p => {
+            const nipp = String(p.nipp || '').trim();
+            const nama = String(p.nama || '').trim();
+            const jabatan = String(p.jabatan || '').toUpperCase();
+            const kelompok = String(p.kelompok || '').toUpperCase();
 
-                    if (jabatan.includes('MADYA')) {
-                        madya++;
-                        totalAsp++;
-                    } else if (jabatan.includes('MUDA')) {
-                        muda++;
-                        totalAsp++;
-                    } else if (jabatan.includes('PERTAMA')) {
-                        pertama++;
-                        totalAsp++;
-                    }
+            // Statistik KPI ASP hanya menghitung Masinis / Asisten Masinis
+            const isAsp = kelompok === 'ASP' || jabatan.includes('MASINIS') || jabatan.includes('ASP');
+            if (!isAsp) return;
 
-                    const dataPegawaiObj = {
-                        nama,
-                        nipp: potensiNipp,
-                        jabatan,
-                        keterangan: keteranganAsli,
-                        rowData: kolom
-                    };
-                    cacheDataPegawai.push(dataPegawaiObj);
+            totalAsp++;
+            if (jabatan.includes('MADYA')) madya++;
+            else if (jabatan.includes('MUDA')) muda++;
+            else if (jabatan.includes('PERTAMA')) pertama++;
 
-                    const indeksKolomHariIni = 3 + tanggalHariIni;
-                    if (kolom[indeksKolomHariIni]) {
-                        const statusHariIni = kolom[indeksKolomHariIni].toUpperCase();
+            const jadwal = mapJadwalHariIni[nipp];
+            const kodeAktif = jadwal
+                ? String(jadwal.kode_real || jadwal.kode_program || '').trim().toUpperCase()
+                : '';
+            const catatan = jadwal && jadwal.catatan ? jadwal.catatan : '';
 
-                        if (statusHariIni === 'CT') listCutiHariIni.push(dataPegawaiObj);
-                        if (statusHariIni === 'CSK') listSakitHariIni.push(dataPegawaiObj);
-                        if (statusHariIni === 'ITMB' || statusHariIni === 'SPKA' || statusHariIni === 'CP') listItmbHariIni.push(dataPegawaiObj);
-                        if (statusHariIni === 'TMS') listTmsHarian.push(dataPegawaiObj);
-                        if (statusHariIni === 'M') listMangkirHarian.push(dataPegawaiObj);
-                    }
-                }
+            const dataPegawaiObj = {
+                nama,
+                nipp,
+                jabatan,
+                keterangan: catatan || (kodeAktif ? `Kode: ${kodeAktif}` : '-')
+            };
+            cacheDataPegawai.push(dataPegawaiObj);
+
+            if (kodeAktif === 'CT') {
+                listCutiHariIni.push(dataPegawaiObj);
+            } else if (kodeAktif === 'CSK') {
+                listSakitHariIni.push(dataPegawaiObj);
+            } else if (kodeAktif === 'ITMB' || kodeAktif === 'SPKA' || kodeAktif === 'CP') {
+                listItmbHariIni.push(dataPegawaiObj);
+            } else if (kodeAktif === 'TMS') {
+                listTmsHarian.push(dataPegawaiObj);
+            } else if (kodeAktif === 'M') {
+                listMangkirHarian.push(dataPegawaiObj);
             }
         });
 
-        let listHadir = [];
-        cacheDataPegawai.forEach(pegawai => {
-            const isBerhalangan = [
-                ...listCutiHariIni,
-                ...listSakitHariIni,
-                ...listItmbHariIni,
-                ...listTmsHarian,
-                ...listMangkirHarian
-            ].some(p => p.nipp === pegawai.nipp);
+        const nippBerhalangan = new Set([
+            ...listCutiHariIni,
+            ...listSakitHariIni,
+            ...listItmbHariIni,
+            ...listTmsHarian,
+            ...listMangkirHarian
+        ].map(p => p.nipp));
 
-            if (!isBerhalangan) {
-                listHadir.push(pegawai);
-            }
-        });
+        const listHadir = cacheDataPegawai.filter(p => !nippBerhalangan.has(p.nipp));
 
-        const elValAsp = document.getElementById('val-asp');
-        if (elValAsp) elValAsp.textContent = totalAsp;
+        const setEl = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+        };
 
-        const elValMadya = document.getElementById('val-madya');
-        if (elValMadya) elValMadya.textContent = madya;
-
-        const elValMuda = document.getElementById('val-muda');
-        if (elValMuda) elValMuda.textContent = muda;
-
-        const elValPertama = document.getElementById('val-pertama');
-        if (elValPertama) elValPertama.textContent = pertama;
-
-        const elValCuti = document.getElementById('val-cuti');
-        if (elValCuti) elValCuti.textContent = listCutiHariIni.length;
-
-        const elValSakit = document.getElementById('val-sakit');
-        if (elValSakit) elValSakit.textContent = listSakitHariIni.length;
-
-        const elValItmb = document.getElementById('val-itmb');
-        if (elValItmb) elValItmb.textContent = listItmbHariIni.length;
-
-        const elValTms = document.getElementById('val-tms');
-        if (elValTms) elValTms.textContent = listTmsHarian.length;
-
-        const elValMangkir = document.getElementById('val-mangkir');
-        if (elValMangkir) elValMangkir.textContent = listMangkirHarian.length;
-
-        const elValHadir = document.getElementById('val-hadir');
-        if (elValHadir) elValHadir.textContent = listHadir.length;
+        setEl('val-asp', totalAsp);
+        setEl('val-madya', madya);
+        setEl('val-muda', muda);
+        setEl('val-pertama', pertama);
+        setEl('val-cuti', listCutiHariIni.length);
+        setEl('val-sakit', listSakitHariIni.length);
+        setEl('val-itmb', listItmbHariIni.length);
+        setEl('val-tms', listTmsHarian.length);
+        setEl('val-mangkir', listMangkirHarian.length);
+        setEl('val-hadir', listHadir.length);
 
         setupModalTrigger('tabel-crew', 'Seluruh Personel ASP UPT Kisaran', cacheDataPegawai);
         setupModalTrigger('tabel-hadir', 'Daftar Pegawai Hadir Hari Ini', listHadir);
@@ -203,7 +336,7 @@ async function muatDataDashboard() {
         setupModalTrigger('tabel-mangkir', 'Daftar Pegawai Mangkir Hari Ini', listMangkirHarian);
 
     } catch (error) {
-        console.error("Gagal sinkronisasi data dengan Google Spreadsheet:", error);
+        console.error('Gagal memuat data dashboard dari Supabase:', error);
     }
 }
 
@@ -211,8 +344,11 @@ async function muatDataDashboard() {
 // 4. REKAPITULASI LAPORAN PER BULAN (REKAP-BULANAN.HTML)
 let cacheRekapBulanan = [];
 
-async function muatRekapBulanan(bulanIdx) {
-    const targetGid = GID_BULAN[bulanIdx];
+async function muatRekapBulanan(bulanIdx, tahunParam = new Date().getFullYear()) {
+    const db = getSupabase();
+    if (!db) return;
+
+    const bulanSql = bulanIdx + 1;
     const namaBulanStr = NAMA_BULAN_LENGKAP[bulanIdx];
 
     const containerHasil = document.getElementById('hasil-rekap-bulanan');
@@ -221,107 +357,96 @@ async function muatRekapBulanan(bulanIdx) {
 
     if (containerHasil) containerHasil.style.display = 'block';
     if (tbodyRekap) {
-        tbodyRekap.innerHTML = `<tr><td colspan="10" class="cell-center" style="padding: 24px; color: var(--text-muted);">Menghubungkan dan memuat rekapitulasi ${namaBulanStr}...</td></tr>`;
+        tbodyRekap.innerHTML = `<tr><td colspan="10" class="cell-center" style="padding: 24px; color: var(--text-muted);">Memuat rekapitulasi ${escapeHtmlMain(namaBulanStr)} ${escapeHtmlMain(tahunParam)}...</td></tr>`;
     }
 
     try {
-        const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${targetGid}`;
-        const response = await fetch(SHEET_CSV_URL);
-        const dataText = await response.text();
-        const barisData = dataText.split('\n');
+        const [resRekap, nippTerdaftarBulanIni] = await Promise.all([
+            db.from('v_rekap_presensi_bulanan')
+                .select('nipp, nama, jabatan, kedudukan, urutan_jabatan, hadir, cuti_tahunan, cuti_sakit, cuti_penting, tms, mangkir')
+                .eq('kedudukan', 'KIS')
+                .eq('tahun', tahunParam)
+                .eq('bulan', bulanSql),
+            getDaftarNippBukuCutiBulan(bulanSql, tahunParam)
+        ]);
+
+        if (resRekap.error) throw resRekap.error;
+
+        // Jangan tampilkan apabila NIPP tidak ditemukan di Buku Cuti pada bulan yang dipilih
+        const dataTerfilter = (resRekap.data || []).filter(row => {
+            const nippClean = String(row.nipp || '').replace(/\D/g, '').trim();
+            if (nippTerdaftarBulanIni && nippTerdaftarBulanIni.size > 0) {
+                return nippTerdaftarBulanIni.has(nippClean);
+            }
+            return true;
+        });
+
+        const dataTerurut = urutkanDataPegawai(dataTerfilter);
 
         cacheRekapBulanan = [];
-        let processedNipps = new Set();
-
         let sumCuti = 0;
         let sumSakit = 0;
         let sumTms = 0;
         let sumMangkir = 0;
         let totalHariMasukSemua = 0;
 
-        barisData.forEach(baris => {
-            const kolom = baris.split(',').map(k => k.replace(/"/g, '').trim());
-            if (kolom.length >= 4) {
-                const nama = kolom[1] || '';
-                const potensiNipp = kolom[2];
-                const jabatan = kolom[3] ? kolom[3].toUpperCase() : '';
+        dataTerurut.forEach(row => {
+            const hadir = Number(row.hadir || 0);
+            const cuti = Number(row.cuti_tahunan || 0);
+            const sakit = Number(row.cuti_sakit || 0);
+            const penting = Number(row.cuti_penting || 0);
+            const tms = Number(row.tms || 0);
+            const mangkir = Number(row.mangkir || 0);
 
-                if (potensiNipp && !isNaN(potensiNipp) && potensiNipp.length >= 4 && !processedNipps.has(potensiNipp)) {
-                    processedNipps.add(potensiNipp);
+            sumCuti += cuti;
+            sumSakit += sakit;
+            sumTms += tms;
+            sumMangkir += mangkir;
+            totalHariMasukSemua += hadir;
 
-                    let cutiPegawai = 0;
-                    let sakitPegawai = 0;
-                    let pentingPegawai = 0;
-                    let tmsPegawai = 0;
-                    let mangkirPegawai = 0;
-                    let hadirPegawai = 0;
-
-                    for (let i = 4; i <= 34; i++) {
-                        if (kolom[i]) {
-                            const val = kolom[i].toUpperCase();
-                            if (val === 'CT') cutiPegawai++;
-                            else if (val === 'CSK') sakitPegawai++;
-                            else if (val === 'ITMB' || val === 'SPKA' || val === 'CP') pentingPegawai++;
-                            else if (val === 'TMS') tmsPegawai++;
-                            else if (val === 'M') mangkirPegawai++;
-                            else if (val === 'H' || val === 'V' || val === 'OK') hadirPegawai++;
-                        }
-                    }
-
-                    if (hadirPegawai === 0) {
-                        hadirPegawai = Math.max(0, 30 - (cutiPegawai + sakitPegawai + pentingPegawai + tmsPegawai + mangkirPegawai));
-                    }
-
-                    sumCuti += cutiPegawai;
-                    sumSakit += sakitPegawai;
-                    sumTms += tmsPegawai;
-                    sumMangkir += mangkirPegawai;
-                    totalHariMasukSemua += hadirPegawai;
-
-                    cacheRekapBulanan.push({
-                        nama,
-                        nipp: potensiNipp,
-                        jabatan,
-                        hadir: hadirPegawai,
-                        cuti: cutiPegawai,
-                        sakit: sakitPegawai,
-                        penting: pentingPegawai,
-                        tms: tmsPegawai,
-                        mangkir: mangkirPegawai
-                    });
-                }
-            }
+            cacheRekapBulanan.push({
+                nama: row.nama,
+                nipp: row.nipp,
+                jabatan: row.jabatan,
+                hadir,
+                cuti,
+                sakit,
+                penting,
+                tms,
+                mangkir
+            });
         });
 
         const totalPegawai = cacheRekapBulanan.length;
-        const elTotalPegawai = document.getElementById('sum-total-pegawai');
-        const elTotalCuti = document.getElementById('sum-total-cuti');
-        const elTotalSakit = document.getElementById('sum-total-sakit');
+        const setEl = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+        };
 
-        if (elTotalPegawai) elTotalPegawai.textContent = totalPegawai;
-        if (elTotalCuti) elTotalCuti.textContent = sumCuti;
-        if (elTotalSakit) elTotalSakit.textContent = sumSakit;
-
-        const elSumTms = document.getElementById('sum-total-tms');
-        if (elSumTms) elSumTms.textContent = sumTms;
-
-        const elSumMangkir = document.getElementById('sum-total-mangkir');
-        if (elSumMangkir) elSumMangkir.textContent = sumMangkir;
+        setEl('sum-total-pegawai', totalPegawai);
+        setEl('sum-total-cuti', sumCuti);
+        setEl('sum-total-sakit', sumSakit);
+        setEl('sum-total-tms', sumTms);
+        setEl('sum-total-mangkir', sumMangkir);
 
         const rataRataHadir = totalPegawai > 0 ? ((totalHariMasukSemua / (totalPegawai * 25)) * 100).toFixed(1) : 0;
-        const elRataHadir = document.getElementById('sum-rata-hadir');
-        if (elRataHadir) elRataHadir.textContent = `${rataRataHadir > 100 ? 100 : rataRataHadir}%`;
+        setEl('sum-rata-hadir', `${rataRataHadir > 100 ? 100 : rataRataHadir}%`);
 
         if (labelCount) {
-            labelCount.textContent = `Menampilkan ${totalPegawai} personel periode ${namaBulanStr}`;
+            labelCount.textContent = `Menampilkan ${totalPegawai} personel periode ${namaBulanStr} ${tahunParam}`;
+        }
+
+        const btnEksporPdf = document.getElementById('btn-ekspor-pdf');
+        if (btnEksporPdf) {
+            btnEksporPdf.href = `./cetak-pdf.html?bulan=${bulanIdx}&tahun=${tahunParam}`;
         }
 
         renderTabelRekapBulanan(cacheRekapBulanan);
 
     } catch (error) {
-        console.error("Gagal memuat rekap bulanan:", error);
+        console.error('Gagal memuat rekap bulanan dari Supabase:', error);
         if (tbodyRekap) {
-            tbodyRekap.innerHTML = `<tr><td colspan="10" class="cell-center" style="padding: 24px; color: var(--status-mangkir);">Gagal memuat berkas rekapitulasi bulan ${namaBulanStr}. Silakan periksa jaringan Anda.</td></tr>`;
+            tbodyRekap.innerHTML = `<tr><td colspan="10" class="cell-center" style="padding: 24px; color: var(--status-mangkir);">Gagal memuat rekapitulasi bulan ${escapeHtmlMain(namaBulanStr)}. Periksa koneksi database.</td></tr>`;
         }
     }
 }
@@ -332,7 +457,7 @@ function renderTabelRekapBulanan(dataList) {
     tbodyRekap.innerHTML = '';
 
     if (dataList.length === 0) {
-        tbodyRekap.innerHTML = `<tr><td colspan="10" class="cell-center" style="padding: 24px; color: var(--text-muted);">Tidak ada personel yang cocok dengan pencarian.</td></tr>`;
+        tbodyRekap.innerHTML = `<tr><td colspan="10" class="cell-center" style="padding: 24px; color: var(--text-muted);">Belum ada data jadwal/presensi untuk periode ini.</td></tr>`;
         return;
     }
 
@@ -340,9 +465,9 @@ function renderTabelRekapBulanan(dataList) {
         const row = document.createElement('tr');
         row.innerHTML = `
             <td class="cell-center">${index + 1}</td>
-            <td style="font-weight: 600; color: var(--text-primary);">${pegawai.nama}</td>
-            <td class="cell-center" style="font-variant-numeric: tabular-nums;">${pegawai.nipp}</td>
-            <td>${pegawai.jabatan}</td>
+            <td style="font-weight: 600; color: var(--text-primary);">${escapeHtmlMain(pegawai.nama)}</td>
+            <td class="cell-center" style="font-variant-numeric: tabular-nums;">${escapeHtmlMain(pegawai.nipp)}</td>
+            <td>${escapeHtmlMain(pegawai.jabatan)}</td>
             <td class="cell-center val-nonzero-hadir">${pegawai.hadir}</td>
             <td class="cell-center">${pegawai.cuti}</td>
             <td class="cell-center">${pegawai.sakit}</td>
@@ -391,7 +516,7 @@ function renderModalRows(dataList) {
     modalTableBody.innerHTML = '';
 
     if (dataList.length === 0) {
-        modalTableBody.innerHTML = `<tr><td colspan="5" class="cell-center" style="padding: 24px; color: var(--text-muted);">Tidak ada personel yang sesuai dalam kategori ini.</td></tr>`;
+        modalTableBody.innerHTML = `<tr><td colspan="4" class="cell-center" style="padding: 24px; color: var(--text-muted);">Tidak ada personel yang sesuai dalam kategori ini.</td></tr>`;
         if (modalCountInfo) modalCountInfo.textContent = '0 personel ditemukan';
         return;
     }
@@ -400,10 +525,9 @@ function renderModalRows(dataList) {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td class="cell-center">${index + 1}</td>
-            <td style="font-weight: 600; color: var(--text-primary);">${pegawai.nama}</td>
-            <td class="cell-center" style="font-variant-numeric: tabular-nums;">${pegawai.nipp}</td>
-            <td>${pegawai.jabatan}</td>
-            <td>${pegawai.keterangan || '-'}</td>
+            <td style="font-weight: 600; color: var(--text-primary);">${escapeHtmlMain(pegawai.nama)}</td>
+            <td class="cell-center" style="font-variant-numeric: tabular-nums;">${escapeHtmlMain(pegawai.nipp)}</td>
+            <td>${escapeHtmlMain(pegawai.jabatan)}</td>
         `;
         modalTableBody.appendChild(tr);
     });
@@ -421,7 +545,7 @@ function bukaModalPopUp(judulModal, dataList) {
 
     if (!modal) return;
 
-    currentModalData = dataList || [];
+    currentModalData = urutkanDataPegawai(dataList || []);
     if (modalTitle) modalTitle.textContent = judulModal;
     if (searchInput) searchInput.value = '';
 
@@ -433,7 +557,6 @@ function bukaModalPopUp(judulModal, dataList) {
                 <th scope="col">Nama</th>
                 <th scope="col" class="cell-center">NIPP</th>
                 <th scope="col">Jabatan</th>
-                <th scope="col">Keterangan</th>
             </tr>
         `;
     }
@@ -472,15 +595,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.addEventListener('click', function(event) {
         const modal = document.getElementById('modal-detail');
-        if (event.target === modal) {
-            closeModal();
-        }
+        if (event.target === modal) closeModal();
     });
 
     window.addEventListener('keydown', function(event) {
-        if (event.key === 'Escape') {
-            closeModal();
-        }
+        if (event.key === 'Escape') closeModal();
     });
 
     const modalSearchInput = document.getElementById('modal-search-input');
@@ -498,7 +617,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// 6. TREN CUTI TAHUNAN (CHART 1: JUMLAH HARI CUTI | CHART 2: RATA-RATA ORANG CUTI)
+// 6. TREN CUTI TAHUNAN (VIEW v_rekap_presensi_bulanan)
 function gambarSvgChartBulanan(svgElement, dataPerBulan, keyNilai, tipe) {
     if (!svgElement) return;
 
@@ -545,295 +664,175 @@ function gambarSvgChartBulanan(svgElement, dataPerBulan, keyNilai, tipe) {
 
         svgContent += `
             <circle cx="${p.x}" cy="${p.y}" r="4.5" class="${dotClass}">
-                <title>${tooltip}</title>
+                <title>${escapeHtmlMain(tooltip)}</title>
             </circle>
-            <text x="${p.x}" y="${p.y - 11}" class="chart-text-value">${p.val}</text>
-            <text x="${p.x}" y="${svgHeight - 12}" class="chart-text-month">${p.bulan}</text>
+            <text x="${p.x}" y="${p.y - 11}" class="chart-text-value">${escapeHtmlMain(p.val)}</text>
+            <text x="${p.x}" y="${svgHeight - 12}" class="chart-text-month">${escapeHtmlMain(p.bulan)}</text>
         `;
     });
 
     svgElement.innerHTML = svgContent;
 }
 
-async function muatTrenCutiTahunan() {
+async function muatTrenCutiTahunan(tahunParam = new Date().getFullYear()) {
     const svgChartHari = document.getElementById('tren-line-chart');
     const svgChartOrang = document.getElementById('tren-orang-cuti-chart');
     if (!svgChartHari && !svgChartOrang) return;
+
+    const db = getSupabase();
+    if (!db) return;
 
     const elTotalCutiTahun = document.getElementById('val-total-cuti-tahun');
     const elRataCutiBulan = document.getElementById('val-rata-cuti-bulan');
     const elStatAvgPegawaiBulan = document.getElementById('val-stat-avg-pegawai-bulan');
     const elPuncakCuti = document.getElementById('val-puncak-cuti');
 
-    const bulanKeys = Object.keys(GID_BULAN).map(k => parseInt(k, 10)).sort((a, b) => a - b);
-    const dataPerBulan = [];
+    const dataPerBulan = NAMA_BULAN_LENGKAP.map((namaLengkap, idx) => ({
+        index: idx,
+        bulan: NAMA_BULAN_PENDEK[idx],
+        namaLengkap,
+        cuti: 0,
+        pegawaiCuti: 0,
+        hasData: false
+    }));
 
-    for (let b = 0; b < bulanKeys.length; b += 4) {
-        const batch = bulanKeys.slice(b, b + 4);
-        const batchResults = await Promise.all(batch.map(async (bulanIdx) => {
-            const gid = GID_BULAN[bulanIdx];
-            let cutiBulanIni = 0;
-            let pegawaiCutiBulanIni = 0;
-            let memilikiDataPegawai = false;
+    try {
+        const { data, error } = await db
+            .from('v_rekap_presensi_bulanan')
+            .select('bulan, cuti_tahunan')
+            .eq('kedudukan', 'KIS')
+            .eq('tahun', tahunParam);
 
-            if (gid) {
-                try {
-                    const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gid}`;
-                    const res = await fetch(url);
-                    if (res.ok) {
-                        const text = await res.text();
-                        const rows = text.split('\n');
-                        const processedNipps = new Set();
+        if (error) throw error;
 
-                        rows.forEach(baris => {
-                            const trimmed = baris.trim();
-                            if (!trimmed) return;
-                            const kolom = trimmed.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(k => k.replace(/"/g, '').trim());
-
-                            if (kolom.length >= 4) {
-                                const potensiNipp = (kolom[2] || '').replace(/\D/g, '');
-                                if (potensiNipp.length >= 4 && !processedNipps.has(potensiNipp)) {
-                                    processedNipps.add(potensiNipp);
-                                    memilikiDataPegawai = true;
-                                    let adaCuti = false;
-
-                                    for (let i = 4; i <= 34; i++) {
-                                        if (kolom[i]) {
-                                            const val = kolom[i].toUpperCase();
-                                            if (val === 'CT' || val === 'CUTI') {
-                                                cutiBulanIni++;
-                                                adaCuti = true;
-                                            }
-                                        }
-                                    }
-
-                                    if (adaCuti) pegawaiCutiBulanIni++;
-                                }
-                            }
-                        });
-                    }
-                } catch (err) {
-                    console.warn(`Gagal memuat tren cuti bulan index ${bulanIdx}:`, err);
+        (data || []).forEach(row => {
+            const bulanIdx = Number(row.bulan) - 1;
+            if (bulanIdx >= 0 && bulanIdx < 12) {
+                const hariCuti = Number(row.cuti_tahunan || 0);
+                dataPerBulan[bulanIdx].hasData = true;
+                dataPerBulan[bulanIdx].cuti += hariCuti;
+                if (hariCuti > 0) {
+                    dataPerBulan[bulanIdx].pegawaiCuti += 1;
                 }
             }
+        });
 
-            return {
-                index: bulanIdx,
-                bulan: NAMA_BULAN_PENDEK[bulanIdx],
-                namaLengkap: NAMA_BULAN_LENGKAP[bulanIdx],
-                cuti: cutiBulanIni,
-                pegawaiCuti: pegawaiCutiBulanIni,
-                hasData: memilikiDataPegawai
-            };
-        }));
+        const bulanAktif = dataPerBulan.filter(d => d.hasData);
+        const jumlahBulanAktif = bulanAktif.length || 12;
 
-        dataPerBulan.push(...batchResults);
+        const totalKeseluruhanCuti = dataPerBulan.reduce((sum, item) => sum + item.cuti, 0);
+        const totalPegawaiCuti = dataPerBulan.reduce((sum, item) => sum + item.pegawaiCuti, 0);
+
+        const rataRataHariBulan = parseFloat((totalKeseluruhanCuti / jumlahBulanAktif).toFixed(1));
+        const rataRataOrangBulan = parseFloat((totalPegawaiCuti / jumlahBulanAktif).toFixed(1));
+
+        let bulanPuncak = dataPerBulan[0];
+        dataPerBulan.forEach(d => {
+            if (d.cuti > bulanPuncak.cuti) bulanPuncak = d;
+        });
+
+        if (elTotalCutiTahun) elTotalCutiTahun.textContent = totalKeseluruhanCuti;
+        if (elRataCutiBulan) elRataCutiBulan.textContent = rataRataHariBulan;
+        if (elStatAvgPegawaiBulan) elStatAvgPegawaiBulan.textContent = rataRataOrangBulan;
+        if (elPuncakCuti) {
+            elPuncakCuti.textContent = totalKeseluruhanCuti > 0
+                ? `${bulanPuncak.namaLengkap} (${bulanPuncak.cuti} Hari / ${bulanPuncak.pegawaiCuti} Org)`
+                : 'Belum ada data';
+        }
+
+        gambarSvgChartBulanan(svgChartHari, dataPerBulan, 'cuti', 'days');
+        gambarSvgChartBulanan(svgChartOrang, dataPerBulan, 'pegawaiCuti', 'people');
+
+    } catch (error) {
+        console.error('Gagal memuat tren cuti tahunan dari Supabase:', error);
     }
-
-    dataPerBulan.sort((a, b) => a.index - b.index);
-
-    const bulanAktif = dataPerBulan.filter(d => d.hasData);
-    const jumlahBulanAktif = bulanAktif.length || 12;
-
-    const totalKeseluruhanCuti = dataPerBulan.reduce((sum, item) => sum + item.cuti, 0);
-    const totalPegawaiCuti = dataPerBulan.reduce((sum, item) => sum + item.pegawaiCuti, 0);
-
-    const rataRataHariBulan = parseFloat((totalKeseluruhanCuti / jumlahBulanAktif).toFixed(1));
-    const rataRataOrangBulan = parseFloat((totalPegawaiCuti / jumlahBulanAktif).toFixed(1));
-
-    let bulanPuncak = dataPerBulan[0];
-    dataPerBulan.forEach(d => {
-        if (d.cuti > bulanPuncak.cuti) bulanPuncak = d;
-    });
-
-    if (elTotalCutiTahun) elTotalCutiTahun.textContent = totalKeseluruhanCuti;
-    if (elRataCutiBulan) elRataCutiBulan.textContent = rataRataHariBulan;
-    if (elStatAvgPegawaiBulan) elStatAvgPegawaiBulan.textContent = rataRataOrangBulan;
-    if (elPuncakCuti) {
-        elPuncakCuti.textContent = totalKeseluruhanCuti > 0
-            ? `${bulanPuncak.namaLengkap} (${bulanPuncak.cuti} Hari / ${bulanPuncak.pegawaiCuti} Org)`
-            : 'Belum ada data';
-    }
-
-    // Chart 1: Jumlah Hari Cuti per Bulan
-    gambarSvgChartBulanan(svgChartHari, dataPerBulan, 'cuti', 'days');
-
-    // Chart 2: Jumlah Orang Cuti per Bulan
-    gambarSvgChartBulanan(svgChartOrang, dataPerBulan, 'pegawaiCuti', 'people');
 }
 
-// 7. MODUL MONITORING SISA CUTI TAHUNAN BERDASARKAN NAMA BULAN AKTIF
-function hitungMasaKerja(tanggalMulaiStr) {
-    if (!tanggalMulaiStr) return 0;
-    const parts = String(tanggalMulaiStr).replace(/"/g, '').trim().split('/');
-    if (parts.length !== 3) return 0;
 
-    const day = parseInt(parts[0], 10);
-    const month = parseInt(parts[1], 10) - 1;
-    const year = parseInt(parts[2], 10);
-
-    const tglMulai = new Date(year, month, day);
-    const sekarang = new Date();
-
-    let selisihTahun = sekarang.getFullYear() - tglMulai.getFullYear();
-    const m = sekarang.getMonth() - tglMulai.getMonth();
-    if (m < 0 || (m === 0 && sekarang.getDate() < tglMulai.getDate())) {
-        selisihTahun--;
-    }
-    return Math.max(0, selisihTahun);
-}
-
-function hitungHakCutiTahunan(masaKerja) {
-    if (masaKerja <= 10) return 12;
-    if (masaKerja <= 15) return 13;
-    if (masaKerja <= 20) return 14;
-    if (masaKerja <= 25) return 15;
-    return 16;
-}
-
-async function muatDataSisaCuti() {
+// 7. MODUL MONITORING SISA CUTI TAHUNAN (VIEW v_monitoring_sisa_cuti + jadwal_harian)
+async function muatDataSisaCuti(tahunParam = new Date().getFullYear()) {
     const tbody = document.getElementById('tabel-sisa-cuti-body');
     const labelCount = document.getElementById('label-jumlah-cuti');
     if (!tbody) return;
 
-    const sekarang = new Date();
-    const bulanAktifIdx = sekarang.getMonth();
-    const namaBulanAktif = NAMA_BULAN_LENGKAP[bulanAktifIdx];
-    const targetGidBulanAktif = GID_BULAN[bulanAktifIdx];
+    const db = getSupabase();
+    if (!db) return;
 
-    let petaPegawaiDb = {};
-    let setNippBulanAktif = new Set();
+    const bulanSekarangIdx = new Date().getMonth();
+    const bulanSekarangSql = bulanSekarangIdx + 1;
+    const namaBulanAktif = NAMA_BULAN_LENGKAP[bulanSekarangIdx];
 
     try {
-        const urlDb = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_PEGAWAI_ID}/export?format=csv&gid=${GID_DATABASE_PEGAWAI}`;
-        const resDb = await fetch(urlDb);
-        if (!resDb.ok) throw new Error("Gagal mengambil berkas database pegawai.");
+        const [resSisaCuti, resTanggalCuti, nippTerdaftarBulanIni] = await Promise.all([
+            db.from('v_monitoring_sisa_cuti')
+                .select('nipp, nama, jabatan, kelompok, kedudukan, urutan_jabatan, hak_cuti, sisa_cuti_lalu, cuti_terpakai, sisa_cuti_total')
+                .eq('kedudukan', 'KIS')
+                .eq('tahun', tahunParam),
+            db.from('jadwal_harian')
+                .select('nipp, tanggal, kode_program, kode_real')
+                .gte('tanggal', `${tahunParam}-01-01`)
+                .lte('tanggal', `${tahunParam}-12-31`)
+                .or('kode_real.eq.CT,and(kode_real.is.null,kode_program.eq.CT)')
+                .order('tanggal', { ascending: true }),
+            getDaftarNippBukuCutiBulan(bulanSekarangSql, tahunParam)
+        ]);
 
-        const textDb = await resDb.text();
-        const rowsDb = textDb.split('\n');
+        if (resSisaCuti.error) throw resSisaCuti.error;
+        if (resTanggalCuti.error) throw resTanggalCuti.error;
 
-        rowsDb.forEach(baris => {
-            const kolom = baris.split(',').map(k => k.replace(/"/g, '').trim());
-            // Berdasarkan header baru: 
-            // kolom[0]=NO, kolom[1]=NAMA, kolom[2]=NIPP, kolom[6]=Mulai Bekerja
-            if (kolom.length >= 3) {
-                const namaDb = kolom[1] || '';
-                const nippDb = kolom[2];
-                const mulaiBekerja = kolom[6] || ''; // Kolom G (Mulai Bekerja)
-
-                if (nippDb && !isNaN(nippDb) && nippDb.length >= 4) {
-                    const masaKerja = hitungMasaKerja(mulaiBekerja);
-                    const hakCuti = hitungHakCutiTahunan(masaKerja);
-
-                    petaPegawaiDb[nippDb] = {
-                        nama: namaDb,
-                        nipp: nippDb,
-                        mulaiBekerja,
-                        masaKerja,
-                        hakCuti,
-                        riwayatCuti: []
-                    };
-                }
+        const mapRiwayatTanggal = {};
+        (resTanggalCuti.data || []).forEach(item => {
+            const nipp = String(item.nipp).trim();
+            if (!mapRiwayatTanggal[nipp]) mapRiwayatTanggal[nipp] = [];
+            const parts = String(item.tanggal).split('-');
+            if (parts.length === 3) {
+                const tglNum = parseInt(parts[2], 10);
+                const blnIdx = parseInt(parts[1], 10) - 1;
+                mapRiwayatTanggal[nipp].push(`${tglNum} ${NAMA_BULAN_PENDEK[blnIdx]}`);
             }
         });
 
-        if (targetGidBulanAktif) {
-            const urlBulanAktif = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${targetGidBulanAktif}`;
-            const resBulanAktif = await fetch(urlBulanAktif);
-            if (resBulanAktif.ok) {
-                const textBulanAktif = await resBulanAktif.text();
-                const rowsBulanAktif = textBulanAktif.split('\n');
-
-                rowsBulanAktif.forEach(baris => {
-                    const kolom = baris.split(',').map(k => k.replace(/"/g, '').trim());
-                    if (kolom.length >= 3) {
-                        const nippAktif = kolom[2];
-                        const namaAktif = kolom[1] || '';
-
-                        if (nippAktif && !isNaN(nippAktif) && nippAktif.length >= 4) {
-                            setNippBulanAktif.add(nippAktif);
-
-                            if (!petaPegawaiDb[nippAktif]) {
-                                petaPegawaiDb[nippAktif] = {
-                                    nama: namaAktif,
-                                    nipp: nippAktif,
-                                    mulaiBekerja: '-',
-                                    masaKerja: 0,
-                                    hakCuti: 12,
-                                    riwayatCuti: []
-                                };
-                            } else if (namaAktif && petaPegawaiDb[nippAktif].nama !== namaAktif) {
-                                petaPegawaiDb[nippAktif].nama = namaAktif;
-                            }
-                        }
-                    }
-                });
+        // Saring hanya pegawai yang NIPP-nya terdaftar pada Buku Cuti bulan aktif
+        const dataTerfilter = (resSisaCuti.data || []).filter(row => {
+            const nippClean = String(row.nipp || '').replace(/\D/g, '').trim();
+            if (nippTerdaftarBulanIni && nippTerdaftarBulanIni.size > 0) {
+                return nippTerdaftarBulanIni.has(nippClean);
             }
-        }
-
-        const fetchPromises = Object.keys(GID_BULAN).map(async (bulanIdxStr) => {
-            const bulanIdx = parseInt(bulanIdxStr, 10);
-            const gid = GID_BULAN[bulanIdx];
-            if (!gid) return;
-
-            try {
-                const urlCuti = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gid}`;
-                const resCuti = await fetch(urlCuti);
-                if (!resCuti.ok) return;
-
-                const textCuti = await resCuti.text();
-                const rowsCuti = textCuti.split('\n');
-
-                rowsCuti.forEach(barisCuti => {
-                    const kolomCuti = barisCuti.split(',').map(k => k.replace(/"/g, '').trim());
-                    if (kolomCuti.length >= 3) {
-                        const nippCuti = kolomCuti[2];
-
-                        if (nippCuti && setNippBulanAktif.has(nippCuti) && petaPegawaiDb[nippCuti]) {
-                            for (let i = 4; i <= 34; i++) {
-                                if (kolomCuti[i]) {
-                                    const val = kolomCuti[i].toUpperCase();
-                                    if (val === 'CT') {
-                                        petaPegawaiDb[nippCuti].riwayatCuti.push(`${i - 3} ${NAMA_BULAN_PENDEK[bulanIdx]}`);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                });
-            } catch (err) {
-                console.warn(`Gagal memuat rekap cuti bulan index ${bulanIdx}:`, err);
-            }
+            return true;
         });
 
-        await Promise.all(fetchPromises);
+        const dataTerurut = urutkanDataPegawai(dataTerfilter);
 
-        let dataFinal = Array.from(setNippBulanAktif)
-            .map(nipp => petaPegawaiDb[nipp])
-            .filter(Boolean)
-            .map(pegawai => {
-                const cutiTerpakai = pegawai.riwayatCuti.length;
-                const sisaCuti = Math.max(0, pegawai.hakCuti - cutiTerpakai);
-                return {
-                    ...pegawai,
-                    cutiTerpakai,
-                    sisaCuti,
-                    riwayatStr: pegawai.riwayatCuti.length > 0 ? pegawai.riwayatCuti.join(', ') : '-'
-                };
-            });
+        const dataFinal = dataTerurut.map(row => {
+            const nipp = String(row.nipp).trim();
+            const hakTotal = Number(row.hak_cuti || 0) + Number(row.sisa_cuti_lalu || 0);
+            const cutiTerpakai = Number(row.cuti_terpakai || 0);
+            const sisaCuti = Number(row.sisa_cuti_total ?? Math.max(0, hakTotal - cutiTerpakai));
+            const riwayatArr = mapRiwayatTanggal[nipp] || [];
+
+            return {
+                nama: row.nama,
+                nipp,
+                jabatan: row.jabatan,
+                hakCuti: hakTotal,
+                cutiTerpakai,
+                sisaCuti,
+                riwayatStr: riwayatArr.length > 0 ? riwayatArr.join(', ') : '-'
+            };
+        });
 
         window.cacheSisaCuti = dataFinal;
         renderTabelSisaCuti(dataFinal);
 
         if (labelCount) {
-            labelCount.textContent = `Menampilkan ${dataFinal.length} personel (Periode ${namaBulanAktif})`;
+            labelCount.textContent = `Menampilkan ${dataFinal.length} personel (Periode ${namaBulanAktif} ${tahunParam})`;
         }
 
         inialisasiPencarianSisaCuti();
 
     } catch (error) {
-        console.error("Gagal memproses data sisa cuti:", error);
-        tbody.innerHTML = `<tr><td colspan="7" class="cell-center" style="padding: 30px; color: var(--status-mangkir);">Gagal memuat database pegawai. Periksa kembali jaringan Anda.</td></tr>`;
+        console.error('Gagal memproses data sisa cuti dari Supabase:', error);
+        tbody.innerHTML = `<tr><td colspan="7" class="cell-center" style="padding: 30px; color: var(--status-mangkir);">Gagal memuat database sisa cuti. Periksa kembali koneksi Anda.</td></tr>`;
     }
 }
 
@@ -843,7 +842,7 @@ function renderTabelSisaCuti(dataList) {
     tbody.innerHTML = '';
 
     if (!dataList || dataList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="cell-center" style="padding: 30px; color: var(--text-muted);">Data pegawai tidak ditemukan.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="cell-center" style="padding: 30px; color: var(--text-muted);">Data pegawai tidak ditemukan pada Buku Cuti bulan aktif.</td></tr>`;
         return;
     }
 
@@ -862,8 +861,8 @@ function renderTabelSisaCuti(dataList) {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td class="cell-center">${idx + 1}</td>
-            <td style="font-weight: 600; color: var(--text-primary);">${p.nama}</td>
-            <td class="cell-center" style="font-variant-numeric: tabular-nums;">${p.nipp}</td>
+            <td style="font-weight: 600; color: var(--text-primary);">${escapeHtmlMain(p.nama)}</td>
+            <td class="cell-center" style="font-variant-numeric: tabular-nums;">${escapeHtmlMain(p.nipp)}</td>
             <td class="cell-center" style="font-weight: 700;">${p.hakCuti} Hari</td>
             <td class="cell-center" style="color: var(--status-cuti); font-weight: 700;">${p.cutiTerpakai} Hari</td>
             <td class="cell-center">
@@ -871,17 +870,16 @@ function renderTabelSisaCuti(dataList) {
                     ${p.sisaCuti} Hari
                 </span>
             </td>
-            <td style="font-size: 0.8rem; color: var(--text-muted); max-width: 320px; white-space: normal;">${p.riwayatStr}</td>
+            <td style="font-size: 0.8rem; color: var(--text-muted); max-width: 320px; white-space: normal;">${escapeHtmlMain(p.riwayatStr)}</td>
         `;
         tbody.appendChild(tr);
     });
 }
 
 function inialisasiPencarianSisaCuti() {
-    // Memeriksa elemen input pencarian sisa cuti atau pencarian global
     const inputCari = document.getElementById('input-cari-sisa-cuti') || document.getElementById('global-search-input');
     const labelCount = document.getElementById('label-jumlah-cuti');
-    
+
     if (!inputCari) return;
 
     function prosesCari() {
@@ -895,8 +893,8 @@ function inialisasiPencarianSisaCuti() {
         }
 
         const hasilFilter = dataSumber.filter(p => {
-            const nama = String(p.nama || '').replace(/"/g, '').toLowerCase();
-            const nipp = String(p.nipp || '').replace(/"/g, '').toLowerCase();
+            const nama = String(p.nama || '').toLowerCase();
+            const nipp = String(p.nipp || '').toLowerCase();
             return nama.includes(keyword) || nipp.includes(keyword);
         });
 
@@ -908,73 +906,63 @@ function inialisasiPencarianSisaCuti() {
     }
 
     inputCari.addEventListener('input', prosesCari);
-    inputCari.addEventListener('keyup', prosesCari);
 }
 
 
-// 8. CETAK PDF
-async function muatDataCetakPDF(bulanIdx) {
+// 8. CETAK PDF (CETAK-PDF.HTML)
+async function muatDataCetakPDF(bulanIdx, tahunParam = new Date().getFullYear()) {
     const tbodyCetak = document.getElementById('tabel-cetak-body');
     if (!tbodyCetak) return;
 
-    const targetGid = GID_BULAN[bulanIdx] || "641851831";
-    const SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${targetGid}`;
+    const db = getSupabase();
+    if (!db) return;
+
+    const bulanSql = bulanIdx + 1;
 
     try {
-        const response = await fetch(SHEET_CSV_URL);
-        const dataText = await response.text();
-        const barisData = dataText.split('\n');
+        const [resRekap, resKupt, nippTerdaftarBulanIni] = await Promise.all([
+            db.from('v_rekap_presensi_bulanan')
+                .select('nipp, nama, jabatan, urutan_jabatan, hadir, cuti_tahunan, cuti_sakit, cuti_penting, tms, mangkir')
+                .eq('kedudukan', 'KIS')
+                .eq('tahun', tahunParam)
+                .eq('bulan', bulanSql),
+            db.from('pegawai')
+                .select('nipp, nama')
+                .eq('kedudukan', 'KIS')
+                .eq('status_aktif', true)
+                .ilike('jabatan', '%KUPT%')
+                .limit(1),
+            getDaftarNippBukuCutiBulan(bulanSql, tahunParam)
+        ]);
 
-        let dataCetakList = [];
-        let processedNipps = new Set();
+        if (resRekap.error) throw resRekap.error;
 
-        barisData.forEach(baris => {
-            const kolom = baris.split(',').map(k => k.replace(/"/g, '').trim());
-            if (kolom.length >= 4) {
-                const nama = kolom[1] || '';
-                const potensiNipp = kolom[2];
-                const jabatan = kolom[3] ? kolom[3].toUpperCase() : '';
-
-                if (potensiNipp && !isNaN(potensiNipp) && potensiNipp.length >= 4 && !processedNipps.has(potensiNipp)) {
-                    processedNipps.add(potensiNipp);
-
-                    let cuti = 0, sakit = 0, penting = 0, tms = 0, mangkir = 0, hadir = 0;
-
-                    for (let i = 4; i <= 34; i++) {
-                        if (kolom[i]) {
-                            const val = kolom[i].toUpperCase();
-                            if (val === 'CT') cuti++;
-                            else if (val === 'CSK') sakit++;
-                            else if (val === 'ITMB' || val === 'SPKA' || val === 'CP') penting++;
-                            else if (val === 'TMS') tms++;
-                            else if (val === 'M') mangkir++;
-                            else if (val === 'H' || val === 'V' || val === 'OK') hadir++;
-                        }
-                    }
-
-                    if (hadir === 0) {
-                        hadir = Math.max(0, 30 - (cuti + sakit + penting + tms + mangkir));
-                    }
-
-                    dataCetakList.push({
-                        nama,
-                        nipp: potensiNipp,
-                        jabatan,
-                        hadir,
-                        cuti,
-                        sakit,
-                        penting,
-                        tms,
-                        mangkir
-                    });
+        if (resKupt.data && resKupt.data.length > 0) {
+            const kupt = resKupt.data[0];
+            const sigBox = document.querySelector('.doc-signatures .sig-box');
+            if (sigBox) {
+                const pTags = sigBox.querySelectorAll('p');
+                if (pTags.length >= 4) {
+                    pTags[2].innerHTML = `<u><strong>${escapeHtmlMain(kupt.nama)}</strong></u>`;
+                    pTags[3].textContent = `NIPP. ${kupt.nipp}`;
                 }
             }
+        }
+
+        // Jangan tampilkan apabila NIPP tidak ditemukan di Buku Cuti pada bulan yang dipilih
+        const dataTerfilter = (resRekap.data || []).filter(row => {
+            const nippClean = String(row.nipp || '').replace(/\D/g, '').trim();
+            if (nippTerdaftarBulanIni && nippTerdaftarBulanIni.size > 0) {
+                return nippTerdaftarBulanIni.has(nippClean);
+            }
+            return true;
         });
 
+        const dataCetakList = urutkanDataPegawai(dataTerfilter);
         tbodyCetak.innerHTML = '';
 
         if (dataCetakList.length === 0) {
-            tbodyCetak.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 20px;">Tidak ada data ditemukan untuk bulan ini.</td></tr>`;
+            tbodyCetak.innerHTML = `<tr><td colspan="10" style="text-align: center; padding: 20px;">Belum ada data presensi untuk bulan ini.</td></tr>`;
             return;
         }
 
@@ -982,243 +970,68 @@ async function muatDataCetakPDF(bulanIdx) {
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td style="text-align: center;">${index + 1}</td>
-                <td><strong>${pegawai.nama}</strong></td>
-                <td style="text-align: center;">${pegawai.nipp}</td>
-                <td>${pegawai.jabatan}</td>
-                <td style="text-align: center;">${pegawai.hadir}</td>
-                <td style="text-align: center;">${pegawai.cuti}</td>
-                <td style="text-align: center;">${pegawai.sakit}</td>
-                <td style="text-align: center;">${pegawai.penting}</td>
-                <td style="text-align: center;">${pegawai.tms}</td>
-                <td style="text-align: center;">${pegawai.mangkir}</td>
+                <td><strong>${escapeHtmlMain(pegawai.nama)}</strong></td>
+                <td style="text-align: center;">${escapeHtmlMain(pegawai.nipp)}</td>
+                <td>${escapeHtmlMain(pegawai.jabatan)}</td>
+                <td style="text-align: center;">${pegawai.hadir || 0}</td>
+                <td style="text-align: center;">${pegawai.cuti_tahunan || 0}</td>
+                <td style="text-align: center;">${pegawai.cuti_sakit || 0}</td>
+                <td style="text-align: center;">${pegawai.cuti_penting || 0}</td>
+                <td style="text-align: center;">${pegawai.tms || 0}</td>
+                <td style="text-align: center;">${pegawai.mangkir || 0}</td>
             `;
             tbodyCetak.appendChild(tr);
         });
 
     } catch (error) {
-        console.error("Gagal memuat data untuk halaman cetak:", error);
-        tbodyCetak.innerHTML = `<tr><td colspan="10" style="text-align: center; color: red; padding: 20px;">Gagal mengambil data dari Google Sheets. Silakan coba lagi.</td></tr>`;
+        console.error('Gagal memuat data untuk halaman cetak dari Supabase:', error);
+        tbodyCetak.innerHTML = `<tr><td colspan="10" style="text-align: center; color: red; padding: 20px;">Gagal mengambil data dari database. Silakan coba lagi.</td></tr>`;
     }
 }
 
 
-// 9. INISIALISASI HALAMAN AUTOMATIS
-window.addEventListener('DOMContentLoaded', () => {
-    if (document.getElementById('val-asp')) {
-        muatDataDashboard();
-    }
-    if (document.getElementById('tren-line-chart')) {
-        muatTrenCutiTahunan();
-    }
-
-    const selectBulan = document.getElementById('select-pilih-bulan');
-    if (selectBulan && document.getElementById('tabel-rekap-bulanan')) {
-        const bulanSekarang = new Date().getMonth();
-        selectBulan.value = bulanSekarang;
-        muatRekapBulanan(bulanSekarang);
-    }
-
-    if (document.getElementById('tabel-sisa-cuti')) {
-        muatDataSisaCuti();
-    }
-});
-
-// ==========================================================================
-// FUNGSIONALITAS REKAM JEJAK 12 BULAN (DASHBOARD-CUTI.HTML)
-// ==========================================================================
-async function ambilRekamJejakSetahun(nippPegawai) {
-    // Inisialisasi rekap 12 bulan
-    let rekapBulan = NAMA_BULAN_LENGKAP.map((namaBulan, idx) => ({
-        bulanIdx: idx,
-        namaBulan: namaBulan,
-        hadir: 0,
-        ct: 0,    // Cuti Tahunan
-        csk: 0,   // Cuti Sakit
-        itmb: 0,  // Cuti Penting / ITMB / CP / SPKA
-        tms: 0,   // Tidak Memenuhi Syarat
-        mangkir: 0 // Mangkir / Tanpa Keterangan
-    }));
-
-    // Ambil data dari 12 sheet bulan secara paralel
-    const promises = Object.keys(GID_BULAN).map(async (bulanIdxStr) => {
-        const bulanIdx = parseInt(bulanIdxStr, 10);
-        const gid = GID_BULAN[bulanIdx];
-
-        if (!gid) return;
-
-        try {
-            const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gid}`;
-            const res = await fetch(url);
-            if (!res.ok) return;
-
-            const text = await res.text();
-            const rows = text.split('\n');
-
-            rows.forEach(baris => {
-                const kolom = baris.split(',').map(k => k.replace(/"/g, '').trim());
-                if (kolom.length >= 4) {
-                    const nipp = kolom[2];
-                    if (nipp === nippPegawai) {
-                        for (let tgl = 1; tgl <= 31; tgl++) {
-                            const idxKolom = tgl + 3;
-                            if (kolom[idxKolom]) {
-                                const st = kolom[idxKolom].toUpperCase();
-                                if (st === 'CT') rekapBulan[bulanIdx].ct++;
-                                else if (st === 'CSK') rekapBulan[bulanIdx].csk++;
-                                else if (st === 'ITMB' || st === 'SPKA' || st === 'CP') rekapBulan[bulanIdx].itmb++;
-                                else if (st === 'TMS') rekapBulan[bulanIdx].tms++;
-                                else if (st === 'M') rekapBulan[bulanIdx].mangkir++;
-                                else if (st === 'H' || st === 'V' || st === 'OK') rekapBulan[bulanIdx].hadir++;
-                            }
-                        }
-                    }
-                }
-            });
-        } catch (e) {
-            console.warn(`Gagal memuat rekam jejak bulan ${NAMA_BULAN_LENGKAP[bulanIdx]}:`, e);
-        }
-    });
-
-    await Promise.all(promises);
-    return rekapBulan;
-}
-
-function tampilkanModalRekamJejak(pegawai, rekapBulan) {
-    const modal = document.getElementById('modal-detail');
-    const modalTitle = document.getElementById('modal-title');
-    const modalTableHead = document.querySelector('.modal-data-table thead');
-    const modalTableBody = document.getElementById('modal-table-body');
-    const modalCountInfo = document.getElementById('modal-count-info');
-    const modalSearchWrapper = document.querySelector('.modal-search-wrapper');
-
-    if (!modal || !modalTableBody) return;
-
-    if (modalTitle) modalTitle.textContent = `Rekam Jejak Kehadiran 1 Tahun - ${pegawai.nama} (${pegawai.nipp})`;
-    if (modalSearchWrapper) modalSearchWrapper.style.display = 'none';
-
-    // Sesuaikan Header Tabel dengan Kolom Semua Jenis Cuti
-    if (modalTableHead) {
-        modalTableHead.innerHTML = `
-            <tr>
-                <th scope="col" class="cell-center">No</th>
-                <th scope="col">Bulan</th>
-                <th scope="col" class="cell-center">Hadir</th>
-                <th scope="col" class="cell-center">Cuti Tahunan (CT)</th>
-                <th scope="col" class="cell-center">Cuti Sakit (CSK)</th>
-                <th scope="col" class="cell-center">Cuti Penting (ITMB/CP)</th>
-                <th scope="col" class="cell-center">TMS</th>
-                <th scope="col" class="cell-center">Mangkir</th>
-            </tr>
-        `;
-    }
-
-    modalTableBody.innerHTML = '';
-
-    let totalHadir = 0, totalCt = 0, totalCsk = 0, totalItmb = 0, totalTms = 0, totalMangkir = 0;
-
-    rekapBulan.forEach((rb, index) => {
-        totalHadir += rb.hadir;
-        totalCt += rb.ct;
-        totalCsk += rb.csk;
-        totalItmb += rb.itmb;
-        totalTms += rb.tms;
-        totalMangkir += rb.mangkir;
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td class="cell-center">${index + 1}</td>
-            <td style="font-weight: 600;">${rb.namaBulan}</td>
-            <td class="cell-center">${rb.hadir}</td>
-            <td class="cell-center ${rb.ct > 0 ? 'val-nonzero-cuti' : ''}">${rb.ct}</td>
-            <td class="cell-center ${rb.csk > 0 ? 'val-nonzero-sakit' : ''}">${rb.csk}</td>
-            <td class="cell-center ${rb.itmb > 0 ? 'val-nonzero-penting' : ''}">${rb.itmb}</td>
-            <td class="cell-center ${rb.tms > 0 ? 'val-nonzero-tms' : ''}">${rb.tms}</td>
-            <td class="cell-center ${rb.mangkir > 0 ? 'val-nonzero-mangkir' : ''}">${rb.mangkir}</td>
-        `;
-        modalTableBody.appendChild(tr);
-    });
-
-    // Baris Total Akumulasi 1 Tahun
-    const trTotal = document.createElement('tr');
-    trTotal.style.fontWeight = '700';
-    trTotal.style.backgroundColor = '#f1f5f9';
-    trTotal.innerHTML = `
-        <td colspan="2" class="cell-center">TOTAL 1 TAHUN</td>
-        <td class="cell-center">${totalHadir}</td>
-        <td class="cell-center" style="color: var(--status-cuti);">${totalCt} Hari</td>
-        <td class="cell-center" style="color: var(--status-sakit);">${totalCsk} Hari</td>
-        <td class="cell-center" style="color: var(--status-penting);">${totalItmb} Hari</td>
-        <td class="cell-center" style="color: var(--status-tms);">${totalTms} Hari</td>
-        <td class="cell-center" style="color: var(--status-mangkir);">${totalMangkir} Hari</td>
-    `;
-    modalTableBody.appendChild(trTotal);
-
-    if (modalCountInfo) {
-        modalCountInfo.textContent = `Rekapitulasi 12 bulan untuk ${pegawai.nama}`;
-    }
-
-    modal.style.display = 'flex';
-}
-// ==========================================================================
-// FUNGSIONALITAS REKAM JEJAK 12 BULAN PERIODE PEGAWAI (DASHBOARD-CUTI.HTML)
-// ==========================================================================
-async function ambilRekamJejakSetahun(nippTarget) {
+// 9. FUNGSIONALITAS REKAM JEJAK 12 BULAN PERIODE PEGAWAI (DASHBOARD-CUTI.HTML)
+async function ambilRekamJejakSetahun(nippTarget, tahunParam = new Date().getFullYear()) {
     const targetNippStr = String(nippTarget).trim();
 
-    // Inisialisasi struktur rekap 12 bulan
-    let rekapBulan = NAMA_BULAN_LENGKAP.map((namaBulan, idx) => ({
+    const rekapBulan = NAMA_BULAN_LENGKAP.map((namaBulan, idx) => ({
         bulanIdx: idx,
-        namaBulan: namaBulan,
+        namaBulan,
         hadir: 0,
-        ct: 0,    // Cuti Tahunan
-        csk: 0,   // Cuti Sakit
-        itmb: 0,  // Cuti Penting / ITMB / CP
-        tms: 0,   // TMS
-        mangkir: 0 // Mangkir
+        ct: 0,
+        csk: 0,
+        itmb: 0,
+        tms: 0,
+        mangkir: 0
     }));
 
-    // Tarik data 12 bulan secara paralel dari Google Sheets
-    const fetchPromises = Object.keys(GID_BULAN).map(async (bulanIdxStr) => {
-        const bulanIdx = parseInt(bulanIdxStr, 10);
-        const gid = GID_BULAN[bulanIdx];
+    const db = getSupabase();
+    if (!db) return rekapBulan;
 
-        if (!gid) return;
+    try {
+        const { data, error } = await db
+            .from('v_rekap_presensi_bulanan')
+            .select('bulan, hadir, cuti_tahunan, cuti_sakit, cuti_penting, tms, mangkir')
+            .eq('nipp', targetNippStr)
+            .eq('tahun', tahunParam);
 
-        try {
-            const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gid}`;
-            const res = await fetch(url);
-            if (!res.ok) return;
+        if (error) throw error;
 
-            const text = await res.text();
-            const rows = text.split('\n');
+        (data || []).forEach(row => {
+            const idx = Number(row.bulan) - 1;
+            if (idx >= 0 && idx < 12) {
+                rekapBulan[idx].hadir = Number(row.hadir || 0);
+                rekapBulan[idx].ct = Number(row.cuti_tahunan || 0);
+                rekapBulan[idx].csk = Number(row.cuti_sakit || 0);
+                rekapBulan[idx].itmb = Number(row.cuti_penting || 0);
+                rekapBulan[idx].tms = Number(row.tms || 0);
+                rekapBulan[idx].mangkir = Number(row.mangkir || 0);
+            }
+        });
+    } catch (e) {
+        console.warn('Gagal memuat rekam jejak setahun dari Supabase:', e);
+    }
 
-            rows.forEach(baris => {
-                const kolom = baris.split(',').map(k => k.replace(/"/g, '').trim());
-                if (kolom.length >= 4) {
-                    const nippKolom = String(kolom[2]).trim();
-
-                    if (nippKolom === targetNippStr) {
-                        for (let tgl = 1; tgl <= 31; tgl++) {
-                            const idxKolom = tgl + 3;
-                            if (kolom[idxKolom]) {
-                                const st = kolom[idxKolom].toUpperCase();
-                                if (st === 'CT') rekapBulan[bulanIdx].ct++;
-                                else if (st === 'CSK') rekapBulan[bulanIdx].csk++;
-                                else if (st === 'ITMB' || st === 'SPKA' || st === 'CP') rekapBulan[bulanIdx].itmb++;
-                                else if (st === 'TMS') rekapBulan[bulanIdx].tms++;
-                                else if (st === 'M') rekapBulan[bulanIdx].mangkir++;
-                                else if (st === 'H' || st === 'V' || st === 'OK') rekapBulan[bulanIdx].hadir++;
-                            }
-                        }
-                    }
-                }
-            });
-        } catch (e) {
-            console.warn(`Gagal memuat rekam jejak bulan ${NAMA_BULAN_LENGKAP[bulanIdx]}:`, e);
-        }
-    });
-
-    await Promise.all(fetchPromises);
     return rekapBulan;
 }
 
@@ -1235,7 +1048,6 @@ function tampilkanModalRekamJejak(pegawai, rekapBulan) {
     if (modalTitle) modalTitle.textContent = `Rekam Jejak Kehadiran 1 Tahun - ${pegawai.nama} (${pegawai.nipp})`;
     if (modalSearchWrapper) modalSearchWrapper.style.display = 'none';
 
-    // Set Header Tabel dengan Kolom Semua Jenis Cuti
     if (modalTableHead) {
         modalTableHead.innerHTML = `
             <tr>
@@ -1277,7 +1089,6 @@ function tampilkanModalRekamJejak(pegawai, rekapBulan) {
         modalTableBody.appendChild(tr);
     });
 
-    // Baris Total Akumulasi 1 Tahun
     const trTotal = document.createElement('tr');
     trTotal.style.fontWeight = '700';
     trTotal.style.backgroundColor = '#f1f5f9';
@@ -1305,7 +1116,7 @@ function aktifkanPencarianDashboardCuti() {
 
     if (!searchInput || !searchResults) return;
 
-    searchInput.addEventListener('input', function () {
+    searchInput.addEventListener('input', function() {
         const query = this.value.trim().toLowerCase();
 
         if (query.length === 0) {
@@ -1314,44 +1125,43 @@ function aktifkanPencarianDashboardCuti() {
             return;
         }
 
-        // Ambil data pegawai baik dari cache dashboard maupun cache sisa cuti
         const dataSumber = (typeof cacheDataPegawai !== 'undefined' && cacheDataPegawai.length > 0)
             ? cacheDataPegawai
             : (window.cacheSisaCuti || []);
 
-        const matched = dataSumber.filter(p =>
-            (p.nama && String(p.nama).toLowerCase().includes(query)) ||
-            (p.nipp && String(p.nipp).toLowerCase().includes(query))
+        const matched = urutkanDataPegawai(
+            dataSumber.filter(p =>
+                (p.nama && String(p.nama).toLowerCase().includes(query)) ||
+                (p.nipp && String(p.nipp).toLowerCase().includes(query))
+            )
         );
 
         if (matched.length > 0) {
             searchResults.innerHTML = matched.map((p, index) => `
                 <div class="search-item-row" data-index="${index}" style="padding: 10px 14px; border-bottom: 1px solid #e2e8f0; cursor: pointer; text-align: left; background: #ffffff;">
-                    <div style="font-weight: 700; color: #121d42; font-size: 0.88rem;">${p.nama}</div>
-                    <div style="font-size: 0.75rem; color: #64748b;">NIPP: ${p.nipp} &bull; ${p.jabatan || 'ASP'}</div>
+                    <div style="font-weight: 700; color: #121d42; font-size: 0.88rem;">${escapeHtmlMain(p.nama)}</div>
+                    <div style="font-size: 0.75rem; color: #64748b;">NIPP: ${escapeHtmlMain(p.nipp)} &bull; ${escapeHtmlMain(p.jabatan || 'ASP')}</div>
                 </div>
             `).join('');
             searchResults.style.display = 'block';
 
             const rows = searchResults.querySelectorAll('.search-item-row');
             rows.forEach(row => {
-                row.addEventListener('click', async function () {
+                row.addEventListener('click', async function() {
                     const idx = this.getAttribute('data-index');
                     const pegawaiSelected = matched[idx];
                     searchResults.style.display = 'none';
 
-                    // Tampilkan pesan indikator memuat data
                     const modal = document.getElementById('modal-detail');
                     const modalTitle = document.getElementById('modal-title');
                     const modalTableBody = document.getElementById('modal-table-body');
-                    
+
                     if (modal && modalTableBody) {
                         if (modalTitle) modalTitle.textContent = `Memuat Rekam Jejak - ${pegawaiSelected.nama}...`;
-                        modalTableBody.innerHTML = `<tr><td colspan="8" class="cell-center" style="padding: 28px; font-weight: 600;">Sedang menarik rekam jejak 12 bulan dari Google Sheets...</td></tr>`;
+                        modalTableBody.innerHTML = `<tr><td colspan="8" class="cell-center" style="padding: 28px; font-weight: 600;">Sedang menarik rekam jejak 12 bulan dari database...</td></tr>`;
                         modal.style.display = 'flex';
                     }
 
-                    // Ambil riwayat rekam jejak 12 bulan penuh
                     const rekapBulan = await ambilRekamJejakSetahun(pegawaiSelected.nipp);
                     tampilkanModalRekamJejak(pegawaiSelected, rekapBulan);
                 });
@@ -1365,17 +1175,203 @@ function aktifkanPencarianDashboardCuti() {
         }
     });
 
-    document.addEventListener('click', function (e) {
+    document.addEventListener('click', function(e) {
         if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
             searchResults.style.display = 'none';
         }
     });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(aktifkanPencarianDashboardCuti, 500);
-<<<<<<< HEAD
+
+// 10. SINKRONISASI OTOMATIS GOOGLE SHEETS (BUKU CUTI 2026) -> SUPABASE
+let isSyncingBukuCuti = false;
+
+async function sinkronkanBukuCutiKeSupabase(tahun = new Date().getFullYear(), paksa = false) {
+    if (isSyncingBukuCuti) return;
+
+    const db = getSupabase();
+    if (!db) return;
+
+    const storageKey = `last_sync_buku_cuti_${tahun}`;
+    const lastSync = parseInt(sessionStorage.getItem(storageKey) || '0', 10);
+    const jedaMs = 5 * 60 * 1000;
+    if (!paksa && Date.now() - lastSync < jedaMs) {
+        return;
+    }
+
+    isSyncingBukuCuti = true;
+    const btnSync = document.getElementById('btn-sync-cuti');
+    const statusText = document.getElementById('status-sync-cuti');
+
+    if (btnSync) {
+        btnSync.disabled = true;
+        btnSync.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyinkronkan...</span>';
+    }
+    if (statusText) {
+        statusText.textContent = 'Menyinkronkan data terbaru dari Google Sheets...';
+    }
+
+    try {
+        const { data: pegawaiRows, error: errPeg } = await db
+            .from('pegawai')
+            .select('nipp');
+
+        if (errPeg) throw errPeg;
+
+        const validNippSet = new Set((pegawaiRows || []).map(p => String(p.nipp).trim()));
+        const recordsToUpsert = [];
+        const activeKeysSet = new Set();
+        const berhasilBulan = new Set(); // Tambahan: catat bulan yang berhasil di-fetch
+
+        const fetchPromises = Object.entries(GID_BULAN_CUTI).map(async ([bulanStr, gid]) => {
+            const bulan = parseInt(bulanStr, 10);
+            const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_CUTI_ID}/export?format=csv&gid=${gid}&_t=${Date.now()}`;
+            const res = await fetch(url);
+            if (!res.ok) return;
+
+            const text = await res.text();
+            const lines = text.split(/\r?\n/);
+            const nippSheetBulanSet = new Set();
+
+            for (const line of lines) {
+                if (!line.trim()) continue;
+                const kolom = parseCsvLine(line);
+                if (kolom.length < 5) continue;
+
+                const nipp = (kolom[2] || '').replace(/\D/g, '');
+                if (nipp.length >= 4) {
+                    nippSheetBulanSet.add(nipp);
+                }
+
+                if (!validNippSet.has(nipp)) continue;
+
+                for (let tgl = 1; tgl <= 31; tgl++) {
+                    const kode = (kolom[tgl + 3] || '').toUpperCase().trim();
+                    if (!kode) continue;
+
+                    const mm = String(bulan).padStart(2, '0');
+                    const dd = String(tgl).padStart(2, '0');
+                    const tanggalIso = `${tahun}-${mm}-${dd}`;
+
+                    const cekTgl = new Date(`${tanggalIso}T00:00:00`);
+                    if (cekTgl.getMonth() + 1 !== bulan) continue;
+
+                    activeKeysSet.add(`${nipp}|${tanggalIso}`);
+                    recordsToUpsert.push({
+                        nipp: nipp,
+                        tanggal: tanggalIso,
+                        kode_real: kode,
+                        catatan: 'Sinkronisasi Buku Cuti Google Sheets'
+                    });
+                }
+            }
+
+            // Tandai bulan ini berhasil di-fetch dan di-parse
+            berhasilBulan.add(bulan);
+
+            if (nippSheetBulanSet.size > 0) {
+                const key = `${tahun}-${bulan}`;
+                cacheNippBukuCutiPerBulan[key] = nippSheetBulanSet;
+                sessionStorage.setItem(`buku_cuti_nipp_${key}`, JSON.stringify([...nippSheetBulanSet]));
+            }
+        });
+
+        await Promise.all(fetchPromises);
+
+        for (let i = 0; i < recordsToUpsert.length; i += 500) {
+            const batch = recordsToUpsert.slice(i, i + 500);
+            const { error: errUpsert } = await db
+                .from('jadwal_harian')
+                .upsert(batch, { onConflict: 'nipp,tanggal' });
+
+            if (errUpsert) throw errUpsert;
+        }
+
+        const { data: existingSyncRows, error: errFetchOld } = await db
+            .from('jadwal_harian')
+            .select('id, nipp, tanggal')
+            .eq('catatan', 'Sinkronisasi Buku Cuti Google Sheets')
+            .gte('tanggal', `${tahun}-01-01`)
+            .lte('tanggal', `${tahun}-12-31`);
+
+        if (!errFetchOld && existingSyncRows) {
+            // Hanya hapus baris lama pada bulan yang berhasil di-fetch
+            const idsToDelete = existingSyncRows
+                .filter(row => {
+                    const bln = parseInt(String(row.tanggal).split('-')[1], 10);
+                    return berhasilBulan.has(bln) && !activeKeysSet.has(`${String(row.nipp).trim()}|${row.tanggal}`);
+                })
+                .map(row => row.id);
+
+            for (let i = 0; i < idsToDelete.length; i += 200) {
+                const batchIds = idsToDelete.slice(i, i + 200);
+                await db.from('jadwal_harian').delete().in('id', batchIds);
+            }
+        }
+        sessionStorage.setItem(storageKey, String(Date.now()));
+
+        if (statusText) {
+            const waktu = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            statusText.textContent = `Tersinkron otomatis (${recordsToUpsert.length} entri • pukul ${waktu})`;
+        }
+
+        if (document.getElementById('val-asp')) {
+            await muatDataDashboard();
+        }
+        if (document.getElementById('tren-line-chart')) {
+            await muatTrenCutiTahunan();
+        }
+        const selectBulan = document.getElementById('select-pilih-bulan');
+        if (selectBulan && document.getElementById('tabel-rekap-bulanan')) {
+            await muatRekapBulanan(parseInt(selectBulan.value, 10));
+        }
+        if (document.getElementById('tabel-sisa-cuti')) {
+            await muatDataSisaCuti();
+        }
+        if (document.getElementById('tabel-cetak-body') && typeof prosesFilterBulan === 'function') {
+            await prosesFilterBulan();
+        }
+    } catch (err) {
+        console.error('Gagal sinkronisasi otomatis Buku Cuti:', err);
+        if (statusText) {
+            statusText.textContent = 'Sinkronisasi otomatis tertunda: ' + (err.message || 'Periksa akses sheet');
+        }
+    } finally {
+        isSyncingBukuCuti = false;
+        if (btnSync) {
+            btnSync.disabled = false;
+            btnSync.innerHTML = '<i class="fa-solid fa-rotate"></i> <span>Sinkronkan Sekarang</span>';
+        }
+    }
+}
+
+
+// 11. INISIALISASI HALAMAN OTOMATIS
+window.addEventListener('DOMContentLoaded', () => {
+    if (document.getElementById('val-asp')) {
+        muatDataDashboard();
+    }
+    if (document.getElementById('tren-line-chart')) {
+        muatTrenCutiTahunan();
+    }
+
+    const selectBulan = document.getElementById('select-pilih-bulan');
+    if (selectBulan && document.getElementById('tabel-rekap-bulanan')) {
+        const bulanSekarang = new Date().getMonth();
+        selectBulan.value = bulanSekarang;
+        muatRekapBulanan(bulanSekarang);
+    }
+
+    if (document.getElementById('tabel-sisa-cuti')) {
+        muatDataSisaCuti();
+    }
+
+    if (document.getElementById('global-search-input')) {
+        aktifkanPencarianDashboardCuti();
+    }
+
+    // Hanya jalankan sinkronisasi Buku Cuti pada halaman yang memuat Supabase
+    if (window.supabaseClient && window.currentFirebaseUser) {
+        sinkronkanBukuCutiKeSupabase(new Date().getFullYear(), false);
+    }
 });
-=======
-});
->>>>>>> origin/main

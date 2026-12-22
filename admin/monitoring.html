@@ -24,6 +24,11 @@
             setPersistence,
             browserLocalPersistence
         } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAej1I-XTtLTrOBC-qx_omRByTkmQroBZE",
@@ -37,10 +42,10 @@
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
+        const db = getFirestore(app);
         window.auth = auth;
 
         const TIMEOUT_LIMIT = 15 * 60 * 1000;
-        const ALLOWED_MONITOR_EMAIL = "hadiwira745@gmail.com";
 
         function updateLastActiveTimestamp() {
             localStorage.setItem("lastActiveTime", Date.now().toString());
@@ -59,52 +64,77 @@
             }
 
             onAuthStateChanged(auth, async (user) => {
-                const redirectTarget = encodeURIComponent(window.location.href);
+            const redirectTarget = encodeURIComponent(window.location.href);
 
-                // 1. Cek apakah sudah login
-                if (!user) {
-                    window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
-                    return;
-                }
+            if (!user) {
+                window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
+                return;
+            }
 
-                // 2. Cek batas waktu sesi tidak aktif (15 menit)
-                const lastActive = localStorage.getItem("lastActiveTime");
-                const now = Date.now();
-                if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
-                    localStorage.removeItem("lastActiveTime");
-                    await signOut(auth);
-                    window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
-                    return;
-                }
+            const lastActive = localStorage.getItem("lastActiveTime");
+            const now = Date.now();
+            if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
+                localStorage.removeItem("lastActiveTime");
+                await signOut(auth);
+                window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
+                return;
+            }
 
-                // 3. Cek whitelist ketat khusus hadiwira745@gmail.com
-                const userEmail = (user.email || "").trim().toLowerCase();
-                if (userEmail !== ALLOWED_MONITOR_EMAIL) {
-                    window.location.replace("./homepage-admin.html");
-                    return;
-                }
+            const userEmail = (user.email || "").trim().toLowerCase();
 
-                updateLastActiveTimestamp();
-                sessionStorage.setItem("admin_email", userEmail);
+            // Ambil role dari Firestore /users/{uid}
+            let isSuperAdmin = false;
+            try {
+                const userSnap = await getDoc(doc(db, "users", user.uid));
+                const userData = userSnap.exists() ? userSnap.data() : {};
+                isSuperAdmin = String(userData.role || "").trim().toLowerCase() === "superadmin";
+            } catch (e) {
+                console.warn("Gagal memeriksa role user:", e);
+            }
 
-                const initPage = () => {
-                    const emailEl = document.getElementById("admin-email");
-                    if (emailEl) emailEl.textContent = userEmail;
-
-                    const gate = document.getElementById("authGate");
-                    if (gate) gate.style.display = "none";
-
-                    if (typeof window.refreshAllMonitoring === "function") {
-                        window.refreshAllMonitoring();
+            if (!isSuperAdmin) {
+                // Catat percobaan akses tidak sah sebelum redirect
+                try {
+                    if (window.supabaseClient) {
+                        await window.supabaseClient.from("system_logs").insert({
+                            source: "SECURITY",
+                            type: "WARN",
+                            page: "monitoring.html",
+                            device: navigator.userAgent.slice(0, 120),
+                            user_email: userEmail,
+                            message: "Akses ditolak: akun bukan Super Administrator",
+                            detail: JSON.stringify({ attempted_url: window.location.pathname }),
+                            status: "OPEN"
+                        });
                     }
-                };
-
-                if (document.readyState === "loading") {
-                    document.addEventListener("DOMContentLoaded", initPage, { once: true });
-                } else {
-                    initPage();
+                } catch (e) {
+                    console.warn("Gagal mencatat log keamanan:", e);
                 }
-            });
+                window.location.replace("./homepage-admin.html");
+                return;
+            }
+
+            updateLastActiveTimestamp();
+            sessionStorage.setItem("admin_email", userEmail);
+
+            const initPage = () => {
+                const emailEl = document.getElementById("admin-email");
+                if (emailEl) emailEl.textContent = userEmail;
+
+                const gate = document.getElementById("authGate");
+                if (gate) gate.style.display = "none";
+
+                if (typeof window.refreshAllMonitoring === "function") {
+                    window.refreshAllMonitoring();
+                }
+            };
+
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", initPage, { once: true });
+            } else {
+                initPage();
+            }
+        });
         })();
 
         window.handleLogout = function () {
@@ -129,18 +159,12 @@
     </script>
 
     <style>
-        *, *::before, *::after {
-            box-sizing: border-box;
-        }
-
+        *, *::before, *::after { box-sizing: border-box; }
         body {
             font-family: 'Montserrat', sans-serif;
             -webkit-font-smoothing: antialiased;
         }
-
-        .tabular-nums {
-            font-variant-numeric: tabular-nums;
-        }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
 
         #authGate {
             position: fixed;
@@ -157,13 +181,8 @@
             padding: 24px;
         }
 
-        @keyframes spinIcon {
-            to { transform: rotate(360deg); }
-        }
-
-        .icon-spin {
-            animation: spinIcon 0.9s linear infinite;
-        }
+        @keyframes spinIcon { to { transform: rotate(360deg); } }
+        .icon-spin { animation: spinIcon 0.9s linear infinite; }
 
         .btn-menu-toggle {
             background: rgba(255, 255, 255, 0.08);
@@ -177,13 +196,8 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: background-color 0.15s ease, border-color 0.15s ease;
         }
-
-        .btn-menu-toggle:hover {
-            background: rgba(255, 255, 255, 0.16);
-            border-color: rgba(255, 255, 255, 0.35);
-        }
+        .btn-menu-toggle:hover { background: rgba(255, 255, 255, 0.16); }
 
         .btn-logout {
             background-color: #dc2626;
@@ -199,12 +213,8 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            transition: background-color 0.15s ease;
         }
-
-        .btn-logout:hover {
-            background-color: #b91c1c;
-        }
+        .btn-logout:hover { background-color: #b91c1c; }
 
         .admin-portal-banner {
             background: var(--surface-card, #ffffff);
@@ -220,28 +230,19 @@
             gap: 16px;
             margin-bottom: 24px;
         }
-
         .admin-portal-title {
             font-size: 1.3rem;
             font-weight: 800;
             color: var(--kai-blue, #1C2A5F);
             margin: 0 0 4px 0;
-            letter-spacing: -0.01em;
         }
-
         .admin-portal-subtitle {
             font-size: 0.85rem;
             color: #475569;
             margin: 0;
             font-weight: 500;
         }
-
-        .banner-actions {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 10px;
-        }
+        .banner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 
         .btn-secondary-nav {
             background: #f8fafc;
@@ -258,13 +259,8 @@
             align-items: center;
             gap: 6px;
             cursor: pointer;
-            transition: background-color 0.15s ease, border-color 0.15s ease;
         }
-
-        .btn-secondary-nav:hover {
-            background: #f1f5f9;
-            border-color: #94a3b8;
-        }
+        .btn-secondary-nav:hover { background: #f1f5f9; border-color: #94a3b8; }
 
         .btn-primary-action {
             background: var(--kai-blue, #1C2A5F);
@@ -280,12 +276,8 @@
             align-items: center;
             gap: 6px;
             cursor: pointer;
-            transition: background-color 0.15s ease;
         }
-
-        .btn-primary-action:hover {
-            background: #152049;
-        }
+        .btn-primary-action:hover { background: #152049; }
 
         .btn-danger-outline {
             background: #fef2f2;
@@ -301,12 +293,8 @@
             align-items: center;
             gap: 6px;
             cursor: pointer;
-            transition: background-color 0.15s ease;
         }
-
-        .btn-danger-outline:hover {
-            background: #fee2e2;
-        }
+        .btn-danger-outline:hover { background: #fee2e2; }
 
         .section-heading {
             font-size: 0.78rem;
@@ -323,7 +311,6 @@
             gap: 14px;
             margin-bottom: 24px;
         }
-
         .health-card {
             background: #ffffff;
             border: 1px solid var(--border-color, #e2e8f0);
@@ -335,19 +322,8 @@
             justify-content: space-between;
             gap: 12px;
         }
-
-        .health-name {
-            font-size: 0.88rem;
-            font-weight: 700;
-            color: var(--kai-blue, #1C2A5F);
-            margin-bottom: 3px;
-        }
-
-        .health-latency {
-            font-size: 0.76rem;
-            color: #475569;
-            font-weight: 500;
-        }
+        .health-name { font-size: 0.88rem; font-weight: 700; color: var(--kai-blue, #1C2A5F); margin-bottom: 3px; }
+        .health-latency { font-size: 0.76rem; color: #475569; font-weight: 500; }
 
         .status-pill {
             display: inline-flex;
@@ -359,23 +335,13 @@
             font-weight: 700;
             white-space: nowrap;
         }
-
-        .status-dot {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-
+        .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
         .pill-ok { background: #dcfce7; color: #166534; }
         .pill-ok .status-dot { background: #16a34a; }
-
         .pill-slow { background: #fef3c7; color: #92400e; }
         .pill-slow .status-dot { background: #d97706; }
-
         .pill-err { background: #fee2e2; color: #991b1b; }
         .pill-err .status-dot { background: #dc2626; }
-
         .pill-wait { background: #f1f5f9; color: #475569; }
         .pill-wait .status-dot { background: #64748b; }
 
@@ -385,7 +351,6 @@
             gap: 16px;
             margin-bottom: 24px;
         }
-
         .kpi-card {
             background: #ffffff;
             border: 1px solid var(--border-color, #e2e8f0);
@@ -393,29 +358,10 @@
             padding: 18px 20px;
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
         }
+        .kpi-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; }
+        .kpi-value { font-size: 1.75rem; font-weight: 800; color: var(--kai-blue, #1C2A5F); margin: 6px 0 4px 0; }
+        .kpi-meta { font-size: 0.76rem; color: #64748b; font-weight: 500; }
 
-        .kpi-label {
-            font-size: 0.74rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: #475569;
-        }
-
-        .kpi-value {
-            font-size: 1.75rem;
-            font-weight: 800;
-            color: var(--kai-blue, #1C2A5F);
-            margin: 6px 0 4px 0;
-        }
-
-        .kpi-meta {
-            font-size: 0.76rem;
-            color: #64748b;
-            font-weight: 500;
-        }
-
-        /* SOURCE TABS */
         .source-tabs {
             display: flex;
             flex-wrap: wrap;
@@ -424,7 +370,6 @@
             border-bottom: 1px solid #e2e8f0;
             padding-bottom: 12px;
         }
-
         .source-tab-btn {
             background: #f8fafc;
             border: 1px solid #cbd5e1;
@@ -438,31 +383,10 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            transition: all 0.15s ease;
         }
-
-        .source-tab-btn:hover {
-            background: #f1f5f9;
-            color: var(--kai-blue, #1C2A5F);
-        }
-
-        .source-tab-btn.active {
-            background: var(--kai-blue, #1C2A5F);
-            border-color: var(--kai-blue, #1C2A5F);
-            color: #ffffff;
-        }
-
-        .tab-count-pill {
-            background: rgba(255, 255, 255, 0.2);
-            padding: 1px 7px;
-            border-radius: 9999px;
-            font-size: 0.7rem;
-        }
-
-        .source-tab-btn:not(.active) .tab-count-pill {
-            background: #e2e8f0;
-            color: #334155;
-        }
+        .source-tab-btn.active { background: var(--kai-blue, #1C2A5F); border-color: var(--kai-blue, #1C2A5F); color: #ffffff; }
+        .tab-count-pill { background: rgba(255, 255, 255, 0.2); padding: 1px 7px; border-radius: 9999px; font-size: 0.7rem; }
+        .source-tab-btn:not(.active) .tab-count-pill { background: #e2e8f0; color: #334155; }
 
         .log-panel {
             background: #ffffff;
@@ -471,7 +395,6 @@
             padding: 22px 24px;
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
         }
-
         .log-panel-header {
             display: flex;
             flex-wrap: wrap;
@@ -480,17 +403,7 @@
             gap: 12px;
             margin-bottom: 16px;
         }
-
-        .log-panel-title {
-            font-size: 1.02rem;
-            font-weight: 800;
-            color: var(--kai-blue, #1C2A5F);
-            margin: 0;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
+        .log-panel-title { font-size: 1.02rem; font-weight: 800; color: var(--kai-blue, #1C2A5F); margin: 0; display: flex; align-items: center; gap: 10px; }
         .panel-title-icon {
             width: 32px;
             height: 32px;
@@ -502,14 +415,7 @@
             justify-content: center;
             flex-shrink: 0;
         }
-
-        .filter-controls {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 8px;
-        }
-
+        .filter-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
         .filter-select, .filter-input {
             min-height: 36px;
             padding: 6px 12px;
@@ -522,28 +428,8 @@
             font-weight: 600;
         }
 
-        .filter-select {
-            cursor: pointer;
-        }
-
-        .filter-select:focus, .filter-input:focus {
-            outline: 2px solid var(--kai-orange, #f06400);
-            outline-offset: 1px;
-        }
-
-        .table-responsive-wrapper {
-            width: 100%;
-            overflow-x: auto;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-        }
-
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.82rem;
-        }
-
+        .table-responsive-wrapper { width: 100%; overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 8px; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
         .data-table thead th {
             background: #f8fafc;
             color: var(--kai-blue, #1C2A5F);
@@ -556,38 +442,17 @@
             white-space: nowrap;
             text-align: left;
         }
+        .data-table tbody td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: top; color: #1e293b; }
+        .data-table tbody tr:last-child td { border-bottom: none; }
+        .data-table tbody tr:hover td { background: #f8fafc; }
 
-        .data-table tbody td {
-            padding: 12px 14px;
-            border-bottom: 1px solid #f1f5f9;
-            vertical-align: top;
-            color: #1e293b;
-        }
-
-        .data-table tbody tr:last-child td {
-            border-bottom: none;
-        }
-
-        .data-table tbody tr:hover td {
-            background: #f8fafc;
-        }
-
-        .log-badge {
-            display: inline-flex;
-            align-items: center;
-            padding: 3px 9px;
-            border-radius: 9999px;
-            font-size: 0.71rem;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
+        .log-badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 9999px; font-size: 0.71rem; font-weight: 700; white-space: nowrap; }
         .badge-ERROR { background: #fee2e2; color: #991b1b; }
         .badge-WARN, .badge-API_ERROR { background: #fef3c7; color: #92400e; }
         .badge-INFO, .badge-PAGE_VIEW { background: #e0f2fe; color: #075985; }
         .badge-ADMIN_ACTION, .badge-DATALOGGER { background: #dcfce7; color: #166534; }
         .badge-RESOLVED { background: #f1f5f9; color: #475569; }
-        .badge-SOURCE { background: #ede9fe; color: #5b21b6; }
+        .badge-BACKEND { background: #ede9fe; color: #5b21b6; }
 
         .detail-code {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -617,39 +482,15 @@
             font-weight: 700;
             cursor: pointer;
             white-space: nowrap;
-            transition: background-color 0.15s ease;
         }
+        .btn-resolve:hover { background: #15803d; }
 
-        .btn-resolve:hover {
-            background: #15803d;
-        }
-
-        .empty-state-cell {
-            padding: 28px 16px !important;
-            text-align: center;
-            color: #475569;
-        }
-
-        .empty-state-box {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            font-size: 0.83rem;
-            font-weight: 500;
-        }
-
-        @media (max-width: 640px) {
-            .admin-portal-banner,
-            .log-panel {
-                padding: 16px 18px;
-            }
-        }
+        .empty-state-cell { padding: 28px 16px !important; text-align: center; color: #475569; }
+        .empty-state-box { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.83rem; font-weight: 500; }
     </style>
 </head>
 <body>
 
-    <!-- OVERLAY VERIFIKASI SESI -->
     <div id="authGate">
         <svg class="icon-spin" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
@@ -688,38 +529,22 @@
         <aside class="app-sidebar collapsed" id="app-sidebar" aria-label="Sidebar Navigasi">
             <div>
                 <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
-
                 <nav style="display: flex; flex-direction: column; gap: 6px;">
                     <a href="../index.html" class="sidebar-item" title="Homepage">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                         <span class="sidebar-text">Homepage</span>
                     </a>
                     <a href="./homepage-admin.html" class="sidebar-item active" title="Administrator">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14h-2v-2h2zm0-4h-2V7h2z"></path>
-                        </svg>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14h-2v-2h2zm0-4h-2V7h2z"></path></svg>
                         <span class="sidebar-text">Administrator</span>
                     </a>
-
                     <div class="sidebar-sub-menu" style="display: flex; flex-direction: column; gap: 2px; padding-left: 16px; margin-top: 2px; border-left: 2px solid rgba(240, 100, 0, 0.3);">
-                        <a href="../penyelia-dinas/master-dinasan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
-                            <span class="sidebar-text">Master Dinasan G43</span>
-                        </a>
-                        <a href="./kelola-personel.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
-                            <span class="sidebar-text">Pengelolaan Personel</span>
-                        </a>
-                        <a href="../jadwal-dinasan/pola-dinasan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
-                            <span class="sidebar-text">Pola Dinasan</span>
-                        </a>
-                        <a href="./edit-pengajuan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
-                            <span class="sidebar-text">Sertifikasi</span>
-                        </a>
-                        <a href="./import-asp.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
-                            <span class="sidebar-text">Update Database ASP</span>
-                        </a>
-                        <a href="./monitoring.html" class="sidebar-sub-item" style="color: #ffffff; background: rgba(240, 100, 0, 0.18); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
-                            <span class="sidebar-text">Pemantauan Sistem</span>
-                        </a>
+                        <a href="../penyelia-dinas/master-dinasan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;"><span class="sidebar-text">Master Dinasan G43</span></a>
+                        <a href="./kelola-personel.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;"><span class="sidebar-text">Pengelolaan Personel</span></a>
+                        <a href="../jadwal-dinasan/pola-dinasan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;"><span class="sidebar-text">Pola Dinasan</span></a>
+                        <a href="./edit-pengajuan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;"><span class="sidebar-text">Sertifikasi</span></a>
+                        <a href="./import-asp.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;"><span class="sidebar-text">Update Database ASP</span></a>
+                        <a href="./monitoring.html" class="sidebar-sub-item" style="color: #ffffff; background: rgba(240, 100, 0, 0.18); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;"><span class="sidebar-text">Pemantauan Sistem</span></a>
                     </div>
                 </nav>
             </div>
@@ -728,57 +553,38 @@
         <main class="app-main-content">
             <div class="dashboard-content">
 
-                <!-- HEADER BANNER -->
                 <div class="admin-portal-banner">
                     <div>
-                        <h1 class="admin-portal-title">Pemantauan Sistem &amp; Audit Log</h1>
+                        <h1 class="admin-portal-title">Pemantauan Sistem &amp; Audit Log (Supabase)</h1>
                         <p class="admin-portal-subtitle">Akses khusus administrator: <strong id="admin-email" style="color: var(--kai-orange, #f06400);">-</strong></p>
                     </div>
                     <div class="banner-actions">
-                        <a href="./homepage-admin.html" class="btn-secondary-nav">
-                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <line x1="19" y1="12" x2="5" y2="12"></line>
-                                <polyline points="12 19 5 12 12 5"></polyline>
-                            </svg>
-                            Kembali
-                        </a>
-                        <button type="button" class="btn-secondary-nav" onclick="inspectSystemSettings()">
-                            Cek System Settings
-                        </button>
-                        <button type="button" class="btn-primary-action" onclick="refreshAllMonitoring()">
-                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polyline points="23 4 23 10 17 10"></polyline>
-                                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-                            </svg>
-                            Muat Ulang
-                        </button>
-                        <button type="button" class="btn-danger-outline" onclick="clearAllLogs()">
-                            Bersihkan Log
-                        </button>
+                        <a href="./homepage-admin.html" class="btn-secondary-nav">Kembali</a>
+                        <button type="button" class="btn-secondary-nav" onclick="inspectSystemSettings()">Cek System Settings</button>
+                        <button type="button" class="btn-primary-action" onclick="refreshAllMonitoring()">Muat Ulang</button>
+                        <button type="button" class="btn-danger-outline" onclick="clearAllLogs()">Bersihkan Log</button>
                     </div>
                 </div>
 
-                <!-- STATUS KONEKSI LAYANAN API -->
-                <h2 class="section-heading">Status Koneksi Layanan &amp; Endpoint API (Ping Health Check)</h2>
+                <h2 class="section-heading">Status Koneksi Tabel Supabase &amp; Autentikasi</h2>
                 <section class="health-grid" id="healthGrid"></section>
 
-                <!-- RINGKASAN METRIK -->
                 <h2 class="section-heading">Ringkasan Penggunaan &amp; Error</h2>
                 <section class="kpi-grid">
                     <div class="kpi-card">
                         <div class="kpi-label">Error Aktif (OPEN)</div>
                         <div class="kpi-value tabular-nums" id="kpiOpenErrors" style="color: #dc2626;">0</div>
-                        <div class="kpi-meta">JS Runtime &amp; API Error belum selesai</div>
+                        <div class="kpi-meta">Frontend &amp; API Error belum selesai</div>
                     </div>
                     <div class="kpi-card">
-                        <div class="kpi-label">Error Backend GAS</div>
+                        <div class="kpi-label">Error Backend / Edge</div>
                         <div class="kpi-value tabular-nums" id="kpiBackendErrors" style="color: #d97706;">0</div>
-                        <div class="kpi-meta" id="kpiBackendMeta">System_Error_Log (Edit_Database &amp; API_PREMI)</div>
+                        <div class="kpi-meta" id="kpiBackendMeta">Tabel system_logs (source: BACKEND)</div>
                     </div>
                     <div class="kpi-card">
                         <div class="kpi-label">Aktivitas Audit Admin</div>
                         <div class="kpi-value tabular-nums" id="kpiAdminActions" style="color: #16a34a;">0</div>
-                        <div class="kpi-meta">Monitoring &amp; Datalogger Spreadsheet</div>
+                        <div class="kpi-meta">ADMIN_ACTION &amp; DATALOGGER</div>
                     </div>
                     <div class="kpi-card">
                         <div class="kpi-label">Total Kunjungan (PAGE_VIEW)</div>
@@ -787,19 +593,22 @@
                     </div>
                 </section>
 
-                <!-- TABEL LOG AKTIVITAS & ERROR -->
                 <section class="log-panel" aria-labelledby="logPanelTitle">
                     <div class="source-tabs" role="tablist" aria-label="Sumber Log">
                         <button type="button" class="source-tab-btn active" data-source="FRONTEND" onclick="switchLogSource('FRONTEND')">
-                            Monitoring Frontend &amp; Umum
+                            Monitoring Frontend
                             <span class="tab-count-pill tabular-nums" id="countFrontend">0</span>
                         </button>
-                        <button type="button" class="source-tab-btn" data-source="BACKEND_GAS" onclick="switchLogSource('BACKEND_GAS')">
-                            System_Error_Log (Backend GAS)
+                        <button type="button" class="source-tab-btn" data-source="BACKEND" onclick="switchLogSource('BACKEND')">
+                            Log Backend / Edge
                             <span class="tab-count-pill tabular-nums" id="countBackend">0</span>
                         </button>
+                        <button type="button" class="source-tab-btn" data-source="SECURITY" onclick="switchLogSource('SECURITY')">
+                            Peringatan Keamanan
+                            <span class="tab-count-pill tabular-nums" id="countSecurity">0</span>
+                        </button>
                         <button type="button" class="source-tab-btn" data-source="DATALOGGER" onclick="switchLogSource('DATALOGGER')">
-                            Audit Datalogger Database
+                            Audit Datalogger
                             <span class="tab-count-pill tabular-nums" id="countDatalogger">0</span>
                         </button>
                     </div>
@@ -807,11 +616,9 @@
                     <div class="log-panel-header">
                         <h2 id="logPanelTitle" class="log-panel-title">
                             <span class="panel-title-icon">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-                                </svg>
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
                             </span>
-                            <span id="logPanelTitleText">Riwayat Log Sistem Frontend (300 Terbaru)</span>
+                            <span id="logPanelTitleText">Riwayat Log Sistem Frontend</span>
                         </h2>
 
                         <div class="filter-controls">
@@ -820,8 +627,8 @@
                                 <option value="ALL">Semua Kategori</option>
                                 <option value="ERROR">ERROR</option>
                                 <option value="API_ERROR">API_ERROR</option>
-                                <option value="WARN">WARN (Backend)</option>
-                                <option value="INFO">INFO (Backend)</option>
+                                <option value="WARN">WARN</option>
+                                <option value="INFO">INFO</option>
                                 <option value="ADMIN_ACTION">ADMIN_ACTION</option>
                                 <option value="PAGE_VIEW">PAGE_VIEW</option>
                             </select>
@@ -839,8 +646,8 @@
                                 <tr>
                                     <th>Waktu (WIB)</th>
                                     <th>Kategori</th>
-                                    <th>Halaman / Sumber</th>
-                                    <th>Pengguna / Fungsi</th>
+                                    <th>Halaman &amp; Perangkat</th>
+                                    <th>Pengguna</th>
                                     <th>Pesan &amp; Detail Teknis</th>
                                     <th style="text-align: center;">Status / Aksi</th>
                                 </tr>
@@ -848,12 +655,7 @@
                             <tbody id="logTableBody">
                                 <tr>
                                     <td colspan="6" class="empty-state-cell">
-                                        <div class="empty-state-box">
-                                            <svg class="icon-spin" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
-                                            </svg>
-                                            <span>Memuat data log sistem...</span>
-                                        </div>
+                                        <div class="empty-state-box"><span>Memuat data log sistem...</span></div>
                                     </td>
                                 </tr>
                             </tbody>
@@ -868,32 +670,25 @@
         </main>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/supabase-config.js"></script>
+
     <script>
         const btnToggle = document.getElementById('btn-toggle-menu');
         const sidebar = document.getElementById('app-sidebar');
-        btnToggle?.addEventListener('click', () => {
-            sidebar.classList.toggle('collapsed');
-        });
+        btnToggle?.addEventListener('click', () => sidebar?.classList.toggle('collapsed'));
 
-        const MONITOR_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyMiTjACFNIZbzjgqu3cWGTYXzO0A7qYZp7QzjUx7NvOYH-IvOMJiV1yNRhatvgRtbIUw/exec';
-
-        const API_ENDPOINTS = {
-            monitor: MONITOR_ENDPOINT,
-            premi:   'https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec',
-            jadwal:  'https://script.google.com/macros/s/AKfycbz4GQW0v95OHPM5UZ7vL-zT6F6UnZzw3kSTQ7lmYrbDbo7_C3a-JwAMa3qQBHTu0DcV/exec',
-            db:      'https://script.google.com/macros/s/AKfycbz5n0dQOljQC5akl_34b71_kIzSPeCwJ2e_rZ4BfG-EOjy9_V7Cjg1pPHf8EepoLdmZvw/exec'
-        };
-
-        const MONITORED_SERVICES = [
-            { id: 'monitor', name: 'API Monitoring Logs', url: API_ENDPOINTS.monitor },
-            { id: 'premi',   name: 'API Premi (O241)',    url: API_ENDPOINTS.premi },
-            { id: 'jadwal',  name: 'API Jadwal Dinas',    url: API_ENDPOINTS.jadwal },
-            { id: 'db',      name: 'API Database & ASP',  url: API_ENDPOINTS.db }
+        const HEALTH_TABLES = [
+            { id: 'settings',  name: 'Tabel system_settings',       table: 'system_settings',       selectCol: 'key' },
+            { id: 'pegawai',   name: 'Tabel pegawai',               table: 'pegawai',               selectCol: 'nipp' },
+            { id: 'asp',       name: 'Tabel sertifikasi_asp',       table: 'sertifikasi_asp',       selectCol: 'nipp' },
+            { id: 'progress',  name: 'Tabel progress_pengajuan_asp',table: 'progress_pengajuan_asp',selectCol: 'id' }
         ];
 
         let frontendLogs = [];
-        let backendErrorLogs = [];
+        let backendLogs = [];
         let dataloggerLogs = [];
+        let securityLogs = [];
         let activeLogSource = 'FRONTEND';
 
         function escapeHtml(str) {
@@ -905,21 +700,30 @@
                 .replace(/'/g, '&#039;');
         }
 
+        function formatWaktuWib(val) {
+            const d = new Date(val);
+            if (isNaN(d.getTime())) return String(val || '-');
+            return d.toLocaleString('id-ID', {
+                day: '2-digit', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+        }
+
         window.refreshAllMonitoring = function () {
-            checkAllServicesHealth();
+            checkSupabaseHealth();
             loadDashboardData();
         };
 
-        // 1. HEALTH CHECK MENGGUNAKAN ENDPOINT ?action=ping PADA MASING-MASING GAS
-        async function checkAllServicesHealth() {
+        async function checkSupabaseHealth() {
             const grid = document.getElementById('healthGrid');
+            const db = window.supabaseClient;
             if (!grid) return;
 
-            const serviceCardsHtml = MONITORED_SERVICES.map(svc => `
-                <div class="health-card" id="card-${svc.id}">
+            const cardsHtml = HEALTH_TABLES.map(svc => `
+                <div class="health-card">
                     <div>
                         <div class="health-name">${escapeHtml(svc.name)}</div>
-                        <div class="health-latency tabular-nums" id="lat-${svc.id}">Menguji endpoint ?action=ping...</div>
+                        <div class="health-latency tabular-nums" id="lat-${svc.id}">Menguji query...</div>
                     </div>
                     <span class="status-pill pill-wait" id="pill-${svc.id}">
                         <span class="status-dot"></span>Mengecek
@@ -931,7 +735,7 @@
                 <div class="health-card">
                     <div>
                         <div class="health-name">Firebase Authentication</div>
-                        <div class="health-latency">Sesi aktif terverifikasi</div>
+                        <div class="health-latency">Sesi Super Admin terverifikasi</div>
                     </div>
                     <span class="status-pill pill-ok">
                         <span class="status-dot"></span>Terhubung
@@ -939,98 +743,72 @@
                 </div>
             `;
 
-            grid.innerHTML = serviceCardsHtml + firebaseCardHtml;
+            grid.innerHTML = cardsHtml + firebaseCardHtml;
 
-            MONITORED_SERVICES.forEach(async (svc) => {
+            if (!db) {
+                HEALTH_TABLES.forEach(svc => {
+                    document.getElementById(`lat-${svc.id}`).textContent = 'Supabase client tidak tersedia';
+                    const p = document.getElementById(`pill-${svc.id}`);
+                    p.className = 'status-pill pill-err';
+                    p.innerHTML = '<span class="status-dot"></span>Error';
+                });
+                return;
+            }
+
+            HEALTH_TABLES.forEach(async (svc) => {
                 const latEl = document.getElementById(`lat-${svc.id}`);
                 const pillEl = document.getElementById(`pill-${svc.id}`);
-                const pingUrl = `${svc.url}?action=ping&_t=${Date.now()}`;
                 const t0 = performance.now();
 
                 try {
-                    const res = await fetch(pingUrl, { method: 'GET', cache: 'no-store' });
+                    const { error } = await db.from(svc.table).select(svc.selectCol).limit(1);
                     const ms = Math.round(performance.now() - t0);
-                    const json = await res.json();
+                    if (error) throw error;
 
-                    if (json && json.status === 'ok') {
-                        const srvTag = json.service ? ` (${json.service})` : '';
-                        latEl.textContent = `Latensi: ${ms} ms${srvTag}`;
-                        if (ms > 3000) {
-                            pillEl.className = 'status-pill pill-slow';
-                            pillEl.innerHTML = '<span class="status-dot"></span>Lambat';
-                        } else {
-                            pillEl.className = 'status-pill pill-ok';
-                            pillEl.innerHTML = '<span class="status-dot"></span>Online';
-                        }
+                    latEl.textContent = `Latensi: ${ms} ms`;
+                    if (ms > 2000) {
+                        pillEl.className = 'status-pill pill-slow';
+                        pillEl.innerHTML = '<span class="status-dot"></span>Lambat';
                     } else {
-                        throw new Error('Respons ping tidak valid');
+                        pillEl.className = 'status-pill pill-ok';
+                        pillEl.innerHTML = '<span class="status-dot"></span>Online';
                     }
                 } catch (err) {
-                    latEl.textContent = `Gagal merespons: ${err.message}`;
+                    latEl.textContent = `Gagal: ${err.message || 'Error'}`;
                     pillEl.className = 'status-pill pill-err';
                     pillEl.innerHTML = '<span class="status-dot"></span>Gangguan';
                 }
             });
         }
 
-        // 2. MUAT DATA DARI MONITORING ENDPOINT + DATALOGGER (API DB) + SYSTEM_ERROR_LOG (JIKA TERSEDIA)
         async function loadDashboardData() {
             const tbody = document.getElementById('logTableBody');
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="6" class="empty-state-cell">
-                        <div class="empty-state-box">
-                            <svg class="icon-spin" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
-                            </svg>
-                            <span>Mengambil data log dari server...</span>
-                        </div>
-                    </td>
-                </tr>
-            `;
+            const db = window.supabaseClient;
+            if (!db) {
+                tbody.innerHTML = `<tr><td colspan="6" class="empty-state-cell" style="color:#dc2626;font-weight:600;">Supabase client belum terinisialisasi.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = `<tr><td colspan="6" class="empty-state-cell"><div class="empty-state-box"><span>Mengambil data log dari Supabase...</span></div></td></tr>`;
 
             try {
-                const [monRes, dbRes, sysErrRes] = await Promise.allSettled([
-                    fetch(`${API_ENDPOINTS.monitor}?action=getLogs`).then(r => r.json()),
-                    fetch(`${API_ENDPOINTS.db}`).then(r => r.json()),
-                    fetch(`${API_ENDPOINTS.premi}?action=getSystemErrorLogs`).then(r => r.json()).catch(() => null)
-                ]);
+                const { data, error } = await db
+                    .from('system_logs')
+                    .select('id, created_at, source, type, page, device, user_email, target_nipp, target_nama, message, detail, status')
+                    .order('created_at', { ascending: false })
+                    .limit(500);
 
-                // A. Monitoring_Logs (Frontend)
-                if (monRes.status === 'fulfilled' && monRes.value && monRes.value.status === 'ok') {
-                    frontendLogs = monRes.value.logs || [];
-                } else {
-                    frontendLogs = [];
-                }
+                if (error) throw error;
 
-                // B. Datalogger dari API Database (doGet mengembalikan data.Datalogger)
-                dataloggerLogs = [];
-                if (dbRes.status === 'fulfilled' && dbRes.value && dbRes.value.data) {
-                    const rawDatalogger = dbRes.value.data.Datalogger || [];
-                    dataloggerLogs = rawDatalogger.map(r => ({
-                        rowIndex: r._rowIndex,
-                        no: r['No'] || '-',
-                        timestamp: r['Waktu'] || '-',
-                        userEmail: r['Admin Email'] || '-',
-                        nipp: r['NIPP'] || '-',
-                        nama: r['Nama Pegawai'] || '-',
-                        message: r['Aktivitas'] || '-',
-                        type: 'DATALOGGER',
-                        status: 'RECORDED'
-                    })).reverse();
+                const allRows = data || [];
+                frontendLogs = allRows.filter(r => r.source === 'FRONTEND');
+                backendLogs = allRows.filter(r => r.source === 'BACKEND');
+                dataloggerLogs = allRows.filter(r => r.source === 'DATALOGGER');
+                securityLogs = allRows.filter(r => r.source === 'SECURITY');
 
-                    // Jika sheet System_Error_Log ikut terbaca atau dari sysErrRes
-                    if (Array.isArray(dbRes.value.data.System_Error_Log)) {
-                        backendErrorLogs = mapSystemErrorRows(dbRes.value.data.System_Error_Log);
-                    }
-                }
-
-                if (sysErrRes.status === 'fulfilled' && sysErrRes.value && Array.isArray(sysErrRes.value.logs)) {
-                    backendErrorLogs = mapSystemErrorRows(sysErrRes.value.logs);
-                }
-
+                document.getElementById('countSecurity').textContent = securityLogs.length;
                 document.getElementById('countFrontend').textContent = frontendLogs.length;
-                document.getElementById('countBackend').textContent = backendErrorLogs.length;
+                document.getElementById('countBackend').textContent = backendLogs.length;
                 document.getElementById('countDatalogger').textContent = dataloggerLogs.length;
 
                 updateKPIs();
@@ -1049,37 +827,27 @@
             }
         }
 
-        function mapSystemErrorRows(rows) {
-            return rows.map(r => ({
-                timestamp: r['WAKTU'] || r.waktu || '-',
-                sourceApi: r['SUMBER API'] || r.sumber_api || '-',
-                type: String(r['LEVEL'] || r.level || 'ERROR').toUpperCase(),
-                fnName: r['FUNGSI'] || r.fungsi || '-',
-                message: r['DIAGNOSIS DEVELOPER'] || r.diagnosis || '-',
-                detail: r['RAW ERROR & PAYLOAD'] || r.detail || '-',
-                status: 'BACKEND'
-            })).reverse();
-        }
-
         function updateKPIs() {
             const openErrors = frontendLogs.filter(
                 l => (l.type === 'ERROR' || l.type === 'API_ERROR') && l.status === 'OPEN'
             ).length;
             const pageViews = frontendLogs.filter(l => l.type === 'PAGE_VIEW');
             const adminActionsFrontend = frontendLogs.filter(l => l.type === 'ADMIN_ACTION').length;
-            const totalAdminAudit = adminActionsFrontend + dataloggerLogs.length;
-            const backendErrCount = backendErrorLogs.filter(l => l.type === 'ERROR').length;
+            const backendErrCount = backendLogs.filter(l => l.type === 'ERROR').length;
 
             document.getElementById('kpiOpenErrors').textContent = openErrors;
             document.getElementById('kpiBackendErrors').textContent = backendErrCount;
             document.getElementById('kpiBackendMeta').textContent =
-                `Total ${backendErrorLogs.length} catatan (ERROR & WARN) di System_Error_Log`;
-            document.getElementById('kpiAdminActions').textContent = totalAdminAudit;
+                `Total ${backendLogs.length} catatan di source BACKEND`;
+            document.getElementById('kpiAdminActions').textContent = adminActionsFrontend + dataloggerLogs.length;
             document.getElementById('kpiPageViews').textContent = pageViews.length;
 
             if (pageViews.length > 0) {
                 const counts = {};
-                pageViews.forEach(p => { counts[p.page] = (counts[p.page] || 0) + 1; });
+                pageViews.forEach(p => {
+                    const pg = p.page || '-';
+                    counts[pg] = (counts[pg] || 0) + 1;
+                });
                 const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
                 document.getElementById('kpiTopPage').textContent = `Terpopuler: ${top[0]} (${top[1]}x)`;
             } else {
@@ -1098,18 +866,23 @@
             const filterStatusEl = document.getElementById('filterStatus');
 
             if (sourceName === 'FRONTEND') {
-                titleEl.textContent = 'Riwayat Log Sistem Frontend (Monitoring_Logs)';
+                titleEl.textContent = 'Riwayat Log Sistem Frontend';
                 filterTypeEl.style.display = '';
                 filterStatusEl.style.display = '';
-            } else if (sourceName === 'BACKEND_GAS') {
-                titleEl.textContent = 'Log Error & Peringatan Backend GAS (System_Error_Log)';
+            } else if (sourceName === 'BACKEND') {
+                titleEl.textContent = 'Log Error & Peringatan Backend / Edge';
                 filterTypeEl.style.display = '';
-                filterStatusEl.style.display = 'none';
+                filterStatusEl.style.display = '';
+            } else if (sourceName === 'SECURITY') {
+                titleEl.textContent = 'Peringatan Keamanan & Percobaan Akses Tidak Sah';
+                filterTypeEl.style.display = '';
+                filterStatusEl.style.display = '';                
             } else {
-                titleEl.textContent = 'Audit Aktivitas Administrator (Sheet Datalogger)';
+                titleEl.textContent = 'Audit Aktivitas Administrator (DATALOGGER)';
                 filterTypeEl.style.display = 'none';
                 filterStatusEl.style.display = 'none';
             }
+            
 
             renderTable();
         };
@@ -1121,20 +894,23 @@
             const thead = document.getElementById('logTableHead');
             const tbody = document.getElementById('logTableBody');
 
-            // MODE 1: MONITORING FRONTEND
-            if (activeLogSource === 'FRONTEND') {
+            if (activeLogSource === 'FRONTEND' || activeLogSource === 'BACKEND' || activeLogSource === 'SECURITY') {
+            const sourceData =
+                activeLogSource === 'FRONTEND' ? frontendLogs :
+                activeLogSource === 'BACKEND'  ? backendLogs  :
+                securityLogs;
                 thead.innerHTML = `
                     <tr>
                         <th>Waktu (WIB)</th>
                         <th>Kategori</th>
-                        <th>Halaman &amp; Perangkat</th>
+                        <th>${activeLogSource === 'FRONTEND' ? 'Halaman &amp; Perangkat' : 'Fungsi / Endpoint'}</th>
                         <th>Pengguna</th>
                         <th>Pesan &amp; Detail Teknis</th>
                         <th style="text-align: center;">Status / Aksi</th>
                     </tr>
                 `;
 
-                const filtered = frontendLogs.filter(item => {
+                const filtered = sourceData.filter(item => {
                     const matchType = typeFilter === 'ALL' || item.type === typeFilter;
                     const matchStatus = statusFilter === 'ALL' || item.status === statusFilter;
                     const matchSearch = !searchQuery || JSON.stringify(item).toLowerCase().includes(searchQuery);
@@ -1142,38 +918,30 @@
                 });
 
                 if (filtered.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="6" class="empty-state-cell">Tidak ada data log frontend yang sesuai filter.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="6" class="empty-state-cell">Tidak ada data log yang sesuai filter.</td></tr>`;
                     return;
                 }
 
                 tbody.innerHTML = filtered.map(item => {
-                    const parsedDate = new Date(item.timestamp);
-                    const timeStr = isNaN(parsedDate.getTime())
-                        ? item.timestamp
-                        : parsedDate.toLocaleString('id-ID', {
-                            day: '2-digit', month: 'short', year: 'numeric',
-                            hour: '2-digit', minute: '2-digit', second: '2-digit'
-                        });
-
-                    const isError = item.type === 'ERROR' || item.type === 'API_ERROR';
-                    const actionHtml = isError
+                    const isActionable = item.type === 'ERROR' || item.type === 'API_ERROR' || activeLogSource === 'SECURITY';
+                    const actionHtml = isActionable
                         ? (item.status === 'OPEN'
-                            ? `<button type="button" class="btn-resolve" onclick="markResolved(${Number(item.rowIndex)})">Selesaikan</button>`
+                            ? `<button type="button" class="btn-resolve" onclick="markResolved(${Number(item.id)})">Selesaikan</button>`
                             : `<span class="log-badge badge-RESOLVED">RESOLVED</span>`)
                         : `<span style="color: #94a3b8;">—</span>`;
 
                     return `
                         <tr>
-                            <td class="tabular-nums" style="white-space: nowrap; color: #475569;">${escapeHtml(timeStr)}</td>
+                            <td class="tabular-nums" style="white-space: nowrap; color: #475569;">${escapeHtml(formatWaktuWib(item.created_at))}</td>
                             <td><span class="log-badge badge-${escapeHtml(item.type)}">${escapeHtml(item.type)}</span></td>
                             <td>
-                                <div style="font-weight: 700; color: #0f172a;">${escapeHtml(item.page)}</div>
-                                <div style="font-size: 0.74rem; color: #64748b;">${escapeHtml(item.device)}</div>
+                                <div style="font-weight: 700; color: #0f172a;">${escapeHtml(item.page || '-')}</div>
+                                <div style="font-size: 0.74rem; color: #64748b;">${escapeHtml(item.device || '')}</div>
                             </td>
-                            <td style="font-weight: 600;">${escapeHtml(item.userEmail)}</td>
+                            <td style="font-weight: 600;">${escapeHtml(item.user_email || '-')}</td>
                             <td>
-                                <div style="font-weight: 600;">${escapeHtml(item.message)}</div>
-                                <div class="detail-code">${escapeHtml(item.detail)}</div>
+                                <div style="font-weight: 600;">${escapeHtml(item.message || '-')}</div>
+                                ${item.detail ? `<div class="detail-code">${escapeHtml(item.detail)}</div>` : ''}
                             </td>
                             <td style="text-align: center;">${actionHtml}</td>
                         </tr>
@@ -1182,55 +950,10 @@
                 return;
             }
 
-            // MODE 2: BACKEND GAS (System_Error_Log dari Edit_Database & API_PREMI)
-            if (activeLogSource === 'BACKEND_GAS') {
-                thead.innerHTML = `
-                    <tr>
-                        <th>Waktu (WIB)</th>
-                        <th>Sumber API</th>
-                        <th>Level</th>
-                        <th>Fungsi GAS</th>
-                        <th>Diagnosis Developer &amp; Payload</th>
-                    </tr>
-                `;
-
-                const filtered = backendErrorLogs.filter(item => {
-                    const matchType = typeFilter === 'ALL' || item.type === typeFilter;
-                    const matchSearch = !searchQuery || JSON.stringify(item).toLowerCase().includes(searchQuery);
-                    return matchType && matchSearch;
-                });
-
-                if (filtered.length === 0) {
-                    tbody.innerHTML = `
-                        <tr>
-                            <td colspan="5" class="empty-state-cell">
-                                Belum ada data log backend (System_Error_Log) yang ditampilkan atau tidak sesuai filter.
-                            </td>
-                        </tr>
-                    `;
-                    return;
-                }
-
-                tbody.innerHTML = filtered.map(item => `
-                    <tr>
-                        <td class="tabular-nums" style="white-space: nowrap; color: #475569;">${escapeHtml(item.timestamp)}</td>
-                        <td><span class="log-badge badge-SOURCE">${escapeHtml(item.sourceApi)}</span></td>
-                        <td><span class="log-badge badge-${escapeHtml(item.type)}">${escapeHtml(item.type)}</span></td>
-                        <td style="font-weight: 700; color: #1C2A5F;">${escapeHtml(item.fnName)}</td>
-                        <td>
-                            <div style="font-weight: 600;">${escapeHtml(item.message)}</div>
-                            <div class="detail-code">${escapeHtml(item.detail)}</div>
-                        </td>
-                    </tr>
-                `).join('');
-                return;
-            }
-
-            // MODE 3: DATALOGGER (Sheet Datalogger dari Edit_Database)
             thead.innerHTML = `
                 <tr>
-                    <th>No</th>
-                    <th>Waktu</th>
+                    <th>ID</th>
+                    <th>Waktu (WIB)</th>
                     <th>Admin Email</th>
                     <th>NIPP / Target</th>
                     <th>Nama Pegawai</th>
@@ -1243,47 +966,53 @@
             );
 
             if (filteredDatalogger.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="empty-state-cell">Tidak ada riwayat di sheet Datalogger.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="empty-state-cell">Tidak ada riwayat audit Datalogger.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = filteredDatalogger.map(item => `
                 <tr>
-                    <td class="tabular-nums" style="font-weight: 700;">${escapeHtml(item.no)}</td>
-                    <td class="tabular-nums" style="white-space: nowrap; color: #475569;">${escapeHtml(item.timestamp)}</td>
-                    <td style="font-weight: 600;">${escapeHtml(item.userEmail)}</td>
-                    <td class="tabular-nums">${escapeHtml(item.nipp)}</td>
-                    <td style="font-weight: 600;">${escapeHtml(item.nama)}</td>
-                    <td><span class="log-badge badge-DATALOGGER">${escapeHtml(item.message)}</span></td>
+                    <td class="tabular-nums" style="font-weight: 700;">${escapeHtml(item.id)}</td>
+                    <td class="tabular-nums" style="white-space: nowrap; color: #475569;">${escapeHtml(formatWaktuWib(item.created_at))}</td>
+                    <td style="font-weight: 600;">${escapeHtml(item.user_email || '-')}</td>
+                    <td class="tabular-nums">${escapeHtml(item.target_nipp || '-')}</td>
+                    <td style="font-weight: 600;">${escapeHtml(item.target_nama || '-')}</td>
+                    <td><span class="log-badge badge-DATALOGGER">${escapeHtml(item.message || '-')}</span></td>
                 </tr>
             `).join('');
         };
 
-        // 3. INSPEKSI SYSTEM SETTINGS (?action=getSystemSettings)
         window.inspectSystemSettings = async function () {
+            const db = window.supabaseClient;
+            if (!db) {
+                Swal.fire('Gagal', 'Supabase client belum terinisialisasi.', 'error');
+                return;
+            }
+
             Swal.fire({
                 title: 'Memuat Konfigurasi Sistem...',
-                text: 'Membaca System_Settings dari server GAS',
+                text: 'Membaca tabel system_settings dari Supabase',
                 allowOutsideClick: false,
                 didOpen: () => Swal.showLoading()
             });
 
             try {
-                const res = await fetch(`${API_ENDPOINTS.db}?action=getSystemSettings`);
-                const json = await res.json();
-                if (json.status !== 'success' || !json.data) {
-                    throw new Error(json.message || 'Gagal mengambil System_Settings');
-                }
+                const { data, error } = await db
+                    .from('system_settings')
+                    .select('key, value, updated_by')
+                    .order('key', { ascending: true });
 
-                const rowsHtml = Object.entries(json.data).map(([k, v]) => `
+                if (error) throw error;
+
+                const rowsHtml = (data || []).map(row => `
                     <tr>
-                        <td style="padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 0.75rem; color: #1C2A5F; text-align: left;">${escapeHtml(k)}</td>
-                        <td style="padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-family: monospace; font-size: 0.74rem; color: #334155; text-align: left; word-break: break-all;">${escapeHtml(v)}</td>
+                        <td style="padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-weight: 700; font-size: 0.75rem; color: #1C2A5F; text-align: left;">${escapeHtml(row.key)}</td>
+                        <td style="padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-family: monospace; font-size: 0.74rem; color: #334155; text-align: left; word-break: break-all;">${escapeHtml(row.value)}</td>
                     </tr>
                 `).join('');
 
                 Swal.fire({
-                    title: 'Konfigurasi System_Settings Aktif',
+                    title: 'Konfigurasi system_settings Aktif',
                     width: 680,
                     html: `
                         <div style="max-height: 380px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 6px;">
@@ -1294,7 +1023,7 @@
                                         <th style="padding: 8px; text-align: left; font-size: 0.72rem; border-bottom: 1px solid #cbd5e1;">VALUE</th>
                                     </tr>
                                 </thead>
-                                <tbody>${rowsHtml}</tbody>
+                                <tbody>${rowsHtml || '<tr><td colspan="2" style="padding:12px;">Tabel kosong</td></tr>'}</tbody>
                             </table>
                         </div>
                     `,
@@ -1306,28 +1035,39 @@
             }
         };
 
-        window.markResolved = async function (rowIndex) {
-            await fetch(MONITOR_ENDPOINT, {
-                method: 'POST',
-                mode: 'no-cors',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify({ action: 'resolveLog', rowIndex: rowIndex })
-            });
-            Swal.fire({
-                toast: true,
-                position: 'top-end',
-                icon: 'success',
-                title: 'Status log diperbarui ke RESOLVED',
-                showConfirmButton: false,
-                timer: 1800
-            });
-            setTimeout(loadDashboardData, 800);
+        window.markResolved = async function (logId) {
+            const idNum = Number(logId);
+            if (!Number.isInteger(idNum) || idNum <= 0) return;
+
+            const db = window.supabaseClient;
+            if (!db) return;
+
+            try {
+                const { error } = await db
+                    .from('system_logs')
+                    .update({ status: 'RESOLVED' })
+                    .eq('id', idNum);
+
+                if (error) throw error;
+
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: 'Status log diperbarui ke RESOLVED',
+                    showConfirmButton: false,
+                    timer: 1800
+                });
+                loadDashboardData();
+            } catch (err) {
+                Swal.fire('Gagal Memperbarui', err.message, 'error');
+            }
         };
 
         window.clearAllLogs = function () {
             Swal.fire({
                 title: 'Bersihkan Riwayat Log?',
-                text: 'Seluruh baris data di tab Monitoring_Logs akan dihapus permanen (header tetap aman).',
+                text: `Seluruh log pada tab ${activeLogSource} akan dihapus permanen dari tabel system_logs.`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#dc2626',
@@ -1335,15 +1075,22 @@
                 confirmButtonText: 'Ya, Bersihkan',
                 cancelButtonText: 'Batal'
             }).then(async (result) => {
-                if (result.isConfirmed) {
-                    await fetch(MONITOR_ENDPOINT, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                        body: JSON.stringify({ action: 'clearLogs' })
-                    });
-                    Swal.fire('Dibersihkan', 'Riwayat log telah dikosongkan.', 'success');
-                    setTimeout(loadDashboardData, 1000);
+                if (!result.isConfirmed) return;
+                const db = window.supabaseClient;
+                if (!db) return;
+
+                try {
+                    const { error } = await db
+                        .from('system_logs')
+                        .delete()
+                        .eq('source', activeLogSource);
+
+                    if (error) throw error;
+
+                    Swal.fire('Dibersihkan', `Riwayat log ${activeLogSource} telah dikosongkan.`, 'success');
+                    loadDashboardData();
+                } catch (err) {
+                    Swal.fire('Gagal Menghapus', err.message, 'error');
                 }
             });
         };

@@ -4,18 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cetak Laporan Dinas Harian - UPT Crew KA Kisaran</title>
-  
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
-  
-  <!-- SWEETALERT2 POP-UP LIBRARY -->
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-  <!-- FLATPICKR UNTUK FORMAT TANGGAL dd/mm/yyyy -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <link rel="shortcut icon" href="../favicon.ico">
   <link rel="apple-touch-icon" href="../favicon.ico">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-config.js"></script>
 
   <style>
     body {
@@ -422,7 +419,7 @@
             </svg>
             <span class="sidebar-text">Laporan Dinas</span>
           </a>
-        <a href="./cetak.html" class="sidebar-item active" title="Cetak Laporan Dinas">
+        <a href="./cetak-laporan-dinas.html" class="sidebar-item active" title="Cetak Laporan Dinas">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -439,7 +436,7 @@
             </svg>
             <span class="sidebar-text">Report G43A</span>
           </a>
-        <a href="./premi.html" class="sidebar-item" title="Cetak Report G43A">
+        <a href="./cetak-laporan-premi.html" class="sidebar-item" title="Cetak Report G43A">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -626,7 +623,6 @@
 
 <script>
   
-    const API_URL = "https://script.google.com/macros/s/AKfycbz5n0dQOljQC5akl_34b71_kIzSPeCwJ2e_rZ4BfG-EOjy9_V7Cjg1pPHf8EepoLdmZvw/exec";
     let activePrintMode = 'awal';
     let flatpickrInstance = null;
     let cachedAwalDinasData = [];
@@ -646,7 +642,14 @@
     function handleLogout() {
       Swal.fire({
         title: 'Logout', text: 'Yakin keluar?', icon: 'question', showCancelButton: true, confirmButtonColor: '#ef4444'
-      }).then((res) => { if (res.isConfirmed) { localStorage.clear(); window.location.href = "login.html"; } });
+      }).then((res) => {
+        if (res.isConfirmed) {
+          localStorage.removeItem("loggedInUserNipp");
+          localStorage.removeItem("loggedInUserNama");
+          localStorage.removeItem("loggedInUserJabatan");
+          window.location.href = "login.html";
+        }
+      });
     }
 
     // Helper keamanan untuk mencegah DOM-based XSS
@@ -886,72 +889,195 @@
       }
       tbody.innerHTML = html;
     }
+    // Helper memecah format "NAMA (NIPP)" dari kolom penyelia di Supabase
+    function parsePenyeliaString(rawStr) {
+      const s = String(rawStr || "").trim();
+      if (!s || s === "-") return { nama: "-", nipp: "-" };
+      const m = s.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+      if (m) {
+        return {
+          nama: m[1].trim() || "-",
+          nipp: m[2].trim() || "-"
+        };
+      }
+      return { nama: s, nipp: "-" };
+    }
 
     async function loadAwalDinasData(tanggalYMD, formattedDisplayDate) {
       const tbody = document.getElementById("tablePrintBodyAwal");
       renderPrintSkeleton(tbody, 'awal');
 
       try {
-        const response = await fetch(`${API_URL}?action=getCetakAwalDinasData&tanggal=${encodeURIComponent(tanggalYMD)}`);
-        const result = await response.json();
+        const tanggalBesok = getNextDateIso(tanggalYMD);
+        const [{ data: dataHariIni, error: err1 }, { data: dataBesok, error: err2 }] = await Promise.all([
+          window.supabaseClient
+            .from("form_awal_dinas")
+            .select("*")
+            .eq("tanggal", tanggalYMD)
+            .order("tanggal_manual", { ascending: true, nullsFirst: false })
+            .order("id", { ascending: true }),
+          window.supabaseClient
+            .from("form_awal_dinas")
+            .select("penyelia, dinasan_penyelia, tanggal_manual, waktu_input")
+            .eq("tanggal", tanggalBesok)
+            .order("tanggal_manual", { ascending: true, nullsFirst: false })
+        ]);
 
-        if (result.status === "success" || result.result === "success") {
-          cachedAwalDinasData = Array.isArray(result.data) ? result.data : [];
-          updateKedudukanFilterOptions(cachedAwalDinasData);
-          renderAwalDinasTable(cachedAwalDinasData, formattedDisplayDate);
+        if (err1) throw err1;
+        if (err2) throw err2;
 
-          const penyeliaData = result.penyelia || {};
-          document.getElementById("namaPenyeliaPagiAwal").textContent = penyeliaData.pagi?.nama || "-";
-          document.getElementById("nippPenyeliaPagiAwal").textContent = penyeliaData.pagi?.nipp && penyeliaData.pagi.nipp !== "-" ? `NIPP. ${penyeliaData.pagi.nipp}` : "NIPP. -";
-          setSignatureImage("ttdPenyeliaPagiAwal", penyeliaData.pagi?.nipp);
+        cachedAwalDinasData = (dataHariIni || []).map(r => ({
+          noKa: r.no_ka || "-",
+          noLokomotif: r.no_lokomotif || "-",
+          masinis: r.masinis || "-",
+          asistenMasinis: r.asisten_masinis || "-",
+          kedudukan: r.kedudukan || "-",
+          tonase: r.tonase || "0",
+          keterangan: r.keterangan || "-"
+        }));
 
-          document.getElementById("namaPenyeliaSiangAwal").textContent = penyeliaData.siang?.nama || "-";
-          document.getElementById("nippPenyeliaSiangAwal").textContent = penyeliaData.siang?.nipp && penyeliaData.siang.nipp !== "-" ? `NIPP. ${penyeliaData.siang.nipp}` : "NIPP. -";
-          setSignatureImage("ttdPenyeliaSiangAwal", penyeliaData.siang?.nipp);
+        updateKedudukanFilterOptions(cachedAwalDinasData);
+        renderAwalDinasTable(cachedAwalDinasData, formattedDisplayDate);
 
-          document.getElementById("namaPenyeliaMalamAwal").textContent = penyeliaData.malam?.nama || "-";
-          document.getElementById("nippPenyeliaMalamAwal").textContent = penyeliaData.malam?.nipp && penyeliaData.malam.nipp !== "-" ? `NIPP. ${penyeliaData.malam.nipp}` : "NIPP. -";
-          setSignatureImage("ttdPenyeliaMalamAwal", penyeliaData.malam?.nipp);
-        } else {
-          Swal.fire("Gagal", result.message || "Gagal memuat data.", "error");
-        }
+        const penyeliaData = extractPenyeliaByShift(dataHariIni, dataBesok);
+        document.getElementById("namaPenyeliaPagiAwal").textContent = penyeliaData.pagi.nama;
+        document.getElementById("nippPenyeliaPagiAwal").textContent = penyeliaData.pagi.nipp !== "-" ? `NIPP. ${penyeliaData.pagi.nipp}` : "NIPP. -";
+        setSignatureImage("ttdPenyeliaPagiAwal", penyeliaData.pagi.nipp);
+
+        document.getElementById("namaPenyeliaSiangAwal").textContent = penyeliaData.siang.nama;
+        document.getElementById("nippPenyeliaSiangAwal").textContent = penyeliaData.siang.nipp !== "-" ? `NIPP. ${penyeliaData.siang.nipp}` : "NIPP. -";
+        setSignatureImage("ttdPenyeliaSiangAwal", penyeliaData.siang.nipp);
+
+        document.getElementById("namaPenyeliaMalamAwal").textContent = penyeliaData.malam.nama;
+        document.getElementById("nippPenyeliaMalamAwal").textContent = penyeliaData.malam.nipp !== "-" ? `NIPP. ${penyeliaData.malam.nipp}` : "NIPP. -";
+        setSignatureImage("ttdPenyeliaMalamAwal", penyeliaData.malam.nipp);
       } catch (err) {
         console.error(err);
-        Swal.fire("Error", "Gagal terhubung ke server.", "error");
+        renderPrintStatusRow(tbody, 6, "Gagal memuat data awal dinas.", "#ef4444");
+        Swal.fire("Error", err.message || "Gagal terhubung ke Database.", "error");
       }
     }
 
     async function loadAkhirDinasData(tanggalYMD, formattedDisplayDate) {
       const tbody = document.getElementById("tablePrintBodyAkhir");
       renderPrintSkeleton(tbody, 'akhir');
+
       try {
-        const response = await fetch(`${API_URL}?action=getCetakLaporanData&tanggal=${encodeURIComponent(tanggalYMD)}`);
-        const result = await response.json();
+        const tanggalBesok = getNextDateIso(tanggalYMD);
+        const [{ data: dataHariIni, error: err1 }, { data: dataBesok, error: err2 }] = await Promise.all([
+          window.supabaseClient
+            .from("form_akhir_dinas")
+            .select("*")
+            .eq("tanggal", tanggalYMD)
+            .order("tanggal_manual", { ascending: true, nullsFirst: false })
+            .order("id", { ascending: true }),
+          window.supabaseClient
+            .from("form_akhir_dinas")
+            .select("penyelia, dinasan_penyelia, tanggal_manual, waktu_input")
+            .eq("tanggal", tanggalBesok)
+            .order("tanggal_manual", { ascending: true, nullsFirst: false })
+        ]);
 
-        if (result.status === "success" || result.result === "success") {
-          cachedAkhirDinasData = Array.isArray(result.data) ? result.data : [];
-          updateKedudukanFilterOptions(cachedAkhirDinasData);
-          renderAkhirDinasTable(cachedAkhirDinasData, formattedDisplayDate);
+        if (err1) throw err1;
+        if (err2) throw err2;
 
-          const penyeliaData = result.penyelia || {};
-          document.getElementById("namaPenyeliaPagiAkhir").textContent = penyeliaData.pagi?.nama || "-";
-          document.getElementById("nippPenyeliaPagiAkhir").textContent = penyeliaData.pagi?.nipp && penyeliaData.pagi.nipp !== "-" ? `NIPP. ${penyeliaData.pagi.nipp}` : "NIPP. -";
-          setSignatureImage("ttdPenyeliaPagiAkhir", penyeliaData.pagi?.nipp);
+        cachedAkhirDinasData = (dataHariIni || []).map(r => ({
+          noKa: r.no_ka || "-",
+          noLokomotif: r.no_lokomotif || "-",
+          jamDatang: r.jam_datang || "-",
+          lambat: r.lambat_menit || "0",
+          masinis: r.masinis || "-",
+          asistenMasinis: r.asisten_masinis || "-",
+          kedudukan: r.kedudukan || "-",
+          kejadian: r.kejadian_selama_perjalanan || "-",
+          keterangan: r.keterangan || "-"
+        }));
 
-          document.getElementById("namaPenyeliaSiangAkhir").textContent = penyeliaData.siang?.nama || "-";
-          document.getElementById("nippPenyeliaSiangAkhir").textContent = penyeliaData.siang?.nipp && penyeliaData.siang.nipp !== "-" ? `NIPP. ${penyeliaData.siang.nipp}` : "NIPP. -";
-          setSignatureImage("ttdPenyeliaSiangAkhir", penyeliaData.siang?.nipp);
+        updateKedudukanFilterOptions(cachedAkhirDinasData);
+        renderAkhirDinasTable(cachedAkhirDinasData, formattedDisplayDate);
 
-          document.getElementById("namaPenyeliaMalamAkhir").textContent = penyeliaData.malam?.nama || "-";
-          document.getElementById("nippPenyeliaMalamAkhir").textContent = penyeliaData.malam?.nipp && penyeliaData.malam.nipp !== "-" ? `NIPP. ${penyeliaData.malam.nipp}` : "NIPP. -";
-          setSignatureImage("ttdPenyeliaMalamAkhir", penyeliaData.malam?.nipp);
-        } else {
-          Swal.fire("Gagal", result.message || "Gagal memuat data.", "error");
-        }
+        const penyeliaData = extractPenyeliaByShift(dataHariIni, dataBesok);
+        document.getElementById("namaPenyeliaPagiAkhir").textContent = penyeliaData.pagi.nama;
+        document.getElementById("nippPenyeliaPagiAkhir").textContent = penyeliaData.pagi.nipp !== "-" ? `NIPP. ${penyeliaData.pagi.nipp}` : "NIPP. -";
+        setSignatureImage("ttdPenyeliaPagiAkhir", penyeliaData.pagi.nipp);
+
+        document.getElementById("namaPenyeliaSiangAkhir").textContent = penyeliaData.siang.nama;
+        document.getElementById("nippPenyeliaSiangAkhir").textContent = penyeliaData.siang.nipp !== "-" ? `NIPP. ${penyeliaData.siang.nipp}` : "NIPP. -";
+        setSignatureImage("ttdPenyeliaSiangAkhir", penyeliaData.siang.nipp);
+
+        document.getElementById("namaPenyeliaMalamAkhir").textContent = penyeliaData.malam.nama;
+        document.getElementById("nippPenyeliaMalamAkhir").textContent = penyeliaData.malam.nipp !== "-" ? `NIPP. ${penyeliaData.malam.nipp}` : "NIPP. -";
+        setSignatureImage("ttdPenyeliaMalamAkhir", penyeliaData.malam.nipp);
       } catch (err) {
         console.error(err);
-        Swal.fire("Error", "Gagal terhubung ke server.", "error");
+        renderPrintStatusRow(tbody, 8, "Gagal memuat data akhir dinas.", "#ef4444");
+        Swal.fire("Error", err.message || "Gagal terhubung ke Database.", "error");
       }
+    }
+    // Hitung tanggal besok (H+1) dalam format YYYY-MM-DD
+    function getNextDateIso(tanggalYMD) {
+      const [y, m, d] = tanggalYMD.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + 1));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    // Ambil jam WIB (0-23) dari timestamp Supabase (tanggal_manual / waktu_input)
+    function getWibHourFromTimestamp(ts) {
+      if (!ts) return -1;
+      const dt = new Date(ts);
+      if (isNaN(dt.getTime())) return -1;
+      const hStr = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Jakarta",
+        hour: "2-digit",
+        hour12: false
+      }).format(dt);
+      return parseInt(hStr, 10);
+    }
+
+    // Ambil penyelia Pagi (H), Siang (H), dan Malam (H 22:00-23:59 ATAU H+1 00:00-05:59)
+    function extractPenyeliaByShift(rowsHariIni, rowsBesok) {
+      const result = {
+        pagi: { nama: "-", nipp: "-" },
+        siang: { nama: "-", nipp: "-" },
+        malam: { nama: "-", nipp: "-" }
+      };
+
+      // 1. Pagi & Siang dari tanggal hari ini (H)
+      (rowsHariIni || []).forEach(r => {
+        const shift = String(r.dinasan_penyelia || "").trim().toLowerCase();
+        const info = parsePenyeliaString(r.penyelia);
+        if (info.nama === "-" && info.nipp === "-") return;
+
+        if (shift.includes("pagi") && result.pagi.nama === "-") {
+          result.pagi = info;
+        } else if (shift.includes("siang") && result.siang.nama === "-") {
+          result.siang = info;
+        } else if (shift.includes("malam") && result.malam.nama === "-") {
+          const hour = getWibHourFromTimestamp(r.tanggal_manual || r.waktu_input);
+          if (hour >= 22 || hour === -1) {
+            result.malam = info;
+          }
+        }
+      });
+
+      // 2. Jika Malam belum terisi di H (22:00-23:59), cari di H+1 jam 00:00-05:59
+      if (result.malam.nama === "-") {
+        (rowsBesok || []).forEach(r => {
+          if (result.malam.nama !== "-") return;
+          const shift = String(r.dinasan_penyelia || "").trim().toLowerCase();
+          if (!shift.includes("malam")) return;
+
+          const hour = getWibHourFromTimestamp(r.tanggal_manual || r.waktu_input);
+          if (hour >= 0 && hour < 6) {
+            const info = parsePenyeliaString(r.penyelia);
+            if (info.nama !== "-" || info.nipp !== "-") {
+              result.malam = info;
+            }
+          }
+        });
+      }
+
+      return result;
     }
 
     document.addEventListener("DOMContentLoaded", function() {

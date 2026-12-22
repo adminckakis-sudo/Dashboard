@@ -4,90 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Master Template Dinasan - UPT Crew KA Kisaran</title>
-
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
   <link rel="shortcut icon" href="../favicon.ico">
   <link rel="apple-touch-icon" href="../favicon.ico">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="../js/supabase-client.js"></script>
 
   <!-- Flatpickr CSS & JS -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://npmcdn.com/flatpickr/dist/l10n/id.js"></script>
-
-  <!-- FIREBASE AUTHENTICATION & GATEKEEPER -->
-  <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import {
-            getAuth,
-            onAuthStateChanged,
-            signOut,
-            setPersistence,
-            browserLocalPersistence
-        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-
-        const firebaseConfig = {
-            apiKey: "AIzaSyAej1I-XTtLTrOBC-qx_omRByTkmQroBZE",
-            authDomain: "login-page-dashboard.firebaseapp.com",
-            projectId: "login-page-dashboard",
-            storageBucket: "login-page-dashboard.firebasestorage.app",
-            messagingSenderId: "817524864615",
-            appId: "1:817524864615:web:fc27233cbf881e726e06c2",
-            measurementId: "G-CLG98RXRNT"
-        };
-
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        window.auth = auth;
-
-        const TIMEOUT_LIMIT = 15 * 60 * 1000;
-
-        function updateLastActiveTimestamp() {
-            localStorage.setItem("lastActiveTime", Date.now().toString());
-        }
-
-        window.addEventListener("beforeunload", updateLastActiveTimestamp);
-        document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "hidden") updateLastActiveTimestamp();
-        });
-
-        // WAJIB tunggu setPersistence selesai sebelum onAuthStateChanged
-        (async () => {
-            try {
-                await setPersistence(auth, browserLocalPersistence);
-            } catch (e) {
-                console.warn("Persistence error:", e);
-            }
-
-            onAuthStateChanged(auth, async (user) => {
-                const redirectTarget = encodeURIComponent(window.location.href);
-
-                if (!user) {
-                    window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
-                    return;
-                }
-
-                const lastActive = localStorage.getItem("lastActiveTime");
-                const now = Date.now();
-
-                if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
-                    localStorage.removeItem("lastActiveTime");
-                    await signOut(auth);
-                    window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
-                    return;
-                }
-
-                updateLastActiveTimestamp();
-
-                // Panggil fungsi inisialisasi khusus halaman ini jika ada
-                if (typeof window.initPageData === "function") {
-                    window.initPageData(user);
-                }
-            });
-        })();
-    </script>
 
   <style>
     *, *::before, *::after {
@@ -498,7 +427,6 @@
   </div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec";
 
     function toggleSidebar() {
       document.getElementById('app-sidebar').classList.toggle('collapsed');
@@ -569,25 +497,20 @@
       Swal.fire({ title: "Menghapus Dinasan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
       try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "deleteMasterTemplateItem",
-            rowIndices: rowsInVersion.map(r => Number(r.rowIndex))
-          })
-        });
-        const json = await res.json();
+        const ids = rowsInVersion.map(r => Number(r.rowIndex));
+        const { error } = await window.db
+          .from("master_template_dinasan")
+          .delete()
+          .in("id", ids);
 
-        if (json.status === "success") {
-          hasPendingOrderChanges = false;
-          await loadMasterTemplateData();
-          Swal.fire({ icon: "success", title: "Versi Terhapus", text: `Versi ${formatTanggalIndo(selectedVersion)} berhasil dihapus.`, timer: 1300, showConfirmButton: false });
-        } else {
-          Swal.fire("Gagal", json.message || "Gagal menghapus master dinasan.", "error");
-        }
+        if (error) throw error;
+
+        hasPendingOrderChanges = false;
+        await loadMasterTemplateData();
+        Swal.fire({ icon: "success", title: "Versi Terhapus", text: `Versi ${formatTanggalIndo(selectedVersion)} berhasil dihapus.`, timer: 1300, showConfirmButton: false });
       } catch (err) {
         console.error(err);
-        Swal.fire("Error", "Gagal terhubung ke server.", "error");
+        Swal.fire("Gagal", err.message || "Gagal menghapus master dinasan.", "error");
       }
     }
 
@@ -619,6 +542,23 @@
       }
       select.dataset.lastValidVersion = select.value;
       renderFilteredTable();
+    }
+
+    function normalizeKaCode(rawVal) {
+      return String(rawVal || "")
+        .trim()
+        .toUpperCase()
+        .replace(/^KA\s*[:#-]?\s*/i, "")
+        .replace(/\)\s*\(/g, ")(")
+        .replace(/\s*\(\s*/g, " (")
+        .replace(/\s*\)\s*/g, ")")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function isMasukTanggalSebelumnya(val) {
+      const s = String(val || "").toUpperCase().replace(/\s+/g, " ").trim();
+      return s === "H-1" || s === "H - 1" || s === "TANGGAL SEBELUMNYA";
     }
 
     function escapeHtml(unsafe) {
@@ -787,7 +727,7 @@
 
         const renderTglPremiStack = () => {
           return `<div class="leg-stack">${item.legs.map(leg => {
-            const isH1 = String(leg.tanggal_laporan_premi || "").toLowerCase().includes("sebelumnya");
+            const isH1 = isMasukTanggalSebelumnya(leg.tanggal_laporan_premi);
             const label = isH1 ? "H-1 (Tgl Sebelumnya)" : "Sesuai Tanggal Input";
             const cls = isH1 ? "badge-tgl-h1" : "badge-tgl-normal";
             return `<div class="leg-line"><span class="badge-tgl-premi ${cls}">${label}</span></div>`;
@@ -928,6 +868,28 @@
       }
     }
 
+    async function applyReorderToSupabase(updates) {
+      const urutanCounter = {};
+      const ops = updates.map(u => {
+        const newUrutan = Number(u.urutan);
+        const count = urutanCounter[newUrutan] || 0;
+        urutanCounter[newUrutan] = count + 1;
+        const subSuffix = String.fromCharCode(97 + count);
+
+        return window.db
+          .from("master_template_dinasan")
+          .update({
+            urutan: newUrutan,
+            urutan_data: `${newUrutan}${subSuffix}`
+          })
+          .eq("id", Number(u.rowIndex));
+      });
+
+      const results = await Promise.all(ops);
+      const firstErr = results.find(r => r.error)?.error;
+      if (firstErr) throw firstErr;
+    }
+
     async function commitPendingOrderChanges() {
       if (isSavingOrder || !hasPendingOrderChanges) return;
       isSavingOrder = true;
@@ -942,27 +904,18 @@
       Swal.fire({ title: "Menyimpan Perubahan Urutan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
       try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "reorderMasterTemplate", updates })
-        });
-        const json = await res.json();
-        if (json.status === "success") {
-          captureInitialOrderSnapshot();
-          renderFilteredTable();
-          Swal.fire({ icon: "success", title: "Tersimpan", text: "Perubahan urutan berhasil disimpan.", timer: 1200, showConfirmButton: false });
-        } else {
-          Swal.fire("Gagal Menyimpan Urutan", json.message || "Terjadi kesalahan.", "error");
-        }
+        await applyReorderToSupabase(updates);
+        captureInitialOrderSnapshot();
+        renderFilteredTable();
+        Swal.fire({ icon: "success", title: "Tersimpan", text: "Perubahan urutan berhasil disimpan.", timer: 1200, showConfirmButton: false });
       } catch (err) {
         console.error(err);
-        Swal.fire("Error", "Gagal menyinkronkan urutan ke server.", "error");
+        Swal.fire("Gagal Menyimpan Urutan", err.message || "Terjadi kesalahan.", "error");
       } finally {
         isSavingOrder = false;
       }
     }
 
-    // Helper sinkronisasi urutan setelah tambah/edit/hapus item di modal
     async function syncCurrentOrderSilently() {
       let seq = 1;
       const updates = [];
@@ -972,19 +925,9 @@
         });
       });
       if (updates.length === 0) return;
-      await fetch(API_URL, {
-        method: "POST",
-        body: JSON.stringify({ action: "reorderMasterTemplate", updates })
-      });
+      await applyReorderToSupabase(updates);
       await loadMasterTemplateData();
     }
-
-    window.addEventListener("beforeunload", function (e) {
-      if (hasPendingOrderChanges) {
-        e.preventDefault();
-        e.returnValue = "";
-      }
-    });
 
     async function loadMasterTemplateData() {
       const tbody = document.getElementById("masterTableBody");
@@ -993,28 +936,59 @@
       }
 
       try {
-        const res = await fetch(`${API_URL}?action=getMasterTemplateRaw`);
-        const result = await res.json();
+        const { data, error } = await window.db
+          .from("master_template_dinasan")
+          .select("*")
+          .order("urutan", { ascending: true })
+          .order("id", { ascending: true });
 
-        if (result.status === "success") {
-          RAW_MASTER_ROWS = Array.isArray(result.data) ? result.data : [];
-          AVAILABLE_VERSIONS = Array.isArray(result.versions) && result.versions.length > 0
-            ? result.versions
-            : ["DEFAULT"];
-          populateVersionDropdown();
-          const sel = document.getElementById("selectVersionFilter");
-          if (sel) sel.dataset.lastValidVersion = sel.value;
-          captureInitialOrderSnapshot();
-          renderFilteredTable();
-        } else {
-          tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; text-align: center; color: #ef4444;">${escapeHtml(result.message || "Gagal memuat data.")}</td></tr>`;
-        }
+        if (error) throw error;
+
+        const versionsSet = new Set(["DEFAULT"]);
+        RAW_MASTER_ROWS = (data || []).map((r, i) => {
+          const tglAktifStd = String(r.tanggal_aktif || "").trim();
+          versionsSet.add(tglAktifStd || "DEFAULT");
+
+          const kaMas = String(r.no_ka_mas || "").trim();
+          const relMas = String(r.relasi_mas || "").trim();
+          const kaAsmas = String(r.no_ka_asmas || r.no_ka_mas || "").trim();
+          const relAsmas = String(r.relasi_asmas || r.relasi_mas || "").trim();
+          const laporanDinas = String(r.laporan_dinas || "AWAL").trim().toUpperCase() === "AKHIR" ? "AKHIR" : "AWAL";
+          const tglLaporanPremi = isMasukTanggalSebelumnya(r.tanggal_laporan_premi)
+            ? "H-1"
+            : "Sesuai Tanggal Input";
+
+          return {
+            rowIndex: r.id,
+            no_dinasan: String(r.no_dinasan || "").trim(),
+            no_ka: kaMas || kaAsmas,
+            relasi: relMas || relAsmas,
+            no_ka_mas: kaMas,
+            relasi_mas: relMas,
+            rate_mas: Number(r.rate_mas) || 0,
+            no_ka_asmas: kaAsmas,
+            relasi_asmas: relAsmas,
+            rate_asmas: Number(r.rate_asmas) || 0,
+            keterangan_default: String(r.keterangan_default || "").trim(),
+            urutan_data: String(r.urutan_data || "").trim(),
+            urutan: Number(r.urutan) || (9999 + i),
+            laporan_dinas: laporanDinas,
+            tanggal_aktif: tglAktifStd,
+            tanggal_laporan_premi: tglLaporanPremi
+          };
+        });
+
+        AVAILABLE_VERSIONS = Array.from(versionsSet).sort();
+        populateVersionDropdown();
+        const sel = document.getElementById("selectVersionFilter");
+        if (sel) sel.dataset.lastValidVersion = sel.value;
+        captureInitialOrderSnapshot();
+        renderFilteredTable();
       } catch (err) {
         console.error(err);
-        tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; text-align: center; color: #ef4444;">Kesalahan jaringan saat memuat data.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; text-align: center; color: #ef4444;">${escapeHtml(err.message || "Gagal memuat data dari Supabase.")}</td></tr>`;
       }
     }
-
     // =========================================================================
     // MODAL TAMBAH / EDIT DINASAN (MULTI LEG)
     // =========================================================================
@@ -1028,9 +1002,8 @@
       const premiAsmas = formatRupiahInput(legData.rate_asmas || 0);
 
       const legStage = String(legData.laporan_dinas || "AWAL").trim().toUpperCase();
-      const legIsH1 = String(legData.tanggal_laporan_premi || "").toLowerCase().includes("sebelumnya")
-        || String(legData.tanggal_laporan_premi || "").trim().toUpperCase() === "H-1";
-
+      const legIsH1 = isMasukTanggalSebelumnya(legData.tanggal_laporan_premi);        
+      
       return `
         <div class="leg-card-box" id="legBox_${legIndex}" data-leg-index="${legIndex}">
           <div class="leg-card-header">
@@ -1222,31 +1195,76 @@
         Swal.fire({ title: "Menyimpan Master Dinasan...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
         try {
-          const response = await fetch(API_URL, {
-            method: "POST",
-            body: JSON.stringify({
-              action: "saveMasterTemplateItem",
-              ...res.value
-            })
-          });
-          const json = await response.json();
+          const payload = res.value;
+          const noDinasan = String(payload.no_dinasan || "").trim().toUpperCase();
+          const keteranganDef = String(payload.keterangan_default || "").trim().toUpperCase();
+          const tglAktifStr = String(payload.tanggal_aktif || "").trim();
+          const baseUrutan = Number(payload.urutan) || (RAW_MASTER_ROWS.length + 1);
+          const oldIds = (payload.rowIndices || []).map(Number).filter(Boolean);
 
-          if (json.status === "success") {
-            await loadMasterTemplateData();
-            const savedVer = res.value.tanggal_aktif || "DEFAULT";
-            const sel = document.getElementById("selectVersionFilter");
-            if (sel && Array.from(sel.options).some(o => o.value === savedVer)) {
-              sel.value = savedVer;
-              renderFilteredTable();
-            }
-            await syncCurrentOrderSilently();
-            Swal.fire({ icon: "success", title: "Berhasil", text: json.message, timer: 1200, showConfirmButton: false });
-          } else {
-            Swal.fire("Gagal", json.message || "Gagal menyimpan data.", "error");
+          const normalizedLegs = (payload.legs || []).map(leg => {
+            const kaMas = normalizeKaCode(leg.no_ka_mas || leg.no_ka || "");
+            const kaAsmas = normalizeKaCode(leg.no_ka_asmas || leg.no_ka || kaMas);
+            const relMas = String(leg.relasi_mas || leg.relasi || "").trim().toUpperCase();
+            const relAsmas = String(leg.relasi_asmas || leg.relasi || relMas).trim().toUpperCase();
+            const legLaporan = String(leg.laporan_dinas || payload.laporan_dinas || "AWAL").trim().toUpperCase() === "AKHIR" ? "AKHIR" : "AWAL";
+            const legTglPremi = isMasukTanggalSebelumnya(leg.tanggal_laporan_premi)
+              ? "H-1"
+              : "Sesuai Tanggal Input";
+
+            return {
+              kaMas, relMas, rateMas: Number(leg.rate_mas) || 0,
+              kaAsmas, relAsmas, rateAsmas: Number(leg.rate_asmas) || 0,
+              laporanDinas: legLaporan, tglLaporanPremi: legTglPremi
+            };
+          }).filter(l => l.kaMas || l.kaAsmas);
+
+         const newRows = normalizedLegs.map((leg, idx) => {
+            const subKode = normalizedLegs.length > 1 ? String.fromCharCode(97 + idx) : "";
+            return {
+              no_dinasan: noDinasan,
+              no_ka_mas: leg.kaMas,
+              relasi_mas: leg.relMas,
+              rate_mas: leg.rateMas,
+              no_ka_asmas: leg.kaAsmas,
+              relasi_asmas: leg.relAsmas,
+              rate_asmas: leg.rateAsmas,
+              keterangan_default: keteranganDef,
+              urutan_data: `${baseUrutan}${subKode}`,
+              urutan: baseUrutan + idx,
+              laporan_dinas: leg.laporanDinas,
+              tanggal_aktif: tglAktifStr,
+              tanggal_laporan_premi: leg.tglLaporanPremi
+            };
+          });
+
+          // 1. Insert baris baru dulu
+          const { error: insErr } = await window.db
+            .from("master_template_dinasan")
+            .insert(newRows);
+          if (insErr) throw insErr;
+
+          // 2. Hapus baris lama hanya setelah insert berhasil
+          if (oldIds.length > 0) {
+            const { error: delErr } = await window.db
+              .from("master_template_dinasan")
+              .delete()
+              .in("id", oldIds);
+            if (delErr) throw delErr;
           }
+
+          await loadMasterTemplateData();
+          const savedVer = tglAktifStr || "DEFAULT";
+          const sel = document.getElementById("selectVersionFilter");
+          if (sel && Array.from(sel.options).some(o => o.value === savedVer)) {
+            sel.value = savedVer;
+            renderFilteredTable();
+          }
+          await syncCurrentOrderSilently();
+          Swal.fire({ icon: "success", title: "Berhasil", text: `Template dinasan ${noDinasan} berhasil disimpan.`, timer: 1200, showConfirmButton: false });
         } catch (err) {
           console.error(err);
-          Swal.fire("Error", "Gagal terhubung ke server.", "error");
+          Swal.fire("Gagal", err.message || "Gagal menyimpan ke Supabase.", "error");
         }
       });
     }
@@ -1271,25 +1289,19 @@
       Swal.fire({ title: "Menghapus...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
       try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "deleteMasterTemplateItem",
-            rowIndices: item.rowIndices
-          })
-        });
-        const json = await res.json();
+        const { error } = await window.db
+          .from("master_template_dinasan")
+          .delete()
+          .in("id", item.rowIndices.map(Number));
 
-        if (json.status === "success") {
-          await loadMasterTemplateData();
-          await syncCurrentOrderSilently();
-          Swal.fire({ icon: "success", title: "Terhapus", text: json.message, timer: 1200, showConfirmButton: false });
-        } else {
-          Swal.fire("Gagal", json.message || "Gagal menghapus data.", "error");
-        }
+        if (error) throw error;
+
+        await loadMasterTemplateData();
+        await syncCurrentOrderSilently();
+        Swal.fire({ icon: "success", title: "Terhapus", text: "Template dinasan berhasil dihapus.", timer: 1200, showConfirmButton: false });
       } catch (err) {
         console.error(err);
-        Swal.fire("Error", "Gagal menghapus data di server.", "error");
+        Swal.fire("Error", err.message || "Gagal menghapus data di server.", "error");
       }
     }
 
@@ -1344,32 +1356,62 @@
         Swal.fire({ title: "Menyalin Versi...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
         try {
-          const response = await fetch(API_URL, {
-            method: "POST",
-            body: JSON.stringify({
-              action: "duplicateMasterVersion",
-              ...res.value
-            })
-          });
-          const json = await response.json();
+          const { sourceVersion, targetDate } = res.value;
+          const isTargetExists = RAW_MASTER_ROWS.some(
+            r => (r.tanggal_aktif || "DEFAULT") === targetDate
+          );
+          if (isTargetExists) {
+            Swal.fire("Gagal", `Versi tanggal aktif ${targetDate} sudah ada. Pilih tanggal lain atau edit langsung versi tersebut.`, "error");
+            return;
+          }
 
-          if (json.status === "success") {
-            await Swal.fire("Berhasil", json.message, "success");
-            await loadMasterTemplateData();
-            const sel = document.getElementById("selectVersionFilter");
-            if (sel && Array.from(sel.options).some(o => o.value === res.value.targetDate)) {
-              sel.value = res.value.targetDate;
-              renderFilteredTable();
-            }
-          } else {
-            Swal.fire("Gagal", json.message || "Gagal menyalin versi.", "error");
+          const sourceRows = RAW_MASTER_ROWS.filter(
+            r => (r.tanggal_aktif || "DEFAULT") === sourceVersion
+          );
+          if (sourceRows.length === 0) {
+            Swal.fire("Gagal", "Tidak ada data pada versi sumber yang dipilih.", "error");
+            return;
+          }
+
+          const rowsToCopy = sourceRows.map(r => ({
+            no_dinasan: r.no_dinasan,
+            no_ka_mas: r.no_ka_mas,
+            relasi_mas: r.relasi_mas,
+            rate_mas: r.rate_mas,
+            no_ka_asmas: r.no_ka_asmas,
+            relasi_asmas: r.relasi_asmas,
+            rate_asmas: r.rate_asmas,
+            keterangan_default: r.keterangan_default,
+            urutan_data: r.urutan_data,
+            urutan: r.urutan,
+            laporan_dinas: r.laporan_dinas,
+            tanggal_aktif: targetDate,
+            tanggal_laporan_premi: isMasukTanggalSebelumnya(r.tanggal_laporan_premi)
+              ? "H-1"
+              : "Sesuai Tanggal Input"
+          }));
+
+          const { error } = await window.db
+            .from("master_template_dinasan")
+            .insert(rowsToCopy);
+          if (error) throw error;
+
+          await Swal.fire("Berhasil", `Berhasil menyalin ${rowsToCopy.length} baris ke tanggal aktif ${targetDate}.`, "success");
+          await loadMasterTemplateData();
+          const sel = document.getElementById("selectVersionFilter");
+          if (sel && Array.from(sel.options).some(o => o.value === targetDate)) {
+            sel.value = targetDate;
+            renderFilteredTable();
           }
         } catch (err) {
           console.error(err);
-          Swal.fire("Error", "Gagal terhubung ke server.", "error");
+          Swal.fire("Error", err.message || "Gagal terhubung ke Supabase.", "error");
         }
       });
     }
+    window.initPageData = function (user) {
+      loadMasterTemplateData();
+    };
   </script>
 </body>
 </html>

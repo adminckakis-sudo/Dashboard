@@ -179,7 +179,7 @@
                             </thead>
                             <tbody id="tablePerpanjanganBody">
                                 <tr>
-                                    <td colspan="11" class="loading-state">Memuat data real-time dari Google Spreadsheet...</td>
+                                    <td colspan="11" class="loading-state">Memuat data...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -245,7 +245,18 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/supabase-config.js"></script>
+
     <script>
+        function escapeHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
         (function() {
             const isSubfolder = /\/(personel|cuti|sertifikasi|penyelia-dinas|admin)\//.test(window.location.pathname);
             const iconUrl = (isSubfolder ? '../' : './') + 'favicon.ico';
@@ -257,6 +268,180 @@
             }
             link.href = iconUrl;
         })();
+
+        async function fetchSupabaseProgressData() {
+    const db = window.supabaseClient;
+    const tbodyPerpanjangan = document.getElementById('tablePerpanjanganBody');
+    const tbodyBaru = document.getElementById('tablePengajuanBaruBody');
+
+    if (!db) return;
+
+    try {
+        // 1. Ambil antrean aktif dari progress_pengajuan_asp (pakai kolom 'jenis', bukan 'jenis_pengajuan')
+        const [progressRes, masterRes] = await Promise.all([
+            db
+                .from('progress_pengajuan_asp')
+                .select(`
+                    id,
+                    nipp,
+                    tingkat,
+                    jenis,
+                    habis_masa_berlaku,
+                    refresh,
+                    diajukan,
+                    disetujui_mt,
+                    uji_sertifikasi,
+                    hasil,
+                    terima_smartcard,
+                    expired_baru,
+                    pegawai (
+                        nama,
+                        kedudukan
+                    )
+                `)
+                .eq('terima_smartcard', false)
+                .order('habis_masa_berlaku', { ascending: true }),
+            db
+                .from('pegawai')
+                .select('nipp, nama, kedudukan, status_aktif, sertifikasi_asp(tingkat, tanggal_berlaku_sd)')
+                .eq('status_aktif', true)
+                .ilike('kedudukan', '%KIS%')
+        ]);
+
+        if (progressRes.error) throw progressRes.error;
+        if (masterRes.error) throw masterRes.error;
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const perpMap = new Map();
+        const listBaru = [];
+
+        (progressRes.data || []).forEach(row => {
+            const nippClean = String(row.nipp || '').trim();
+            if (!nippClean) return;
+
+            const jenis = String(row.jenis || 'BARU').toUpperCase().trim();
+            if (jenis === 'BARU') {
+                listBaru.push(row);
+            } else {
+                perpMap.set(nippClean, row);
+            }
+        });
+
+        // 2. Pastikan pegawai Kisaran dengan masa berlaku < 2 tahun (< 730 hari) juga langsung tampil
+        (masterRes.data || []).forEach(p => {
+            const nippClean = String(p.nipp || '').trim();
+            const cert = Array.isArray(p.sertifikasi_asp) ? p.sertifikasi_asp[0] : p.sertifikasi_asp;
+            if (!nippClean || !cert?.tanggal_berlaku_sd) return;
+
+            const expObj = new Date(cert.tanggal_berlaku_sd + 'T00:00:00');
+            if (isNaN(expObj.getTime())) return;
+
+            const diffDays = Math.ceil((expObj.getTime() - today.getTime()) / (1000 * 3600 * 24));
+            if (diffDays < 730 && !perpMap.has(nippClean)) {
+                perpMap.set(nippClean, {
+                    nipp: nippClean,
+                    tingkat: cert.tingkat || 'PERTAMA',
+                    jenis: 'PERPANJANGAN',
+                    habis_masa_berlaku: cert.tanggal_berlaku_sd,
+                    refresh: false,
+                    diajukan: false,
+                    disetujui_mt: false,
+                    uji_sertifikasi: false,
+                    hasil: 'PROSES',
+                    terima_smartcard: false,
+                    pegawai: { nama: p.nama, kedudukan: p.kedudukan }
+                });
+            }
+        });
+
+        const listPerpanjangan = Array.from(perpMap.values()).sort((a, b) => {
+            const da = a.habis_masa_berlaku ? new Date(a.habis_masa_berlaku).getTime() : Number.MAX_SAFE_INTEGER;
+            const dbTime = b.habis_masa_berlaku ? new Date(b.habis_masa_berlaku).getTime() : Number.MAX_SAFE_INTEGER;
+            return da - dbTime;
+        });
+
+        // 3. Render Tabel Progress Perpanjangan
+        tbodyPerpanjangan.innerHTML = '';
+        listPerpanjangan.forEach((item, idx) => {
+            const nama = String(item.pegawai?.nama || '-').toUpperCase();
+            const nipp = String(item.nipp || '-').trim();
+            const hasilText = String(item.hasil || 'PROSES').toUpperCase();
+            const isLulus = hasilText === 'LULUS' || hasilText === 'KOMPETEN';
+
+            tbodyPerpanjangan.innerHTML += `
+                    <tr onclick="viewCertificate('${escapeHtml(nipp)}', '${escapeHtml(nama)}')">
+                    <td class="cell-center">${idx + 1}</td>
+                    <td style="font-weight: 600;">${escapeHtml(nama)}</td>
+                    <td class="cell-center" style="font-family: monospace;">${escapeHtml(nipp)}</td>
+                    <td class="cell-center">${escapeHtml(String(item.tingkat || '-').toUpperCase())}</td>
+                    <td class="cell-center">${escapeHtml(formatDateVerbose(item.habis_masa_berlaku))}</td>
+                    <td class="cell-center">${checkMark(item.refresh)}</td>
+                    <td class="cell-center">${checkMark(item.diajukan)}</td>
+                    <td class="cell-center">${checkMark(item.disetujui_mt)}</td>
+                    <td class="cell-center">${checkMark(item.uji_sertifikasi)}</td>
+                    <td class="cell-center">${isLulus ? '<span class="badge-lulus">LULUS</span>' : `<span class="badge-proses">${escapeHtml(hasilText)}</span>`}</td>                    <td class="cell-center ${item.terima_smartcard ? 'cell-green' : ''}">${checkMark(item.terima_smartcard)}</td>
+                </tr>
+            `;
+        });
+
+        if (listPerpanjangan.length === 0) {
+            tbodyPerpanjangan.innerHTML = `
+                <tr>
+                    <td colspan="11" class="cell-center" style="padding: 20px; color: var(--text-muted);">
+                        Belum ada data progress perpanjangan sertifikasi.
+                    </td>
+                </tr>
+            `;
+        }
+        document.getElementById('count-perpanjangan').innerText = `${listPerpanjangan.length} Berkas`;
+
+        // 4. Render Tabel Pengajuan Baru
+        tbodyBaru.innerHTML = '';
+        listBaru.forEach((item, idx) => {
+            const nama = String(item.pegawai?.nama || '-').toUpperCase();
+            const nipp = String(item.nipp || '-').trim();
+            const hasilText = String(item.hasil || 'PROSES').toUpperCase();
+            const isLulus = hasilText === 'LULUS' || hasilText === 'KOMPETEN';
+
+            tbodyBaru.innerHTML += `
+                    <tr>
+                    <td class="cell-center">${idx + 1}</td>
+                    <td style="font-weight: 600;">${escapeHtml(nama)}</td>
+                    <td class="cell-center" style="font-family: monospace;">${escapeHtml(nipp)}</td>
+                    <td class="cell-center">${escapeHtml(String(item.tingkat || 'PERTAMA').toUpperCase())}</td>
+                    <td class="cell-center">${checkMark(item.diajukan)}</td>
+                    <td class="cell-center">${checkMark(item.disetujui_mt)}</td>
+                    <td class="cell-center">${checkMark(item.uji_sertifikasi)}</td>
+                    <td class="cell-center">${isLulus ? '<span class="badge-lulus">LULUS</span>' : `<span class="badge-proses">${escapeHtml(hasilText)}</span>`}</td>
+                    <td class="cell-center ${item.terima_smartcard ? 'cell-green' : ''}">${checkMark(item.terima_smartcard)}</td>
+                </tr>
+            `;
+        });
+
+        if (listBaru.length === 0) {
+            tbodyBaru.innerHTML = `
+                <tr>
+                    <td colspan="9" class="cell-center" style="padding: 20px; color: var(--text-muted);">
+                        Belum ada pengajuan baru yang terdaftar.
+                    </td>
+                </tr>
+            `;
+        }
+        document.getElementById('count-pengajuan-baru').innerText = `${listBaru.length} Usulan`;
+
+    } catch (error) {
+        console.error("Gagal memuat data progress pengajuan:", error);
+        tbodyPerpanjangan.innerHTML = `
+            <tr>
+                <td colspan="11" class="loading-state" style="color: #ef4444;">
+                    Gagal mengambil data dari Supabase: ${escapeHtml(error.message || '')}
+                </td>
+            </tr>
+        `;
+    }
+}
 
         (function initSidebar() {
             const btnToggle = document.getElementById('btn-toggle-menu');
@@ -279,73 +464,6 @@
                 }
             });
         })();
-
-        const SPREADSHEET_ID = "1g4GYx89S9pRe4214Z7DKAPoFP84fP4JyUjCzp-THIBM";
-        const GID = "392940711";
-        const CSV_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID}`;
-
-        let rawData = [];
-
-        async function fetchSpreadsheetData() {
-            try {
-                const response = await fetch(CSV_URL);
-                const csvText = await response.text();
-                const rows = parseCSV(csvText);
-
-                rawData = rows.slice(1).map((row, index) => {
-                    if (!row || row.length === 0 || !row[1]) return null;
-                    const rawExpired = (row[6] && row[6].trim() !== '' && row[6].trim() !== '-')
-                        ? row[6].trim()
-                        : (row[5] ? row[5].trim() : '');
-
-                    return {
-                        no: index + 1,
-                        nama: row[1] ? row[1].trim() : '',
-                        nipp: row[2] ? row[2].trim() : '',
-                        jabatan: row[3] ? row[3].trim() : '',
-                        tingkat: row[4] ? row[4].trim() : '',
-                        exp: rawExpired ? formatDateToISO(rawExpired) : ''
-                    };
-                }).filter(item => item && item.nama !== '');
-
-                renderPerpanjanganTable();
-            } catch (error) {
-                console.error("Gagal memuat data dari Spreadsheet:", error);
-                document.getElementById('tablePerpanjanganBody').innerHTML = `
-                    <tr>
-                        <td colspan="11" class="loading-state" style="color: #ef4444;">
-                            Gagal mengambil data dari Google Spreadsheet.
-                        </td>
-                    </tr>
-                `;
-            }
-        }
-
-        function parseCSV(text) {
-            return text.split(/\r?\n/).map(line => {
-                const result = [];
-                let current = '';
-                let inQuotes = false;
-                for (let i = 0; i < line.length; i++) {
-                    const char = line[i];
-                    if (char === '"') {
-                        if (inQuotes && line[i + 1] === '"') {
-                            current += '"';
-                            i++;
-                        } else {
-                            inQuotes = !inQuotes;
-                        }
-                    } else if (char === ',' && !inQuotes) {
-                        result.push(current.trim());
-                        current = '';
-                    } else {
-                        current += char;
-                    }
-                }
-                result.push(current.trim());
-                return result;
-            });
-        }
 
         function formatDateToISO(dateStr) {
             if (!dateStr || dateStr === '-') return '';
@@ -404,97 +522,7 @@
             return `${day} ${months[d.getMonth()]} ${d.getFullYear()}`;
         }
 
-        function renderPerpanjanganTable() {
-            const tbody = document.getElementById('tablePerpanjanganBody');
-            tbody.innerHTML = '';
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            let count = 0;
-
-            rawData.forEach((item) => {
-                if (!item.exp) return;
-                const expDate = new Date(item.exp);
-                if (isNaN(expDate.getTime())) return;
-                const diffDays = Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
-
-                if (diffDays <= 730) {
-                    count++;
-                    const refresh = true;
-                    const diajukan = true;
-                    const disetujuiMT = diffDays <= 500;
-                    const ujiSertifikasi = diffDays <= 300;
-                    const lulus = diffDays <= 180;
-                    const terimaCard = diffDays <= 0;
-
-                    const row = `
-                        <tr onclick="viewCertificate('${item.nipp}', '${item.nama}')" title="Klik untuk melihat sertifikat ${item.nama}">
-                            <td class="cell-center">${count}</td>
-                            <td style="font-weight: 600;">${item.nama.toUpperCase()}</td>
-                            <td class="cell-center" style="font-family: monospace;">${item.nipp}</td>
-                            <td class="cell-center">${item.tingkat ? item.tingkat.toUpperCase() : '-'}</td>
-                            <td class="cell-center">${formatDateVerbose(item.exp)}</td>
-                            <td class="cell-center">${checkMark(refresh)}</td>
-                            <td class="cell-center">${checkMark(diajukan)}</td>
-                            <td class="cell-center">${checkMark(disetujuiMT)}</td>
-                            <td class="cell-center">${checkMark(ujiSertifikasi)}</td>
-                            <td class="cell-center">${lulus ? '<span class="badge-lulus">LULUS</span>' : '<span class="badge-proses">PROSES</span>'}</td>
-                            <td class="cell-center ${terimaCard ? 'cell-green' : ''}">${checkMark(terimaCard)}</td>
-                        </tr>
-                    `;
-                    tbody.innerHTML += row;
-                }
-            });
-
-            if (count === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="11" class="cell-center" style="padding: 20px; color: var(--text-muted);">
-                            Tidak ada sertifikat yang akan habis dalam waktu kurang dari 2 tahun.
-                        </td>
-                    </tr>
-                `;
-            }
-
-            document.getElementById('count-perpanjangan').innerText = `${count} Berkas`;
-        }
-
-        function renderPengajuanBaruTable() {
-            const tbody = document.getElementById('tablePengajuanBaruBody');
-            tbody.innerHTML = '';
-
-            const localPengajuan = JSON.parse(localStorage.getItem('pengajuanBaruList') || '[]');
-
-            if (localPengajuan.length === 0) {
-                tbody.innerHTML = `
-                    <tr>
-                        <td colspan="9" class="cell-center" style="padding: 20px; color: var(--text-muted);">
-                            Belum ada pengajuan baru yang diinput secara manual.
-                        </td>
-                    </tr>
-                `;
-                document.getElementById('count-pengajuan-baru').innerText = `0 Usulan`;
-                return;
-            }
-
-            localPengajuan.forEach((item, index) => {
-                const row = `
-                    <tr onclick="viewCertificate('${item.nipp}', '${item.nama}')" title="Klik untuk melihat dokumen ${item.nama}">
-                        <td class="cell-center">${index + 1}</td>
-                        <td style="font-weight: 600;">${(item.nama || '-').toUpperCase()}</td>
-                        <td class="cell-center" style="font-family: monospace;">${item.nipp || '-'}</td>
-                        <td class="cell-center">${(item.tingkat || 'PERTAMA').toUpperCase()}</td>
-                        <td class="cell-center">${checkMark(item.diajukan)}</td>
-                        <td class="cell-center">${checkMark(item.disetujuiMT)}</td>
-                        <td class="cell-center">${checkMark(item.ujiSertifikasi)}</td>
-                        <td class="cell-center"><span class="${item.hasil === 'LULUS' ? 'badge-lulus' : 'badge-proses'}">${item.hasil || 'PROSES'}</span></td>
-                        <td class="cell-center ${item.terimaSmartCard ? 'cell-green' : ''}">${checkMark(item.terimaSmartCard)}</td>
-                    </tr>
-                `;
-                tbody.innerHTML += row;
-            });
-
-            document.getElementById('count-pengajuan-baru').innerText = `${localPengajuan.length} Usulan`;
-        }
+        
 
         function viewCertificate(nipp, nama) {
             const certModal = document.getElementById('certModal');
@@ -546,8 +574,7 @@
             }
         });
 
-        fetchSpreadsheetData();
-        renderPengajuanBaruTable();
+        fetchSupabaseProgressData()
     </script>
 </body>
 </html>

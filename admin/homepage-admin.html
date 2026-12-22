@@ -53,24 +53,16 @@
 
         const TIMEOUT_LIMIT = 15 * 60 * 1000;
 
-        // DAFTAR EMAIL SUPER ADMIN YANG BERHAK MELAKUKAN VERIFIKASI AKUN BARU
-        const SUPER_ADMIN_EMAILS = [
-            "hadiwira745@gmail.com"
-        ];
-
         let currentUserIsSuperAdmin = false;
         let unsubscribePendingUsers = null;
 
         async function checkIsSuperAdmin(user) {
             if (!user) return false;
-            const userEmail = (user.email || "").trim().toLowerCase();
-            if (SUPER_ADMIN_EMAILS.some((e) => e.trim().toLowerCase() === userEmail)) {
-                return true;
-            }
             try {
                 const snap = await getDoc(doc(db, "users", user.uid));
-                return snap.exists() && snap.data().role === "superadmin";
+                return snap.exists() && String(snap.data().role || "").trim().toLowerCase() === "superadmin";
             } catch (e) {
+                console.error("Gagal memeriksa role superadmin:", e);
                 return false;
             }
         }
@@ -92,6 +84,16 @@
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#039;");
         }
+
+        document.getElementById("pendingUsersTableBody")?.addEventListener("click", (e) => {
+            const btnApprove = e.target.closest(".js-approve-user");
+            const btnReject = e.target.closest(".js-reject-user");
+            if (btnApprove) {
+                window.approveAdminUser(btnApprove.dataset.uid, btnApprove.dataset.email);
+            } else if (btnReject) {
+                window.rejectAdminUser(btnReject.dataset.uid, btnReject.dataset.email);
+            }
+        });
 
         // MUAT DAFTAR PERMINTAAN AKUN BARU SECARA REAL-TIME
         function listenPendingUsers() {
@@ -156,10 +158,10 @@
                             </td>
                             <td style="text-align: center;">
                                 <div class="action-btn-group">
-                                    <button type="button" class="btn-action-approve" onclick="approveAdminUser('${uid}', '${email}')">
+                                    <button type="button" class="btn-action-approve js-approve-user" data-uid="${escapeHtml(uid)}" data-email="${email}">
                                         Setujui
                                     </button>
-                                    <button type="button" class="btn-action-reject" onclick="rejectAdminUser('${uid}', '${email}')">
+                                    <button type="button" class="btn-action-reject js-reject-user" data-uid="${escapeHtml(uid)}" data-email="${email}">
                                         Tolak
                                     </button>
                                 </div>
@@ -269,25 +271,34 @@
                 updateLastActiveTimestamp();
 
                 const initUI = async () => {
-                    const adminEmailEl = document.getElementById("admin-email");
-                    if (adminEmailEl) adminEmailEl.textContent = user.email;
-                    
-                    const monitoringWidget = document.getElementById("widget-system-monitoring");
-                    const isPrimaryMonitorAdmin = (user.email || "").trim().toLowerCase() === "hadiwira745@gmail.com";
-                    if (monitoringWidget) {
-                        monitoringWidget.style.display = isPrimaryMonitorAdmin ? "flex" : "none";
-                    }
+                const adminEmailEl = document.getElementById("admin-email");
+                if (adminEmailEl) adminEmailEl.textContent = user.email;
 
-                    currentUserIsSuperAdmin = await checkIsSuperAdmin(user);
-                    const approvalSection = document.querySelector(".approval-panel");
+                currentUserIsSuperAdmin = await checkIsSuperAdmin(user);
 
-                    if (currentUserIsSuperAdmin) {
-                        if (approvalSection) approvalSection.style.display = "block";
-                        listenPendingUsers();
-                    } else {
-                        if (approvalSection) approvalSection.style.display = "none";
-                    }
-                };
+                const monitoringWidget = document.getElementById("widget-system-monitoring");
+                if (monitoringWidget) {
+                    monitoringWidget.style.display = currentUserIsSuperAdmin ? "flex" : "none";
+                }
+
+                const kelolaUserWidget = document.getElementById("widget-kelola-user");
+                if (kelolaUserWidget) {
+                    kelolaUserWidget.style.display = currentUserIsSuperAdmin ? "flex" : "none";
+                }
+
+                const sidebarKelolaUser = document.getElementById("sidebar-kelola-user");
+                if (sidebarKelolaUser) {
+                    sidebarKelolaUser.style.display = currentUserIsSuperAdmin ? "block" : "none";
+                }
+
+                const approvalSection = document.querySelector(".approval-panel");
+                if (currentUserIsSuperAdmin) {
+                    if (approvalSection) approvalSection.style.display = "block";
+                    listenPendingUsers();
+                } else {
+                    if (approvalSection) approvalSection.style.display = "none";
+                }
+            };
 
                 if (document.readyState === "loading") {
                     document.addEventListener("DOMContentLoaded", initUI, { once: true });
@@ -1003,6 +1014,30 @@
                             </svg>
                         </div>
                     </a>
+                    <a href="./kelola-user.html" id="widget-kelola-user" class="admin-menu-card" style="display: none;">
+                        <div>
+                            <div class="admin-card-top">
+                                <div class="admin-card-icon-box">
+                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                        <circle cx="8.5" cy="7" r="4"></circle>
+                                        <line x1="20" y1="8" x2="20" y2="14"></line>
+                                        <line x1="23" y1="11" x2="17" y2="11"></line>
+                                    </svg>
+                                </div>
+                                <span class="admin-card-tag">Akses Login</span>
+                            </div>
+                            <h2 class="admin-card-title">Kelola User Login (NIPP)</h2>
+                            <p class="admin-card-desc">Tambah, edit, aktif/nonaktifkan, dan hapus daftar NIPP yang diizinkan masuk ke portal.</p>
+                        </div>
+                        <div class="admin-card-footer">
+                            <span>Kelola Daftar NIPP</span>
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </div>
+                    </a>
 
                     <!-- WIDGET PENGATURAN KONFIGURASI SISTEM + PERINGATAN TAMBAHAN -->
                     <a href="./admin-config.html" class="admin-menu-card card-critical js-open-sysconfig">
@@ -1034,7 +1069,6 @@
                             </svg>
                         </div>
                     </a>
-                    <!-- WIDGET PEMANTAUAN SISTEM (KHUSUS hadiwira745@gmail.com) -->
                     <a href="./monitoring.html" id="widget-system-monitoring" class="admin-menu-card" style="display: none;">
                         <div>
                             <div class="admin-card-top">

@@ -6,10 +6,13 @@
   <title>Jadwal Dinasan — UPT Crew KA Kelas C Kisaran</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="apple-touch-icon" href="./favicon.ico" />
+  <link rel="apple-touch-icon" href="../favicon.ico" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="shortcut icon" href="../favicon.ico" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-config.js"></script>
+  <script src="../js/jadwal-supabase-service.js"></script>
   <style>
     :root {
       --kai-navy: #121d42;
@@ -1074,7 +1077,6 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4GQW0v95OHPM5UZ7vL-zT6F6UnZzw3kSTQ7lmYrbDbo7_C3a-JwAMa3qQBHTu0DcV/exec";
     const FETCH_TIMEOUT_MS = 20000;
 
     const KUPT_HARDCODE = {
@@ -1093,6 +1095,14 @@
       "Jul", "Ags", "Sep", "Okt", "Nov", "Des"
     ];
 
+    const SEC_C_LABELS = {
+      diklat: "DIKLAP/DIKLAT",
+      cuti: "CUTI",
+      csk: "CSK",
+      pembinaan: "PEMBINAAN",
+      sertifikasi: "SERTIFIKASI"
+    };
+
     let selectedTabKey = "today";
     let masterKodeOrder = new Map();
     let masterTotalRows = 0;
@@ -1100,6 +1110,21 @@
     let terkirimRecordsCache = [];
     let isLoadingData = false;
     let fetchErrorMessage = "";
+
+    let masterItems = [];
+    let masterByDateMap = new Map();
+    let masterStatusKaMap = new Map();
+    let masterLiburIndices = [];
+
+    function getSupabaseClient() {
+      if (window.JadwalSupabaseService && typeof window.JadwalSupabaseService.getClient === "function") {
+        return window.JadwalSupabaseService.getClient();
+      }
+      if (window.supabase && window.SUPABASE_URL && window.SUPABASE_ANON_KEY) {
+        return window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+      }
+      throw new Error("Klien Supabase belum terinisialisasi");
+    }
 
     function toIsoDate(dt) {
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
@@ -1295,33 +1320,7 @@
       });
     }
 
-    function resolveMasterSortOrder(kode, fallbackOrder) {
-      if (masterKodeOrder.size > 0) {
-        const k = String(kode || "").trim().toUpperCase();
-        if (masterKodeOrder.has(k)) return masterKodeOrder.get(k);
-      }
-      return 1000 + fallbackOrder;
-    }
-
-    function resolvePenyeliaSlot(r) {
-      const kat = String(r.kategori || "").trim().toUpperCase();
-      const kode = String(r.kode_dinasan || "").trim().toUpperCase();
-      const ka = String(r.nomor_ka || "").trim().toUpperCase();
-      const masterKa = masterPenyeliaMap.get(kode) || "";
-      const label = `${kat} ${ka} ${masterKa}`.toUpperCase();
-
-      const isPenyeliaCategory =
-        kat.includes("PENYELIA") ||
-        masterPenyeliaMap.has(kode) ||
-        ["DINAS PAGI", "DINAS SIANG", "DINAS MALAM"].some(k => ka.includes(k));
-
-      if (!isPenyeliaCategory) return null;
-      if (label.includes("DINAS PAGI")) return "pagi";
-      if (label.includes("DINAS SIANG")) return "siang";
-      if (label.includes("DINAS MALAM")) return "malam";
-      return null;
-    }
-
+    
 
     function onSigImgError(img) {
       const nipp = img.dataset.nipp || "";
@@ -1406,7 +1405,7 @@
           ${renderSheetHeaderHtml(formatHariTanggalHeader(targetIso))}
           <div class="loading-status-strip">
             <span class="mini-spinner"></span>
-            <span>Mengambil data jadwal dinasan dari server...</span>
+            <span>Mengambil data jadwal dinasan...</span>
           </div>
           <table class="o241-table">
             <thead>
@@ -1482,7 +1481,7 @@
           ? "Gagal Memuat Jadwal Dinasan"
           : "Jadwal Dinasan Belum Tersedia";
         const descText = fetchErrorMessage
-          ? `Terjadi gangguan koneksi atau server (${fetchErrorMessage}). Silakan klik Muat Ulang.`
+          ? `Terjadi gangguan koneksi atau database (${fetchErrorMessage}). Silakan klik Muat Ulang.`
           : `Dinasan Tanggal ${targetIso} (${tabPrefix.toLowerCase()}) belum valid atau belum dikirim.`;
 
         containerEl.innerHTML = `
@@ -1525,6 +1524,7 @@
             `;
           }).join("")
         : `<tr><td colspan="8" class="empty-state-desc" style="padding:8px;text-align:center;">Tidak ada dinasan reguler</td></tr>`;
+
       const klbRows = model.klb.length > 0
         ? model.klb.map(k => `
             <tr class="data-row">
@@ -1626,19 +1626,6 @@
       }
     }
 
-    let masterItems = [];
-    let masterByDateMap = new Map();
-    let masterStatusKaMap = new Map();
-    let masterLiburIndices = [];
-
-    const SEC_C_LABELS = {
-      diklat: "DIKLAP/DIKLAT",
-      cuti: "CUTI",
-      csk: "CSK",
-      pembinaan: "PEMBINAAN",
-      sertifikasi: "SERTIFIKASI"
-    };
-
     function extractPersonIdentity(rawVal) {
       const cleaned = String(rawVal || "").replace(/\s*\([^)]*\)/g, "").trim().toUpperCase();
       if (!cleaned) return { nama: "", nipp: "", key: "" };
@@ -1723,9 +1710,37 @@
       return 1000 + fallbackOrder;
     }
 
+    async function fetchMasterFromSupabase(dateIso) {
+    const svc = window.JadwalSupabaseService;
+    if (!svc) return null;
+
+    try {
+      if (typeof svc.fetchPolaMasterByDate === "function") {
+        const res = await svc.fetchPolaMasterByDate(dateIso);
+        const list = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+        if (list.length > 0) return list;
+      }
+      if (typeof svc.fetchPolaMasterAll === "function") {
+        const res = await svc.fetchPolaMasterAll();
+        const list = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+        if (list.length > 0) return list;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
     async function fetchMasterForSingleDate(dateIso) {
       const norm = normalizeIsoDate(dateIso);
       if (!norm) return [];
+
+      const sbMaster = await fetchMasterFromSupabase(norm);
+      if (Array.isArray(sbMaster) && sbMaster.length > 0) {
+        masterByDateMap.set(norm, sbMaster);
+        return sbMaster;
+      }
+
       try {
         const json = await fetchJsonWithTimeout(
           `${APPS_SCRIPT_URL}?action=get_master&tanggal=${encodeURIComponent(norm)}&_t=${Date.now()}`
@@ -1739,6 +1754,60 @@
       }
     }
 
+    function normalizePenyeliaSlot(rawSlot, labelText = "") {
+      const s = `${rawSlot || ""} ${labelText || ""}`.trim().toUpperCase();
+      if (s.includes("PAGI") || s === "4") return "pagi";
+      if (s.includes("SIANG") || s === "5") return "siang";
+      if (s.includes("MALAM") || s === "6") return "malam";
+      if (s.includes("KUPT")) return "kupt";
+      return null;
+    }
+
+    function resolvePenyeliaSlot(r) {
+      const kat = String(r?.kategori || "").trim().toUpperCase();
+      const kode = String(r?.kode_dinasan || r?.kode || "").trim().toUpperCase();
+      const ka = String(r?.nomor_ka || r?.nama_dinas || "").trim().toUpperCase();
+      const rawSlot = String(r?.slot_ttd || r?.slot || r?.shift || "").trim().toUpperCase();
+
+      const meta = masterPenyeliaMap.get(kode);
+      if (kat === "KA REGULER" && !meta) return null;
+
+      const isPenyeliaCategory = kat.includes("PENYELIA") || Boolean(meta);
+      if (!isPenyeliaCategory) return null;
+
+      const combined = `${rawSlot} ${meta?.slotTtd || ""} ${ka} ${meta?.namaDinas || ""}`.toUpperCase();
+      if (combined.includes("PAGI")) return "pagi";
+      if (combined.includes("SIANG")) return "siang";
+      if (combined.includes("MALAM")) return "malam";
+      if (combined.includes("KUPT")) return "kupt";
+      return meta?.slotTtd || null;
+    }
+
+    async function loadMasterPenyelia() {
+      const svc = window.JadwalSupabaseService;
+      if (!svc || typeof svc.fetchDatabaseDinasanPenyelia !== "function") return;
+
+      try {
+        const res = await svc.fetchDatabaseDinasanPenyelia();
+        const rows = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+        rows.forEach(item => {
+          const k = String(item.kode_dinasan || item.kode || "").trim().toUpperCase();
+          if (!k) return;
+          const namaDinas = String(item.nomor_ka || item.nama_dinas || item.jabatan || k).trim().toUpperCase();
+          const slotTtd = normalizePenyeliaSlot(
+            item.slot_ttd || item.slot || item.shift || item.posisi_ttd,
+            `${k} ${namaDinas}`
+          );
+          masterPenyeliaMap.set(k, {
+            kode: k,
+            namaDinas,
+            slotTtd,
+            isPrimaryTtd: Boolean(item.is_primary_ttd ?? item.primary_ttd ?? false)
+          });
+        });
+      } catch (_) {}
+    }
+
     async function loadMasterMetadata(datesObj) {
       const dates = datesObj || getTargetDates();
       masterByDateMap = new Map();
@@ -1749,7 +1818,8 @@
 
       const [listToday, listTomorrow] = await Promise.all([
         fetchMasterForSingleDate(dates.today),
-        fetchMasterForSingleDate(dates.tomorrow)
+        fetchMasterForSingleDate(dates.tomorrow),
+        loadMasterPenyelia()
       ]);
 
       masterItems = listToday;
@@ -1762,7 +1832,7 @@
       [...listToday, ...listTomorrow].forEach((item, idx) => {
         const k = String(item.kode_dinasan || item.kode || "").trim().toUpperCase();
         const kat = String(item.kategori || "").trim().toUpperCase();
-        const ka = String(item.nomor_ka || "").trim().toUpperCase();
+        const ka = String(item.nomor_ka || item.nama_dinas || "").trim().toUpperCase();
         if (!k) return;
 
         if (k === "LIBUR" || k.startsWith("LIBUR")) {
@@ -1771,253 +1841,84 @@
 
         if (
           kat.includes("PENYELIA") ||
-          ["DINAS PAGI", "DINAS SIANG", "DINAS MALAM"].some(s => ka.includes(s))
+          ["DINAS PAGI", "DINAS SIANG", "DINAS MALAM", "KUPT"].some(s => `${k} ${ka}`.includes(s))
         ) {
-          masterPenyeliaMap.set(k, ka || kat);
+          if (!masterPenyeliaMap.has(k)) {
+            masterPenyeliaMap.set(k, {
+              kode: k,
+              namaDinas: ka || kat || k,
+              slotTtd: normalizePenyeliaSlot(item.slot_ttd || item.slot || item.shift, `${k} ${ka}`),
+              isPrimaryTtd: Boolean(item.is_primary_ttd ?? false)
+            });
+          }
         }
       });
     }
 
-    function enrichGroupFromMaster(grp, masterGroups) {
-      if (!grp || grp.libur || grp.isManual || !masterGroups) return;
-      const kodeUpper = String(grp.kode || "").trim().toUpperCase();
-      const mg = masterGroups.get(kodeUpper);
-      if (!mg) return;
+    function normalizeCrewKey(nama, nipp) {
+      const cleanNipp = String(nipp || "").replace(/[^0-9A-Za-z]/g, "").trim().toUpperCase();
+      if (cleanNipp) return `NIPP:${cleanNipp}`;
 
-      const targetLen = Math.max(
-        mg.ka.length,
-        mg.lintas.length,
-        mg.mulai.length,
-        mg.habis.length,
-        1
-      );
-
-      const nextKa = [];
-      const nextLintas = [];
-      const nextMulai = [];
-      const nextHabis = [];
-
-      for (let i = 0; i < targetLen; i++) {
-        nextKa.push(String(mg.ka[i] || grp.ka[i] || "").trim());
-        nextLintas.push(String(mg.lintas[i] || grp.lintas[i] || "").trim());
-        nextMulai.push(String(mg.mulai[i] || grp.mulai[i] || "").trim());
-        nextHabis.push(String(mg.habis[i] || grp.habis[i] || "").trim());
-      }
-
-      grp.ka = nextKa;
-      grp.lintas = nextLintas;
-      grp.mulai = nextMulai;
-      grp.habis = nextHabis;
+      const cleanNama = String(nama || "")
+        .replace(/\s*\([^)]*\)\s*/g, " ")
+        .replace(/[^0-9A-Za-z\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toUpperCase();
+      return cleanNama ? `NAMA:${cleanNama}` : "";
     }
 
-    function buildTerkirimDayModel(tgl, allRecords) {
-      const targetNorm = normalizeIsoDate(tgl);
-      const dayRecords = dedupeRecords(
-        (Array.isArray(allRecords) ? allRecords : []).filter(r => normalizeIsoDate(r.tanggal) === targetNorm)
-      );
+    function dedupeLiburEntries(entries) {
+      const seenCrew = new Set();
+      const result = [];
 
-      if (dayRecords.length === 0) return null;
+      for (const entry of entries) {
+        const mKey = normalizeCrewKey(entry.masinis_nama, entry.masinis_nipp);
+        const aKey = normalizeCrewKey(entry.asisten_nama, entry.asisten_nipp);
 
-      const { orderMap, statusMap } = getMasterMapsForDate(targetNorm);
-      const masterGroups = buildMasterKodeGroups(targetNorm);
+        const mValid = mKey && !seenCrew.has(mKey) ? mKey : "";
+        const aValid = aKey && !seenCrew.has(aKey) ? aKey : "";
 
-      const groupMap = new Map();
-      const kodeToGroupKey = new Map();
-      const matchedMasterKodes = new Set();
-      const liburRows = [];
-      const klbRows = [];
-      const diklatCutiMap = new Map();
-      let catatanText = "";
+        if ((mKey && !mValid) && (aKey && !aValid)) continue;
+        if (!mKey && aKey && !aValid) continue;
+        if (!aKey && mKey && !mValid) continue;
 
-      const penyelia = {
-        pagi: { role: "PENYELIA DINAS PAGI", nama: "", nipp: "" },
-        siang: { role: "PENYELIA DINAS SIANG", nama: "", nipp: "" },
-        malam: { role: "PENYELIA DINAS MALAM", nama: "", nipp: "" },
-        kupt: { ...KUPT_HARDCODE }
-      };
+        if (mValid) seenCrew.add(mValid);
+        if (aValid) seenCrew.add(aValid);
 
-      let liburCounter = 0;
-
-      dayRecords.forEach((r, idx) => {
-        const kat = String(r.kategori || "").trim().toUpperCase();
-        const kode = String(r.kode_dinasan || "").trim().toUpperCase();
-        const isManualRecord = String(r.id_record || "").includes("_MANUAL");
-        const ka = String(r.nomor_ka || "").trim();
-        const lintas = String(r.lintas || "").trim();
-        const mulai = formatJamDisplay(r.mulai_dinas || "");
-        const habis = formatJamDisplay(r.habis_dinas || "");
-        const masinisStr = formatCrew(r.masinis_nama, r.masinis_nipp);
-        const asmasStr = formatCrew(r.asisten_nama, r.asisten_nipp);
-        const noUrut = Number(r.no_urut) || (idx + 1);
-
-        const pSlot = resolvePenyeliaSlot(r);
-        if (pSlot && penyelia[pSlot]) {
-          if (r.masinis_nama || r.masinis_nipp) {
-            penyelia[pSlot].nama = String(r.masinis_nama || "").trim();
-            penyelia[pSlot].nipp = String(r.masinis_nipp || "").trim();
-          }
-          if (kat.includes("PENYELIA")) return;
-        }
-
-        if (kat.includes("CATATAN")) {
-          const note = String(r.keterangan || r.nomor_ka || r.lintas || "").trim();
-          if (note) catatanText = catatanText ? `${catatanText}\n${note}` : note;
-          return;
-        }
-
-        const secCKey =
-          kat.includes("DIKLAT") || kat.includes("DIKLAP") ? "diklat" :
-          kat.includes("CUTI") ? "cuti" :
-          kat.includes("CSK") ? "csk" :
-          kat.includes("PEMBINAAN") ? "pembinaan" :
-          kat.includes("SERTIFIKASI") ? "sertifikasi" : null;
-
-        if (secCKey) {
-          const rowIdx = Math.max(1, noUrut);
-          if (!diklatCutiMap.has(rowIdx)) {
-            diklatCutiMap.set(rowIdx, { diklat: "", cuti: "", csk: "", pembinaan: "", sertifikasi: "" });
-          }
-          const personVal = masinisStr || asmasStr || String(r.keterangan || ka || "").trim();
-          if (personVal) {
-            diklatCutiMap.get(rowIdx)[secCKey] = personVal;
-          }
-          return;
-        }
-
-        if (kat.includes("KLB") || kat.includes("LUAR BIASA")) {
-          klbRows.push({
-            no: klbRows.length + 1,
-            kode: kode || "-",
-            ka: ka || "-",
-            lintas: lintas || "-",
-            mulai: mulai || "-",
-            habis: habis || "-",
-            masinis: masinisStr,
-            asmas: asmasStr
-          });
-          return;
-        }
-
-        const isLibur = kode === "LIBUR" || kode.startsWith("LIBUR") || ka.toUpperCase() === "LIBUR";
-        if (isLibur) {
-          liburRows.push({
-            libur: true,
-            kode: "LIBUR",
-            sortOrder: resolveMasterSortOrder(kode || "LIBUR", true, liburCounter++, noUrut, orderMap),
-            tieBreaker: noUrut,
-            masinis: masinisStr ? [masinisStr] : [],
-            asmas: asmasStr ? [asmasStr] : []
-          });
-          return;
-        }
-
-        if (kode) {
-          matchedMasterKodes.add(kode);
-        }
-
-        let groupKey;
-        if (!isManualRecord && kode) {
-          if (kodeToGroupKey.has(kode)) {
-            groupKey = kodeToGroupKey.get(kode);
-            const existingGrp = groupMap.get(groupKey);
-            if (masinisStr && existingGrp.masinis.length === 0) existingGrp.masinis.push(masinisStr);
-            if (asmasStr && existingGrp.asmas.length === 0) existingGrp.asmas.push(asmasStr);
-            return;
-          }
-          groupKey = `AUTO_KODE_${kode}`;
-          kodeToGroupKey.set(kode, groupKey);
-        } else {
-          const crewToken = `${String(r.masinis_nipp || r.masinis_nama || "").trim().toUpperCase()}_${String(r.asisten_nipp || r.asisten_nama || "").trim().toUpperCase()}`;
-          groupKey = `REG_${noUrut}_${crewToken}_${kode}_${idx}`;
-        }
-
-        if (!groupMap.has(groupKey)) {
-          groupMap.set(groupKey, {
-            libur: false,
-            isManual: isManualRecord,
-            kode: kode || "-",
-            statusKa: getKodeStatusKa(kode, statusMap),
-            sortOrder: resolveMasterSortOrder(kode, false, 0, noUrut, orderMap),
-            tieBreaker: noUrut,
-            ka: [],
-            lintas: [],
-            mulai: [],
-            habis: [],
-            masinis: [],
-            asmas: []
-          });
-        }
-
-        const grp = groupMap.get(groupKey);
-        grp.ka.push(ka);
-        grp.lintas.push(lintas);
-        grp.mulai.push(mulai);
-        grp.habis.push(habis);
-        if (masinisStr && !grp.masinis.includes(masinisStr)) grp.masinis.push(masinisStr);
-        if (asmasStr && !grp.asmas.includes(asmasStr)) grp.asmas.push(asmasStr);
-      });
-
-      groupMap.forEach(grp => enrichGroupFromMaster(grp, masterGroups));
-
-      masterGroups.forEach((mg, kodeUpper) => {
-        if (matchedMasterKodes.has(kodeUpper)) return;
-        groupMap.set(`MASTER_${kodeUpper}`, {
-          libur: false,
-          isManual: false,
-          kode: mg.kode,
-          statusKa: getKodeStatusKa(mg.kode, statusMap),
-          sortOrder: orderMap.has(kodeUpper) ? orderMap.get(kodeUpper) : mg.sortOrder,
-          tieBreaker: mg.tieBreaker,
-          ka: mg.ka.length > 0 ? [...mg.ka] : [""],
-          lintas: mg.lintas.length > 0 ? [...mg.lintas] : [""],
-          mulai: mg.mulai.length > 0 ? [...mg.mulai] : [""],
-          habis: mg.habis.length > 0 ? [...mg.habis] : [""],
-          masinis: [],
-          asmas: []
+        result.push({
+          ...entry,
+          masinis_nama: mValid ? entry.masinis_nama : "",
+          masinis_nipp: mValid ? entry.masinis_nipp : "",
+          asisten_nama: aValid ? entry.asisten_nama : "",
+          asisten_nipp: aValid ? entry.asisten_nipp : ""
         });
-      });
-
-      groupMap.forEach(grp => {
-        const k = String(grp.kode || "").trim().toUpperCase();
-        if (!grp.isManual && orderMap.has(k)) {
-          grp.sortOrder = orderMap.get(k);
-        }
-      });
-
-      const reguler = finalizeRowsWithExtraLiburAtBottom(
-        Array.from(groupMap.values()),
-        liburRows,
-        orderMap
-      );
-
-      const diklatCuti = Array.from(diklatCutiMap.entries())
-        .sort((a, b) => a[0] - b[0])
-        .map(([, val]) => val);
-
-      if (diklatCuti.length === 0) {
-        diklatCuti.push({ diklat: "", cuti: "", csk: "", pembinaan: "", sertifikasi: "" });
       }
 
-      const dayModel = {
-        hariTanggalHeader: formatHariTanggalHeader(targetNorm),
-        reguler,
-        klb: klbRows,
-        diklatCuti,
-        catatan: catatanText,
-        penyelia
-      };
-
-      syncRemoveAllSectionCPersonsFromSectionA(dayModel);
-      return dayModel;
+      return result;
     }
 
-    function normalizeLegTuple(ka, lintas, mulai, habis) {
-      return [
-        String(ka || "").trim().toUpperCase(),
-        String(lintas || "").trim().toUpperCase(),
-        formatJamDisplay(mulai || ""),
-        formatJamDisplay(habis || "")
-      ];
+    function buildMergedLiburRows(rawLiburList, masterLiburSlots = []) {
+      const cleanList = dedupeLiburEntries(rawLiburList);
+      const slotCount = Math.max(masterLiburSlots.length, 1);
+      const rows = [];
+
+      for (let i = 0; i < Math.max(cleanList.length, slotCount); i++) {
+        const src = cleanList[i] || {};
+        const masterRef = masterLiburSlots[Math.min(i, masterLiburSlots.length - 1)] || {};
+
+        rows.push({
+          libur: true,
+          kode: "LIBUR",
+          no_urut: masterRef.no_urut ?? src.no_urut ?? (i + 1),
+          masinis_nama: String(src.masinis_nama || "").trim(),
+          masinis_nipp: String(src.masinis_nipp || "").trim(),
+          asisten_nama: String(src.asisten_nama || "").trim(),
+          asisten_nipp: String(src.asisten_nipp || "").trim()
+        });
+      }
+
+      return rows;
     }
 
     function pushUniqueLeg(grp, ka, lintas, mulai, habis) {
@@ -2112,11 +2013,13 @@
 
         const pSlot = resolvePenyeliaSlot(r);
         if (pSlot && penyelia[pSlot]) {
-          if (r.masinis_nama || r.masinis_nipp) {
-            penyelia[pSlot].nama = String(r.masinis_nama || "").trim();
-            penyelia[pSlot].nipp = String(r.masinis_nipp || "").trim();
+          const pNama = String(r.masinis_nama || r.penyelia_nama || r.nama || "").trim();
+          const pNipp = String(r.masinis_nipp || r.penyelia_nipp || r.nipp || "").trim();
+          if (pNama || pNipp) {
+            penyelia[pSlot].nama = pNama;
+            penyelia[pSlot].nipp = pNipp;
           }
-          return;
+          if (kat.includes("PENYELIA")) return;
         }
 
         if (kat.includes("CATATAN")) {
@@ -2246,178 +2149,6 @@
       return dayModel;
     }
 
-    function buildTerkirimDayModel(tgl, allRecords) {
-      const targetNorm = normalizeIsoDate(tgl);
-      const dayRecords = dedupeRecords(
-        (Array.isArray(allRecords) ? allRecords : []).filter(r => normalizeIsoDate(r.tanggal) === targetNorm)
-      );
-
-      if (dayRecords.length === 0) return null;
-
-      const { orderMap, statusMap } = getMasterMapsForDate(targetNorm);
-      const masterGroups = buildMasterKodeGroups(targetNorm);
-
-      const groupMap = new Map();
-      const liburRows = [];
-      const klbRows = [];
-      const diklatCutiMap = new Map();
-      let catatanText = "";
-
-      const penyelia = {
-        pagi: { role: "PENYELIA DINAS PAGI", nama: "", nipp: "" },
-        siang: { role: "PENYELIA DINAS SIANG", nama: "", nipp: "" },
-        malam: { role: "PENYELIA DINAS MALAM", nama: "", nipp: "" },
-        kupt: { ...KUPT_HARDCODE }
-      };
-
-      let liburCounter = 0;
-
-      dayRecords.forEach((r, idx) => {
-        const kat = String(r.kategori || "").trim().toUpperCase();
-        const kode = String(r.kode_dinasan || "").trim().toUpperCase();
-        const ka = String(r.nomor_ka || "").trim();
-        const lintas = String(r.lintas || "").trim();
-        const mulai = formatJamDisplay(r.mulai_dinas || "");
-        const habis = formatJamDisplay(r.habis_dinas || "");
-        const masinisStr = formatCrew(r.masinis_nama, r.masinis_nipp);
-        const asmasStr = formatCrew(r.asisten_nama, r.asisten_nipp);
-        const noUrut = Number(r.no_urut) || (idx + 1);
-
-        const pSlot = resolvePenyeliaSlot(r);
-        if (pSlot && penyelia[pSlot]) {
-          if (r.masinis_nama || r.masinis_nipp) {
-            penyelia[pSlot].nama = String(r.masinis_nama || "").trim();
-            penyelia[pSlot].nipp = String(r.masinis_nipp || "").trim();
-          }
-          return;
-        }
-
-        if (kat.includes("CATATAN")) {
-          const note = String(r.keterangan || r.nomor_ka || r.lintas || "").trim();
-          if (note) catatanText = catatanText ? `${catatanText}\n${note}` : note;
-          return;
-        }
-
-        const secCKey =
-          kat.includes("DIKLAT") || kat.includes("DIKLAP") ? "diklat" :
-          kat.includes("CUTI") ? "cuti" :
-          kat.includes("CSK") ? "csk" :
-          kat.includes("PEMBINAAN") ? "pembinaan" :
-          kat.includes("SERTIFIKASI") ? "sertifikasi" : null;
-
-        if (secCKey) {
-          const rowIdx = Math.max(1, noUrut);
-          if (!diklatCutiMap.has(rowIdx)) {
-            diklatCutiMap.set(rowIdx, { diklat: "", cuti: "", csk: "", pembinaan: "", sertifikasi: "" });
-          }
-          const personVal = masinisStr || asmasStr || String(r.keterangan || ka || "").trim();
-          if (personVal) {
-            diklatCutiMap.get(rowIdx)[secCKey] = personVal;
-          }
-          return;
-        }
-
-        if (kat.includes("KLB") || kat.includes("LUAR BIASA")) {
-          klbRows.push({
-            no: klbRows.length + 1,
-            kode: kode || "-",
-            ka: ka || "-",
-            lintas: lintas || "-",
-            mulai: mulai || "-",
-            habis: habis || "-",
-            masinis: masinisStr,
-            asmas: asmasStr
-          });
-          return;
-        }
-
-        const isLibur = kode === "LIBUR" || kode.startsWith("LIBUR") || ka.toUpperCase() === "LIBUR";
-        if (isLibur) {
-          liburRows.push({
-            libur: true,
-            kode: "LIBUR",
-            sortOrder: resolveMasterSortOrder("LIBUR", true, liburCounter++, noUrut, orderMap),
-            tieBreaker: noUrut,
-            masinis: masinisStr ? [masinisStr] : [],
-            asmas: asmasStr ? [asmasStr] : []
-          });
-          return;
-        }
-
-        const groupKey = kode ? `AUTO_KODE_${kode}` : `ROW_${noUrut}_${idx}`;
-        if (!groupMap.has(groupKey)) {
-          groupMap.set(groupKey, {
-            libur: false,
-            kode: kode || "-",
-            statusKa: getKodeStatusKa(kode, statusMap),
-            sortOrder: resolveMasterSortOrder(kode, false, 0, noUrut, orderMap),
-            tieBreaker: noUrut,
-            ka: [],
-            lintas: [],
-            mulai: [],
-            habis: [],
-            masinis: [],
-            asmas: [],
-            _legSignatures: new Set()
-          });
-        }
-
-        const grp = groupMap.get(groupKey);
-        pushUniqueLeg(grp, ka, lintas, mulai, habis);
-        if (masinisStr && !grp.masinis.includes(masinisStr)) grp.masinis.push(masinisStr);
-        if (asmasStr && !grp.asmas.includes(asmasStr)) grp.asmas.push(asmasStr);
-      });
-
-      const coveredKodes = new Set();
-      groupMap.forEach(grp => {
-        enrichGroupFromMaster(grp, masterGroups);
-        coveredKodes.add(String(grp.kode || "").trim().toUpperCase());
-      });
-
-      masterGroups.forEach((mg, k) => {
-        if (!coveredKodes.has(k)) {
-          groupMap.set(`MASTER_${k}`, {
-            libur: false,
-            kode: mg.kode,
-            statusKa: getKodeStatusKa(mg.kode, statusMap),
-            sortOrder: mg.sortOrder,
-            tieBreaker: mg.tieBreaker,
-            ka: [...mg.ka],
-            lintas: [...mg.lintas],
-            mulai: [...mg.mulai],
-            habis: [...mg.habis],
-            masinis: [],
-            asmas: []
-          });
-        }
-      });
-
-      const reguler = finalizeRowsWithExtraLiburAtBottom(
-        Array.from(groupMap.values()),
-        liburRows,
-        orderMap
-      );
-
-      const diklatCuti = Array.from(diklatCutiMap.entries())
-        .sort((a, b) => a[0] - b[0])
-        .map(([, val]) => val);
-
-      if (diklatCuti.length === 0) {
-        diklatCuti.push({ diklat: "", cuti: "", csk: "", pembinaan: "", sertifikasi: "" });
-      }
-
-      const dayModel = {
-        hariTanggalHeader: formatHariTanggalHeader(targetNorm),
-        reguler,
-        klb: klbRows,
-        diklatCuti,
-        catatan: catatanText,
-        penyelia
-      };
-
-      syncRemoveAllSectionCPersonsFromSectionA(dayModel);
-      return dayModel;
-    }
     function buildMasterKodeGroups(dateIso = "") {
       const { list, orderMap } = dateIso
         ? getMasterMapsForDate(dateIso)
@@ -2484,36 +2215,54 @@
     }
 
     function finalizeRowsWithExtraLiburAtBottom(baseRows, liburRows, orderMap = masterKodeOrder) {
-      const normalizedLiburRows = pairLiburRows(liburRows);
-      const masterLiburSlotCount = Array.from((orderMap || masterKodeOrder).keys())
-        .filter(k => k === "LIBUR" || k.startsWith("LIBUR")).length;
-      const allowedLiburSlots = Math.max(masterLiburSlotCount, 1);
+      const activeOrderMap = orderMap || masterKodeOrder;
+      const masterLiburKeys = Array.from(activeOrderMap.keys())
+        .filter(k => k === "LIBUR" || k.startsWith("LIBUR"));
+      const masterLiburSlots = (masterLiburKeys.length > 0 ? masterLiburKeys : ["LIBUR"]).map((k, idx) => ({
+        no_urut: activeOrderMap.get(k) ?? (idx + 1)
+      }));
 
-      const anchoredLibur = [];
-      const extraLibur = [];
-
-      normalizedLiburRows.forEach((row, i) => {
-        if (i < allowedLiburSlots) {
-          anchoredLibur.push({ ...row, isExtraLibur: false });
-        } else {
-          extraLibur.push({ ...row, isExtraLibur: true });
-        }
+      const paired = pairLiburRows(liburRows);
+      const flattened = paired.map((row, idx) => {
+        const m = splitCrewString(row.masinis?.[0] || "");
+        const a = splitCrewString(row.asmas?.[0] || "");
+        return {
+          no_urut: row.no_urut ?? (idx + 1),
+          masinis_nama: m.nama,
+          masinis_nipp: m.nipp,
+          asisten_nama: a.nama,
+          asisten_nipp: a.nipp
+        };
       });
 
-      const merged = [...baseRows, ...anchoredLibur];
-      const maxRegularOrder = merged.reduce(
+      const mergedLibur = buildMergedLiburRows(flattened, masterLiburSlots);
+      const maxRegularOrder = baseRows.reduce(
         (maxOrd, r) => Math.max(maxOrd, Number(r.sortOrder) || 0),
         0
       );
 
-      extraLibur.forEach((row, idx) => {
-        merged.push({
-          ...row,
-          sortOrder: maxRegularOrder + 1 + idx,
-          tieBreaker: 9000 + idx * 0.01
-        });
+      const formattedLibur = mergedLibur.map((item, i) => {
+        const isExtra = i >= masterLiburSlots.length;
+        const mStr = formatCrew(item.masinis_nama, item.masinis_nipp);
+        const aStr = formatCrew(item.asisten_nama, item.asisten_nipp);
+        const anchorOrder = Number(masterLiburSlots[Math.min(i, masterLiburSlots.length - 1)]?.no_urut) || (i + 1);
+
+        return {
+          libur: true,
+          kode: "LIBUR",
+          isExtraLibur: isExtra,
+          sortOrder: isExtra ? (maxRegularOrder + 1 + (i - masterLiburSlots.length)) : anchorOrder,
+          tieBreaker: isExtra ? (9000 + i * 0.01) : (i + 1),
+          ka: ["LIBUR"],
+          lintas: [""],
+          mulai: [""],
+          habis: [""],
+          masinis: mStr ? [mStr] : [],
+          asmas: aStr ? [aStr] : []
+        };
       });
 
+      const merged = [...baseRows, ...formattedLibur];
       merged.sort((a, b) => (a.sortOrder - b.sortOrder) || (a.tieBreaker - b.tieBreaker));
 
       let seqNo = 1;
@@ -2522,6 +2271,80 @@
         return g;
       });
     }
+
+    function mapPublishRowToViewerRecord(r) {
+      if (!r || typeof r !== "object") return null;
+
+      const tanggal = normalizeIsoDate(r.tanggal);
+      const jabatan = String(r.jabatan || "").trim().toUpperCase();
+      const isAsisten = jabatan.includes("ASISTEN") || jabatan.includes("ASMAS");
+
+      // Jika baris sudah memiliki kolom masinis_nama / asisten_nama, gunakan langsung.
+      // Jika baris berasal dari format per-awak (nama, nipp, jabatan), petakan sesuai jabatan.
+      const hasCrewPairs = Boolean(r.masinis_nama || r.masinis_nipp || r.asisten_nama || r.asisten_nipp);
+      const masinis_nama = hasCrewPairs ? String(r.masinis_nama || "").trim() : (!isAsisten ? String(r.nama || "").trim() : "");
+      const masinis_nipp = hasCrewPairs ? String(r.masinis_nipp || "").trim() : (!isAsisten ? String(r.nipp || "").trim() : "");
+      const asisten_nama = hasCrewPairs ? String(r.asisten_nama || "").trim() : (isAsisten ? String(r.nama || "").trim() : "");
+      const asisten_nipp = hasCrewPairs ? String(r.asisten_nipp || "").trim() : (isAsisten ? String(r.nipp || "").trim() : "");
+
+      return {
+        ...r,
+        tanggal,
+        kategori: String(r.kategori || "KA REGULER").trim(),
+        no_urut: r.no_urut ?? r.urutan_crew ?? "",
+        kode_dinasan: String(r.kode_dinasan || "").trim(),
+        nomor_ka: String(r.nomor_ka || "").trim(),
+        lintas: String(r.lintas || "").trim(),
+        mulai_dinas: r.mulai_dinas || "",
+        habis_dinas: r.habis_dinas || "",
+        masinis_nama,
+        masinis_nipp,
+        asisten_nama,
+        asisten_nipp,
+        keterangan: String(r.keterangan || r.catatan || "").trim(),
+        status: "TERKIRIM",
+        is_draft: false
+      };
+    }
+
+    async function fetchTerkirimFromSupabase(datesObj) {
+      const svc = window.JadwalSupabaseService;
+      if (!svc || typeof svc.fetchPublishedByTanggal !== "function") {
+        throw new Error("Method fetchPublishedByTanggal tidak tersedia pada JadwalSupabaseService");
+      }
+
+      const targetDates = [datesObj.today, datesObj.tomorrow].filter(Boolean);
+      const results = await Promise.all(
+        targetDates.map(async (tgl) => {
+      const [resPub, resPenyelia] = await Promise.all([
+        svc.fetchPublishedByTanggal(tgl),
+        typeof svc.fetchPenyeliaTerkirimByTanggal === "function"
+          ? svc.fetchPenyeliaTerkirimByTanggal(tgl)
+          : Promise.resolve([])
+      ]);
+
+      const pubRows = Array.isArray(resPub)
+        ? resPub
+        : Array.isArray(resPub?.data)
+          ? resPub.data
+          : [];
+
+      const penyeliaRows = Array.isArray(resPenyelia)
+        ? resPenyelia
+        : Array.isArray(resPenyelia?.data)
+          ? resPenyelia.data
+          : [];
+
+      return [...pubRows, ...penyeliaRows];
+    })
+      );
+
+      return results
+        .flat()
+        .map(mapPublishRowToViewerRecord)
+        .filter(Boolean);
+    }
+
     async function refreshAllData() {
       if (isLoadingData) return;
       isLoadingData = true;
@@ -2536,23 +2359,19 @@
       if (icon) icon.classList.add("spin-icon");
 
       setAlertBanner("", "");
-      setSyncStatus("loading", "Memuat jadwal dinasan terbaru...");
+      setSyncStatus("loading", "Memuat jadwal dinasan...");
       updatePillUI();
       renderCurrentDayView();
 
       try {
         const dates = getTargetDates();
-        const [, json] = await Promise.all([
+        const [, rawList] = await Promise.all([
           loadMasterMetadata(dates),
-          fetchJsonWithTimeout(`${APPS_SCRIPT_URL}?mode=viewer&tanggal=${encodeURIComponent(dates.today)}&_t=${Date.now()}`)
+          fetchTerkirimFromSupabase(dates)
         ]);
 
-        if (!json || json.status !== "ok") {
-          throw new Error((json && json.message) || "Respon API tidak valid");
-        }
-
-        const rawList = Array.isArray(json.data) ? json.data : [];
-        terkirimRecordsCache = rawList
+        const list = Array.isArray(rawList) ? rawList : [];
+        terkirimRecordsCache = list
           .filter(isRecordTerkirim)
           .map(r => ({ ...r, tanggal: normalizeIsoDate(r.tanggal) }));
 
@@ -2560,11 +2379,11 @@
       } catch (err) {
         const errMsg = err && err.name === "AbortError"
           ? "Waktu koneksi habis (timeout)"
-          : (err && err.message ? err.message : "Gagal terhubung ke server");
+          : (err && err.message ? err.message : "Gagal terhubung");
         fetchErrorMessage = errMsg;
         terkirimRecordsCache = [];
         setSyncStatus("error", `Gagal memuat data • ${formatClockWIB()}`);
-        setAlertBanner("error", `Gagal mengambil jadwal dinasan dari server (${errMsg}).`);
+        setAlertBanner("error", `Gagal mengambil jadwal dinasan (${errMsg}).`);
       } finally {
         isLoadingData = false;
         if (btn) btn.disabled = false;

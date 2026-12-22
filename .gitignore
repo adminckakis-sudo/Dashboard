@@ -1,5 +1,7 @@
 # Folder Agen / Konfigurasi AI Lokal
 .agents/
+.antigravity/
+AGENTS.md
 
 # Sistem Operasi & File Sampah OS
 .DS_Store
@@ -23,9 +25,19 @@ node_modules/
 dist/
 build/
 
-# Playwright
+# Playwright & Testing
 /test-results/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+/tests/
+package.json
+package-lock.json
+playwright.config.js
+
+# Catatan Internal
+manajemen_pekerjaan .md
+
+# Supabase (hapus komentar # di bawah jika tidak ingin di-push ke GitHub)
+# /supabase/

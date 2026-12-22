@@ -11,7 +11,9 @@
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
   <link rel="shortcut icon" href="../favicon.ico">
   <link rel="apple-touch-icon" href="../favicon.ico">
-
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="../js/supabase-client.js"></script>
+  <script src="../js/premi-supabase-service.js"></script>
   <!-- Flatpickr CSS & JS (Format dd/mm/yyyy) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -247,6 +249,25 @@
     .btn-delete-row:hover {
       background-color: #dc2626;
     }
+    /* Baris Dinasan Berkonflik / Ganda */
+    .edit-table tr.row-duplicate {
+      background-color: #fef2f2 !important;
+    }
+    .edit-table tr.row-duplicate td:first-child {
+      box-shadow: inset 4px 0 0 #dc2626;
+      color: #991b1b;
+    }
+    .badge-dup-row {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 1px 6px;
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #ffffff;
+      background-color: #dc2626;
+      border-radius: 4px;
+      letter-spacing: 0.3px;
+    }
 
     @media (max-width: 768px) {
       .filter-card { padding: 14px; }
@@ -316,7 +337,7 @@
             </svg>
             <span class="sidebar-text">Laporan Dinas</span>
           </a>
-          <a href="./cetak.html" class="sidebar-item" title="Cetak Laporan Dinas">
+          <a href="./cetak-laporan-dinas.html" class="sidebar-item" title="Cetak Laporan Dinas">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -333,7 +354,7 @@
             </svg>
             <span class="sidebar-text">Report G43A</span>
           </a>
-          <a href="./premi.html" class="sidebar-item" title="Cetak Report G43A">
+          <a href="./cetak-laporan-premi.html" class="sidebar-item" title="Cetak Report G43A">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="6 9 6 2 18 2 18 9"></polyline>
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -492,7 +513,6 @@
       });
     }
 
-    const API_URL = "https://script.google.com/macros/s/AKfycbw-9fcXYIGwoZDP5UZExzNI_nWOdwGlM_j-8lRDn4PjIinkVD0Z6km_ohjiy5tDKSh6aQ/exec";
 
     let MASTER_CREW_KISARAN = [];
     let MASTER_PENYELIA_R = [];
@@ -501,6 +521,7 @@
     let loadedCurrentData = [];
     let lastUnregisteredList = [];
     let dirtyRowIndices = new Set();
+    let duplicateDinasanCodes = new Set();  
 
     // =========================================================================
     // KONTROL BANNER STATUS SYNC & PENANDA BARIS BELUM DISIMPAN
@@ -624,7 +645,21 @@
       const ul = document.getElementById("duplicateAlertList");
       if (!box || !ul) return;
 
-      const dupList = Array.isArray(list) ? list : [];
+      const SEREP_CODES = ["15", "16", "18", "20", "21"];
+      const dupList = (Array.isArray(list) ? list : []).filter(item => {
+        const d = String(item.no_dinasan || "").trim().toUpperCase();
+        if (!d) return false;
+        if (SEREP_CODES.includes(d)) return false;
+        if (d.includes("SEREP") || d === "KLB" || d.startsWith("KLB")) return false;
+        if (d === "LD" || d.startsWith("LD ") || d === "R") return false;
+        return true;
+      });
+
+      duplicateDinasanCodes = new Set(
+        dupList.map(item => String(item.no_dinasan || "").trim().toUpperCase())
+      );
+      applyDuplicateRowHighlight();
+
       if (dupList.length === 0) {
         box.style.display = "none";
         ul.innerHTML = "";
@@ -646,6 +681,30 @@
       }).join("");
       box.style.display = "block";
     }
+    function applyDuplicateRowHighlight() {
+      const tbody = document.getElementById("editTableBody");
+      if (!tbody) return;
+
+      loadedCurrentData.forEach((item, idx) => {
+        const tr = tbody.children[idx];
+        if (!tr) return;
+        const dCode = String(item.no_dinasan || "").trim().toUpperCase();
+        const isDup = duplicateDinasanCodes.has(dCode);
+
+        tr.classList.toggle("row-duplicate", isDup);
+
+        // Tambahkan/hapus badge kecil "GANDA" di kolom NO
+        const noTd = tr.children[0];
+        if (noTd) {
+          const oldBadge = noTd.querySelector(".badge-dup-row");
+          if (isDup && !oldBadge) {
+            noTd.insertAdjacentHTML("beforeend", `<br><span class="badge-dup-row">GANDA</span>`);
+          } else if (!isDup && oldBadge) {
+            oldBadge.remove();
+          }
+        }
+      });
+    }
 
     function closeTambahMenu() {
       const menu = document.getElementById("tambahDropdownMenu");
@@ -661,10 +720,10 @@
 
     async function fetchMasterCrew() {
       try {
-        const res = await fetch(`${API_URL}?action=getCrewKisaran`);
-        const result = await res.json();
-        if (result.status === "success" && Array.isArray(result.data)) {
-          MASTER_CREW_KISARAN = result.data;
+        const result = await window.PremiSupabaseService.getPenyeliaRList();
+        if (result.status === "success" && Array.isArray(result.data) && result.data.length > 0) {
+          MASTER_PENYELIA_R = result.data;
+          return;
         }
       } catch (err) {
         console.error("Gagal mengambil master data crew:", err);
@@ -673,12 +732,10 @@
 
     async function fetchMasterPenyeliaR() {
       try {
-        const res = await fetch(`${API_URL}?action=getPenyeliaRList`);
-        const result = await res.json();
-        if (result.status === "success" && Array.isArray(result.data) && result.data.length > 0) {
-          MASTER_PENYELIA_R = result.data;
-          return;
-        }
+        const result = await window.PremiSupabaseService.getPenyeliaRList();
+        if (Array.isArray(result.crew)) {
+            MASTER_CREW_KISARAN = filterCrewKisaranOnly(result.crew);
+          }
       } catch (err) {
         console.error("Gagal mengambil daftar Penyelia R:", err);
       }
@@ -841,8 +898,8 @@
           no_dinasan: g.no_dinasan,
           sortOrder: g.sortOrder,
           nama_display: kaDisplay ? `${g.no_dinasan} (${kaDisplay})` : g.no_dinasan,
-          ka_1: g.ka_mas || g.ka_asmas || "",
-          ka_2: g.ka_asmas || g.ka_mas || "",
+          ka_1: kaDisplay,
+          ka_2: kaDisplay,
           relasi: relDisplay,
           mas_p1: g.mas_p1 || g.mas_p2 || 0,
           asmas_p1: g.asmas_p1 || g.asmas_p2 || 0
@@ -853,12 +910,7 @@
     async function fetchMasterDinasan(tanggal = "") {
       try {
         const tglParam = tanggal || document.getElementById("inputTanggalEdit")?.value || "";
-        const queryUrl = tglParam
-          ? `${API_URL}?action=getMasterDinasan&tanggal=${encodeURIComponent(tglParam)}`
-          : `${API_URL}?action=getMasterDinasan`;
-        const res = await fetch(queryUrl);
-        const result = await res.json();
-
+        const result = await window.PremiSupabaseService.getMasterDinasan(tglParam);
         if (result.status === "success" && result.data) {
           applyRawMasterDinasanToMap(result.data);
         }
@@ -957,15 +1009,7 @@
       Swal.fire({ title: 'Mengubah Status Menjadi Terkirim...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
       try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "markAllTerkirimByDate",
-            tanggal: tanggal,
-            data: allPayloads
-          })
-        });
-        const result = await res.json();
+        const result = await window.PremiSupabaseService.markAllTerkirimByDate(tanggal);
 
         if (result.status === "success") {
           clearAllDirtyRows();
@@ -1058,7 +1102,7 @@
       renderEditTable(loadedCurrentData);
     }
 
-    async function loadEditData() {
+    async function loadEditData(preserveAlerts = false) {
       const tanggal = document.getElementById("inputTanggalEdit").value;
       if (!tanggal) {
         Swal.fire("Peringatan", "Pilih tanggal terlebih dahulu!", "warning");
@@ -1068,15 +1112,15 @@
       const tbody = document.getElementById("editTableBody");
       renderEditSpinner(tbody, "Memuat data dinasan...");
       try {
-        const res = await fetch(`${API_URL}?action=getDinasan&tanggal=${encodeURIComponent(tanggal)}`);
-        const result = await res.json();
+        const result = await window.PremiSupabaseService.getDinasan(tanggal);
 
         if (result.status === "success" && Array.isArray(result.data)) {
-          renderUnregisteredNotification(result.unregistered || []);
-          renderDuplicateDinasanNotification(result.duplicates || []); // <-- TAMBAHKAN INI
+          if (!preserveAlerts) {
+            renderUnregisteredNotification(result.unregistered || []);
+            renderDuplicateDinasanNotification(result.duplicates || []);
+          }
           deduplicateAndRenderRows(result.data);
-        }
-         else {
+        } else {
           tbody.innerHTML = `<tr><td colspan="11" style="padding: 24px; color: #ef4444; text-align: center;">Gagal memuat data.</td></tr>`;
         }
       } catch (err) {
@@ -1166,6 +1210,53 @@
         autoResizeCatatan(document.getElementById(`ed_relasi_${idx}`));
         autoResizeCatatan(document.getElementById(`ed_catatan_${idx}`));
       });
+      detectDuplicatesFromLoadedRows();
+    }
+    function detectDuplicatesFromLoadedRows() {
+      const SEREP_CODES = ["15", "16", "18", "20", "21"];
+      const map = {};
+
+      loadedCurrentData.forEach(item => {
+        const d = String(item.no_dinasan || "").trim().toUpperCase();
+        if (!d) return;
+        if (SEREP_CODES.includes(d)) return;
+        if (d.includes("SEREP") || d === "KLB" || d.startsWith("KLB")) return;
+        if (d === "LD" || d.startsWith("LD ") || d === "R") return;
+
+        if (!map[d]) {
+          map[d] = {
+            tanggal: document.getElementById("inputTanggalEdit")?.value || "",
+            no_dinasan: d,
+            masSet: new Set(),
+            asmasSet: new Set(),
+            masCount: 0,
+            asmasCount: 0
+          };
+        }
+
+        const label = item.nipp ? `${item.nama} (${item.nipp})` : item.nama;
+        const pos = String(item.posisi || "").toUpperCase();
+        const jab = String(item.jabatan || "").toUpperCase();
+        if (pos === "BAWAH" || jab === "ASMAS") {
+          map[d].asmasCount += 1;
+          if (label) map[d].asmasSet.add(label);
+        } else {
+          map[d].masCount += 1;
+          if (label) map[d].masSet.add(label);
+        }
+      });
+
+      const instantDuplicates = Object.values(map)
+        .filter(g => g.masCount > 1 || g.asmasCount > 1)
+        .map(g => ({
+          tanggal: g.tanggal,
+          no_dinasan: g.no_dinasan,
+          jumlah_input: Math.max(g.masCount, g.asmasCount),
+          masinis_list: Array.from(g.masSet),
+          asmas_list: Array.from(g.asmasSet)
+        }));
+
+      renderDuplicateDinasanNotification(instantDuplicates);
     }
 
     function initTomSelectRow(idx, initialNama) {
@@ -1278,11 +1369,7 @@
       Swal.fire({ title: 'Menyimpan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
       try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "saveDinasanManual", tanggal: tanggal, data: [itemPayload] })
-        });
-        const result = await res.json();
+        const result = await window.PremiSupabaseService.saveDinasanManual(tanggal, [itemPayload]);
 
         if (result.status === "success") {
           await loadEditData();
@@ -1322,12 +1409,8 @@
       Swal.fire({ title: 'Menyimpan Semua Perubahan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
       try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "saveDinasanManual", tanggal: tanggal, data: allPayloads })
-        });
-        const result = await res.json();
-
+        const result = await window.PremiSupabaseService.saveDinasanManual(tanggal, allPayloads);
+        
         if (result.status === "success") {
           clearAllDirtyRows();
           Swal.fire("Berhasil", `Seluruh data dinasan (${allPayloads.length} baris) berhasil disimpan!`, "success");
@@ -1577,6 +1660,9 @@
           const ka2 = getInputValue('mdNoKa2');
           const baseRelasi = getInputValue('mdRelasi');
           const relasiParts = baseRelasi.split("/").map(s => s.trim()).filter(Boolean);
+          const kaGabungan = (ka1 && ka2 && ka1 !== ka2)
+            ? `${ka1} / ${ka2}`
+            : (ka1 || ka2);
 
           const masKa = ka1 || ka2;
           const asmasKa = ka2 || ka1;
@@ -1595,8 +1681,8 @@
               jabatan: "MAS",
               nama: masNama,
               nipp: getInputValue('mdMasNipp'),
-              no_ka: masKa,
-              relasi: masRelasi,
+              no_ka: kaGabungan,
+              relasi: baseRelasi,
               premi_1: masP1,
               premi_2: 0,
               catatan: catatanVal
@@ -1605,8 +1691,8 @@
               jabatan: "ASMAS",
               nama: asmasNama,
               nipp: getInputValue('mdAsmasNipp'),
-              no_ka: asmasKa,
-              relasi: asmasRelasi,
+              no_ka: kaGabungan,
+              relasi: baseRelasi,
               premi_1: asmasP1,
               premi_2: 0,
               catatan: catatanVal
@@ -1630,11 +1716,7 @@
           Swal.fire({ title: 'Menambahkan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
           try {
-            const res = await fetch(API_URL, {
-              method: "POST",
-              body: JSON.stringify({ action: "saveDinasanManual", tanggal: tanggal, data: [newDinasanPayload] })
-            });
-            const resJson = await res.json();
+            const resJson = await window.PremiSupabaseService.saveDinasanManual(tanggal, [newDinasanPayload]);
 
             if (resJson.status === "success") {
               await Swal.fire("Berhasil", "Dinasan baru berhasil ditambahkan!", "success");
@@ -1762,15 +1844,7 @@
           Swal.fire({ title: 'Menyimpan...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
           try {
-            const res = await fetch(API_URL, {
-              method: "POST",
-              body: JSON.stringify({
-                action: "saveDinasanManual",
-                tanggal: tanggal,
-                data: [result.value]
-              })
-            });
-            const resJson = await res.json();
+            const resJson = await window.PremiSupabaseService.saveDinasanManual(tanggal, [result.value]);
 
             if (resJson.status === "success") {
               await Swal.fire("Berhasil", "Pendinasan R berhasil ditambahkan!", "success");
@@ -1792,11 +1866,12 @@
       renderEditSpinner(tbody, "Memuat data dinasan & master...");
 
       try {
-        const res = await fetch(`${API_URL}?action=getEditPremiInit&tanggal=${encodeURIComponent(tanggal)}`);
-        const result = await res.json();
+        const result = await window.PremiSupabaseService.getEditPremiInit(tanggal);
 
         if (result.status === "success") {
-          if (Array.isArray(result.crew)) MASTER_CREW_KISARAN = result.crew;
+        if (Array.isArray(result.crew)) {
+                    MASTER_CREW_KISARAN = filterCrewKisaranOnly(result.crew);
+                  }          
           if (Array.isArray(result.penyeliaR)) MASTER_PENYELIA_R = result.penyeliaR;
           if (result.masterDinasan) applyRawMasterDinasanToMap(result.masterDinasan);
 
@@ -1834,14 +1909,7 @@
       );
 
       try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "syncO241",
-            tanggal: tanggal // Kirim tanggal spesifik agar GAS tidak memindai seluruh sheet
-          })
-        });
-        const result = await res.json();
+        const result = await window.PremiSupabaseService.syncO241(tanggal);
 
         if (result.status === "success") {
           sessionStorage.setItem(`lastO241Sync_${tanggal}`, String(Date.now()));
@@ -1871,7 +1939,7 @@
             const hasNoNew = msg.includes("(0 baris dinasan baru");
             const hasNoCompleted = msg.includes("0 data kru dilengkapi)");
             if (!hasNoNew || !hasNoCompleted) {
-              await loadEditData();
+              await loadEditData(true);
             }
           }
         } else {
@@ -1883,6 +1951,16 @@
       } finally {
         isAutoSyncRunning = false;
       }
+    }
+
+    function filterCrewKisaranOnly(list) {
+      if (!Array.isArray(list)) return [];
+      return list.filter(c => {
+        const ked = String(c.kedudukan || c.unit || c.lokasi || "").trim().toUpperCase();
+        // Jika kolom kedudukan ada di data, wajib mengandung KIS / KISARAN
+        if (!ked) return true;
+        return ked.includes("UPT CREW KA KIS") || ked.includes("KISARAN") || ked === "KIS";
+      });
     }
 
     async function runAutoSyncAndLoad() {
@@ -1965,9 +2043,8 @@
       if (!item) return;
 
       const confirmResult = await Swal.fire({
-        title: 'Hapus Dinasan?',
-        html: `Yakin ingin menghapus dinasan <b>${item.no_dinasan}</b> (${item.jabatan || 'R'} - <b>${item.nama || 'Kosong'}</b>)?`,
-        icon: 'warning',
+        title: 'Hapus Dinasan?',  
+        html: `Yakin ingin menghapus dinasan <b>${escapeHtml(item.no_dinasan)}</b> (${escapeHtml(item.jabatan || 'R')} - <b>${escapeHtml(item.nama || 'Kosong')}</b>)?`,        icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#ef4444',
         cancelButtonColor: '#64748b',
@@ -1980,17 +2057,12 @@
       Swal.fire({ title: 'Menghapus...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
       try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "deleteDinasanRow",
-            tanggal: tanggal,
-            no_dinasan: item.no_dinasan,
-            jabatan: item.jabatan,
-            nama: item.nama
-          })
+        const result = await window.PremiSupabaseService.deleteDinasanRow({
+          tanggal: tanggal,
+          no_dinasan: item.no_dinasan,
+          jabatan: item.jabatan,
+          nama: item.nama
         });
-        const result = await res.json();
 
         if (result.status === "success") {
           Swal.fire("Terhapus!", result.message, "success");
@@ -2066,12 +2138,33 @@
       const d = String(item.no_dinasan || "").trim().toUpperCase();
       const ka = String(item.no_ka || "").trim().toUpperCase();
 
-      // Prioritas khusus Serep RAP & LD agar selalu berdekatan
-      if (d === "15" || d.includes("SEREP PAGI (RAP)")) return 1001;
-      if (d === "LD U53" || (d === "LD" && ka === "U53") || ka === "U53") return 1002;
-      if (d === "16" || d.includes("SEREP SIANG (RAP)")) return 1003;
-      if (d === "LD U52" || (d === "LD" && ka === "U52") || ka === "U52") return 1004;
+      // 1. Cek langsung urutan dari master_template_dinasan yang sudah dimuat ke DYNAMIC_DINASAN_MAP
+      if (typeof DYNAMIC_DINASAN_MAP === "object" && DYNAMIC_DINASAN_MAP) {
+        let bestOrder = Infinity;
+        for (const key of Object.keys(DYNAMIC_DINASAN_MAP)) {
+          const m = DYNAMIC_DINASAN_MAP[key];
+          if (!m) continue;
+          const mDinas = String(m.no_dinasan || "").trim().toUpperCase();
+          const mKa1 = String(m.ka_1 || "").trim().toUpperCase();
+          if (mDinas === d && (mKa1 === ka || !ka || mKa1.includes(ka) || ka.includes(mKa1))) {
+            if (Number.isFinite(m.sortOrder) && m.sortOrder < bestOrder) {
+              bestOrder = m.sortOrder;
+            }
+          }
+        }
+        if (bestOrder < Infinity) return bestOrder;
 
+        // Fallback: cocokkan hanya berdasarkan no_dinasan jika no_ka sedikit berbeda
+        for (const key of Object.keys(DYNAMIC_DINASAN_MAP)) {
+          const m = DYNAMIC_DINASAN_MAP[key];
+          if (m && String(m.no_dinasan || "").trim().toUpperCase() === d && Number.isFinite(m.sortOrder)) {
+            if (m.sortOrder < bestOrder) bestOrder = m.sortOrder;
+          }
+        }
+        if (bestOrder < Infinity) return bestOrder;
+      }
+
+      // 2. Fallback ke item.no_urut jika ada dari backend
       const baseOrder = Number(item.no_urut);
       return Number.isFinite(baseOrder) && baseOrder > 0 ? baseOrder : 99999;
     }
@@ -2082,26 +2175,38 @@
       if (pos === "BAWAH" || jbt === "ASMAS") return 2;
       return 3;
     }
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
     function renderUnregisteredNotification(list) {
       const box = document.getElementById("unregisteredAlertBox");
       const ul = document.getElementById("unregisteredAlertList");
       if (!box || !ul) return;
 
-      lastUnregisteredList = Array.isArray(list) ? list : [];
+      // Kecualikan data Running (R) karena sudah langsung masuk ke premi_db_dinasan
+      const filteredList = (Array.isArray(list) ? list : []).filter(item => {
+        const ka = String(item.no_ka || "").trim().toUpperCase();
+        return ka !== "R" && !ka.startsWith("R -") && !ka.startsWith("R-");
+      });
 
-      if (lastUnregisteredList.length === 0) {
+      if (filteredList.length === 0) {
         box.style.display = "none";
         ul.innerHTML = "";
         return;
       }
 
-      ul.innerHTML = lastUnregisteredList.map((item, idx) => `
+      ul.innerHTML = filteredList.map(item => `
         <li>
-          <strong>[${escapeHtml(item.tanggal)}] KA / Dinasan: ${escapeHtml(formatKaRelasi(item))}</strong>
+          <strong>[${escapeHtml(item.tanggal)}] KA / Dinasan: ${escapeHtml(item.no_ka)}</strong>
            &mdash; Masinis: ${escapeHtml(item.masinis)}, Asmas: ${escapeHtml(item.asisten_masinis)}
-          <span style="color:#b45309; font-weight:600;">(${escapeHtml(item.alasan || "Belum masuk ke Laporan Premi")})</span>
-          </li>
+          <span style="color:#b45309; font-weight:600;">(${escapeHtml(item.alasan)})</span>
+        </li>
       `).join("");
       box.style.display = "block";
     }
