@@ -983,6 +983,19 @@ function escapeHtml(str) {
 
                 if (error) throw error;
 
+                // Ambil kolom binaan langsung dari tabel pegawai
+                const { data: binaanRows, error: binaanErr } = await db
+                    .from('pegawai')
+                    .select('nipp, binaan');
+
+                const binaanMap = {};
+                if (!binaanErr && Array.isArray(binaanRows)) {
+                    binaanRows.forEach(function(item) {
+                        const key = String(item.nipp || '').replace(/\D/g, '').trim();
+                        if (key) binaanMap[key] = item.binaan || '';
+                    });
+                }
+
                 const kuptCardEl = document.getElementById('kupt-card-container');
                 const instrukturWrapper = document.getElementById('so-instruktur-wrapper');
                 const penyeliaWrapper = document.getElementById('so-penyelia-wrapper');
@@ -1002,7 +1015,7 @@ function escapeHtml(str) {
                     const nama = String(row.nama || '').trim();
                     const nippClean = String(row.nipp || '').replace(/\D/g, '').trim();
                     const jabatan = String(row.jabatan || '').toUpperCase().trim();
-                    const binaan = String(row.binaan || '').toUpperCase().trim();
+                    const binaan = String(row.binaan || binaanMap[nippClean] || '').toUpperCase().trim();
                     
 
                     if (!nippClean || nippClean.length < 4) return;

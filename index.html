@@ -11,14 +11,66 @@
     <link rel="apple-touch-icon" href="./favicon.ico" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- FIREBASE SDK (WAJIB ADA UNTUK MEMBACA KELUARAN FIREBASE AUTH) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./js/supabase-config.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-    <!-- INISIALISASI FIREBASE ANDA CONTOH: -->
-    <!-- <script src="js/firebase-config.js"></script> -->
+
 
     <style>
+    .about-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 22px;
+    }
+
+    .about-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-decoration: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        min-height: 38px;
+        box-sizing: border-box;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .about-link-primary {
+        background: #121d42;
+        color: #ffffff;
+        border: 1px solid #121d42;
+    }
+    .about-link-primary:hover {
+        background: #f06400;
+        border-color: #f06400;
+        color: #ffffff;
+    }
+
+    .about-link-secondary {
+        background: #ffffff;
+        color: #121d42;
+        border: 1px solid #cbd5e1;
+    }
+    .about-link-secondary:hover {
+        border-color: #f06400;
+        color: #f06400;
+        background: #fff7ed;
+    }
+
+    .about-link:focus-visible {
+        outline: 2px solid #f06400;
+        outline-offset: 2px;
+    }
+        .app-main-content {
+            margin-left: 0 !important;
+            width: 100% !important;
+            padding-top: 0px;
+            background-color: var(--bg-page, #f8fafc);
+        }
         /* PERBAIKAN TATA LETAK & UKURAN KARTU PEGAWAI TERBAIK */
         .dashboard-section {
             width: 100%;
@@ -286,6 +338,88 @@
             0% { background-position: 200% 0; }
             100% { background-position: -200% 0; }
         }
+        /* AKSES CEPAT (TAMBAHAN RINGAN) */
+        .quick-access-section {
+            width: 100%;
+            max-width: 1200px;
+            margin: -24px auto 8px;
+            padding: 0 16px;
+            position: relative;
+            z-index: 10;
+            box-sizing: border-box;
+        }
+        .quick-access-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+        .quick-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #f06400;
+            border-radius: 10px;
+            padding: 16px;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        .quick-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(18, 29, 66, 0.12);
+            border-color: #121d42;
+            border-left-color: #f06400;
+        }
+        .quick-card-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            background: rgba(240, 100, 0, 0.1);
+            color: #f06400;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+        }
+        .quick-card-title {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: #121d42;
+            margin: 0 0 2px 0;
+        }
+        .quick-card-desc {
+            font-size: 0.76rem;
+            color: #64748b;
+            font-weight: 500;
+            margin: 0;
+        }
+        .topbar-clock {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 7px 12px;
+            border-radius: 6px;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        @media (max-width: 900px) {
+            .quick-access-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 520px) {
+            .quick-access-grid {
+                grid-template-columns: 1fr;
+            }
+            .topbar-clock {
+                display: none;
+            }
+        }
 
         .bouncing-dots {
             display: inline-flex;
@@ -319,14 +453,6 @@
 <!-- TOP UTILITY BAR -->
 <header class="top-header" role="banner">
     <div class="top-header-inner" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-        <div class="header-left-group" style="display: flex; align-items: center; gap: 14px;">
-            <button onclick="toggleSidebar()" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="Buka/Tutup Menu">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="3" y1="12" x2="21" y2="12"></line>
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <line x1="3" y1="18" x2="21" y2="18"></line>
-                </svg>
-            </button>
             <div class="brand-affiliation">
                 <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
             </div> 
@@ -334,6 +460,7 @@
 
         <div class="topbar-right">
             <!-- Settings & Account Dropdown Wrapper -->
+            <div id="topbar-clock" class="topbar-clock">--:--:-- WIB</div>
             <div class="settings-dropdown-wrapper">
                 <button id="gear-btn" class="gear-btn" onclick="toggleUserPopup(event)" title="Pengaturan & Akun">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -356,63 +483,6 @@
 
     <!-- WRAPPER UTAMA -->
     <div class="app-layout-wrapper">
-        
-        <!-- SIDEBAR -->
-        <aside class="app-sidebar collapsed" id="app-sidebar" aria-label="Sidebar Navigasi">
-            <div>
-                <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
-                
-                <nav style="display: flex; flex-direction: column; gap: 6px;">
-                    <a href="./index.html" class="sidebar-item active" title="Homepage">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                        <span class="sidebar-text">Homepage</span>
-                    </a>
-                    <a href="./personel/personel.html" class="sidebar-item" title="Personel">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                        <circle cx="9" cy="7" r="4"></circle>
-                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                    </svg>
-                        <span class="sidebar-text">Personel</span>
-                    </a>
-
-                    <a href="./cuti/dashboard-cuti.html" class="sidebar-item" title="Dashboard Cuti">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
-                        <span class="sidebar-text">Cuti</span>
-                    </a>
-
-                    <a href="./sertifikasi/dashboard-sertifikasi.html" class="sidebar-item" title="Pantauan Sertifikasi">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="16" rx="2" ry="2"></rect>
-                            <circle cx="9" cy="10" r="2.5"></circle>
-                            <path d="M15 8h2"></path>
-                            <path d="M15 12h2"></path>
-                            <path d="M7 16c0-1.5 1.5-2.5 3-2.5s3 1 3 2.5"></path>
-                        </svg>
-                        <span class="sidebar-text">Sertifikasi</span>
-                    </a>
-                    <a href="./penyelia-dinas/login.html" class="sidebar-item" title="Laporan Dinas">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-                            <rect x="8" y="2" width="8" height="4" rx="1" ry="1" fill="#1C2A5F" stroke="#1C2A5F"></rect>
-                            <path d="M9 14l2 2 4-4" stroke="#F06400" stroke-width="2.5"></path>
-                            </svg>
-                            <span class="sidebar-text">Menu Penyelia Dinas</span>
-                        </a>
-                              <a href="./penyelia-dinas/pantauan.html" class="sidebar-item" title="Papan Pantauan">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <!-- Contoh path untuk ikon tautan/eksternal -->
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-              <polyline points="15 3 21 3 21 9"></polyline>
-              <line x1="10" y1="14" x2="21" y2="3"></line>
-            </svg>
-            <span class="sidebar-text">Papan Pantauan</span>
-          </a>
-                </nav>    
-            </div>
-        </aside>
-
         <!-- KONTEN UTAMA -->
         <main class="app-main-content">
             <section class="kai-banner-homepage" aria-label="Identitas Dashboard">
@@ -426,6 +496,43 @@
                     </p>
                 </div>
             </section>  
+            <!-- AKSES CEPAT -->
+            <section class="quick-access-section" aria-label="Akses Cepat">
+                <div class="quick-access-grid">
+                    <a href="./jadwal-dinasan/jadwal-dinas-viewer.html" class="quick-card">
+                        <div class="quick-card-icon">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                        </div>                        <div>
+                            <div class="quick-card-title">Jadwal Dinasan</div>
+                            <div class="quick-card-desc">Lihat jadwal harian awak KA</div>
+                        </div>
+                    </a>
+                    <a href="./penyelia-dinas/pantauan.html" class="quick-card">
+                        <div class="quick-card-icon">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                        </div>                        <div>
+                            <div class="quick-card-title">Papan Pantauan</div>
+                            <div class="quick-card-desc">Monitoring operasional dinas</div>
+                        </div>
+                    </a>
+                    <a href="./cuti/dashboard-cuti.html" class="quick-card">
+                        <div class="quick-card-icon">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="m9 16 2 2 4-4"></path></svg>
+                        </div>                        <div>
+                            <div class="quick-card-title">Dashboard Cuti</div>
+                            <div class="quick-card-desc">Rekap & status cuti pegawai</div>
+                        </div>
+                    </a>
+                    <a href="./sertifikasi/dashboard-sertifikasi.html" class="quick-card">
+                        <div class="quick-card-icon">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M15 8h2"></path><path d="M15 12h2"></path><path d="M7 16c0-1.5 1.5-2.5 3-2.5s3 1 3 2.5"></path></svg>
+                        </div>                        <div>
+                            <div class="quick-card-title">Sertifikasi</div>
+                            <div class="quick-card-desc">Pantauan masa berlaku ASP</div>
+                        </div>
+                    </a>
+                </div>
+            </section>
     
             <!-- TENTANG KAMI -->
             <section class="about-section">
@@ -436,7 +543,12 @@
                     </h2>
 
                     <div class="about-links">
-                        <a href="./personel/struktur-organisasi.html" class="about-link">Struktur Organisasi &rarr;</a>
+                        <a href="./personel/struktur-organisasi.html" class="about-link about-link-primary">
+                            Struktur Organisasi &rarr;
+                        </a>
+                        <a href="./personel/personel.html" class="about-link about-link-secondary">
+                            Direktori Personel &rarr;
+                        </a>
                     </div>
 
                     <div class="about-stats-grid">
@@ -477,8 +589,15 @@
                 <div class="eotm-card">
                     <div class="eotm-badge-wrapper">
                         <img id="eotmAvatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Pegawai Terbaik" class="eotm-avatar skeleton-shimmer skeleton-circle">
-                        <div class="eotm-trophy-icon">
-                            <i class="fa-solid fa-trophy"></i>
+                        <div class="eotm-trophy-icon" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;">
+                                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                                <path d="M4 22h16"></path>
+                                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                            </svg>
                         </div>
                     </div>
                     <div class="eotm-info">
@@ -520,14 +639,22 @@
 
     <!-- SCRIPT LOGIKA -->
     <script>
-        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbycTmSZR5MyhRkhrP-T_JqRlOuL56DkquxPJPmMLTXCuZjbwcgLdRJpsFJTX6ZeKEEr1A/exec";
 
-        function toggleSidebar() {
-            const sidebar = document.getElementById('app-sidebar');
-            if (sidebar) {
-                sidebar.classList.toggle('collapsed');
-            }
+
+        function updateTopbarClock() {
+            const el = document.getElementById('topbar-clock');
+            if (!el) return;
+            const timeStr = new Date().toLocaleTimeString('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            }).replace(/\./g, ':');
+            el.textContent = `${timeStr} WIB`;
         }
+        updateTopbarClock();
+        setInterval(updateTopbarClock, 1000);
 
         function cleanNipp(val) {
             if (!val) return "";
@@ -555,11 +682,36 @@
             if (eotmAvatar) {
                 eotmAvatar.classList.remove("skeleton-shimmer", "skeleton-circle");
             }
-            try {
-                const resEotm = await fetch(`${APPS_SCRIPT_URL}?action=getEotm`);
-                const eotmResult = await resEotm.json();
 
-                if (eotmResult.result !== "success" || !eotmResult.nipp) {
+            try {
+                // Ambil instance client dari supabase-config.js (mendukung window.supabaseClient atau sb)
+                const client = window.supabaseClient || window.sb || window.supabase;
+                if (!client || typeof client.from !== "function") {
+                    throw new Error("Supabase client belum terinisialisasi.");
+                }
+
+                // Ambil 1 data terbaru dari pegawai_terbaik beserta relasi nama & jabatan dari tabel pegawai
+                const { data: eotmResult, error } = await client
+                    .from("pegawai_terbaik")
+                    .select(`
+                        nipp,
+                        periode_bulan,
+                        periode_tahun,
+                        keterangan,
+                        pegawai (
+                            nama,
+                            jabatan
+                        )
+                    `)
+                    .order("periode_tahun", { ascending: false })
+                    .order("periode_bulan", { ascending: false })
+                    .order("updated_at", { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+
+                if (error) throw error;
+
+                if (!eotmResult || !eotmResult.nipp) {
                     if (eotmName) eotmName.innerText = "Belum Ada Data";
                     if (eotmRole) eotmRole.innerText = "-";
                     if (eotmAvatar) eotmAvatar.src = generateInitialsAvatarSvg("Pegawai");
@@ -567,22 +719,8 @@
                 }
 
                 const nippClean = cleanNipp(eotmResult.nipp);
-
-                const resAll = await fetch(APPS_SCRIPT_URL);
-                const allData = await resAll.json();
-
-                let namaFound = "Pegawai Terbaik";
-                let jabatanFound = "Masinis";
-
-                if (allData.result === "success" && allData.data) {
-                    const listDatabase = allData.data["Database"] || Object.values(allData.data)[0] || [];
-                    const matchPegawai = listDatabase.find(j => cleanNipp(j.NIPP || j.NIP) === nippClean);
-
-                    if (matchPegawai) {
-                        namaFound = matchPegawai.NAMA || matchPegawai.Nama || namaFound;
-                        jabatanFound = (matchPegawai.Jabatan || matchPegawai.JABATAN || jabatanFound).trim();
-                    }
-                }
+                const namaFound = eotmResult.pegawai?.nama || "Pegawai Terbaik";
+                const jabatanFound = (eotmResult.pegawai?.jabatan || "Masinis").trim();
 
                 if (eotmName) eotmName.innerText = namaFound;
                 if (eotmRole) eotmRole.innerText = `NIPP. ${nippClean} • ${jabatanFound}`;
@@ -605,12 +743,12 @@
                 }
 
             } catch (err) {
-                console.error("Gagal memuat EOTM Homepage:", err);
+                console.error("Gagal memuat EOTM Homepage dari Supabase:", err);
                 if (eotmName) eotmName.innerText = "Gagal Memuat Data";
+                if (eotmRole) eotmRole.innerText = "-";
                 if (eotmAvatar) eotmAvatar.src = generateInitialsAvatarSvg("Pegawai");
             }
         }
-
 // 1. Fungsi Toggle Pop-up Global (Mendukung onclick dari HTML)
 function toggleUserPopup(e) {
     if (e) {
