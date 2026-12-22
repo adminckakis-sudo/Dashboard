@@ -321,9 +321,20 @@
    * 9. Ambil Master Dinasan untuk tanggal tertentu (memakai tabel pola_dinasan_master)
    */
   async function fetchPolaMasterByDate(targetDateIso) {
-    const allRows = await fetchPolaMasterAll();
-    const isValidIso = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "").trim());
+    const [allRows, aspRows] = await Promise.all([
+      fetchPolaMasterAll(),
+      fetchDatabaseDinasanAsp()
+    ]);
 
+    const aspStatusMap = new Map();
+    (aspRows || []).forEach(a => {
+      const k = String(a.kode_dinasan || "").trim().toUpperCase();
+      if (k && a.status_ka) {
+        aspStatusMap.set(k, String(a.status_ka).trim().toUpperCase());
+      }
+    });
+
+    const isValidIso = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "").trim());
     const activeRows = allRows.filter(r => String(r.status_ka || "JALAN").toUpperCase() !== "DIHAPUS");
     const activeBatchDate = activeRows
       .filter(i => isValidIso(i.berlaku_mulai) && (!targetDateIso || i.berlaku_mulai <= targetDateIso))
@@ -335,35 +346,41 @@
         if (activeBatchDate && isValidIso(item.berlaku_mulai) && item.berlaku_mulai < activeBatchDate) return false;
         return true;
       })
-      .map(r => ({
-        kode_dinasan: String(r.kode_dinasan || "").trim().toUpperCase(),
-        urutan_leg: Number(r.urutan_leg) || 1,
-        nomor_ka: String(r.nomor_ka || "").trim().toUpperCase(),
-        lintas: String(r.lintas || "").trim().toUpperCase(),
-        mulai_dinas: String(r.mulai_dinas || "").trim(),
-        habis_dinas: String(r.habis_dinas || "").trim(),
-        status_ka: String(r.status_ka || "JALAN").trim().toUpperCase(),
-        berlaku_mulai: r.berlaku_mulai || "",
-        urutan_tampil: Number(r.urutan_tampil) || 999999
-      }));
+      .map(r => {
+        const kode = String(r.kode_dinasan || "").trim().toUpperCase();
+        return {
+          kode_dinasan: kode,
+          urutan_leg: Number(r.urutan_leg) || 1,
+          nomor_ka: String(r.nomor_ka || "").trim().toUpperCase(),
+          lintas: String(r.lintas || "").trim().toUpperCase(),
+          mulai_dinas: String(r.mulai_dinas || "").trim(),
+          habis_dinas: String(r.habis_dinas || "").trim(),
+          status_ka: aspStatusMap.get(kode) || String(r.status_ka || "JALAN").trim().toUpperCase(),
+          berlaku_mulai: r.berlaku_mulai || "",
+          urutan_tampil: Number(r.urutan_tampil) || 999999
+        };
+      });
   }
 
   /**
-   * 10. Update Status KA (JALAN / TIDAK JALAN) di pola_dinasan_master
+   * 10. Update Status KA (JALAN / TIDAK JALAN) di database_dinasan_asp
    */
   async function updateStatusKaMaster(kodeDinasan, statusKa, actor_email) {
     const sb = getClient();
-    const { error } = await sb
-      .from("pola_dinasan_master")
-      .update({
-        status_ka: String(statusKa || "JALAN").toUpperCase(),
-        updated_by: actor_email || window.currentUserEmail || "admin",
-        updated_at: new Date().toISOString()
-      })
-      .eq("kode_dinasan", String(kodeDinasan || "").trim().toUpperCase());
+    const kode = String(kodeDinasan || "").trim().toUpperCase();
+    const statusVal = String(statusKa || "JALAN").toUpperCase();
+
+    const { data, error } = await sb.rpc("update_status_ka_asp", {
+      p_kode_dinasan: kode,
+      p_status_ka: statusVal,
+      p_actor: actor_email || window.currentUserEmail || "admin"
+    });
 
     if (error) throw error;
-    return { status: "ok" };
+    if (!data || Number(data.updated) === 0) {
+      throw new Error(`Kode dinasan ${kode} tidak ditemukan di database_dinasan_asp.`);
+    }
+    return data;
   }
 
   /**
