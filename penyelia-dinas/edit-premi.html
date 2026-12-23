@@ -1094,7 +1094,9 @@
 
         const dinasA = String(a.no_dinasan || "").trim().toUpperCase();
         const dinasB = String(b.no_dinasan || "").trim().toUpperCase();
-        if (dinasA !== dinasB) return dinasA.localeCompare(dinasB);
+        if (dinasA !== dinasB) {
+          return dinasA.localeCompare(dinasB, undefined, { numeric: true, sensitivity: 'base' });
+        }
 
         return getPositionSubOrder(a) - getPositionSubOrder(b);
       });
@@ -1112,7 +1114,11 @@
       const tbody = document.getElementById("editTableBody");
       renderEditSpinner(tbody, "Memuat data dinasan...");
       try {
-        const result = await window.PremiSupabaseService.getDinasan(tanggal);
+        // Pastikan master template dinasan untuk tanggal ini sudah termuat
+        const [result] = await Promise.all([
+          window.PremiSupabaseService.getDinasan(tanggal),
+          fetchMasterDinasan(tanggal)
+        ]);
 
         if (result.status === "success" && Array.isArray(result.data)) {
           if (!preserveAlerts) {
@@ -2134,39 +2140,50 @@
       openModalTambahDinasan(item);
     }
 
+    function normalizeKaForSort(str) {
+      return String(str || "")
+        .toUpperCase()
+        .replace(/\s+/g, "")
+        .trim();
+    }
+
     function getDinasanPriorityOrder(item) {
       const d = String(item.no_dinasan || "").trim().toUpperCase();
-      const ka = String(item.no_ka || "").trim().toUpperCase();
+      const kaNorm = normalizeKaForSort(item.no_ka);
 
-      // 1. Cek langsung urutan dari master_template_dinasan yang sudah dimuat ke DYNAMIC_DINASAN_MAP
       if (typeof DYNAMIC_DINASAN_MAP === "object" && DYNAMIC_DINASAN_MAP) {
-        let bestOrder = Infinity;
-        for (const key of Object.keys(DYNAMIC_DINASAN_MAP)) {
-          const m = DYNAMIC_DINASAN_MAP[key];
-          if (!m) continue;
-          const mDinas = String(m.no_dinasan || "").trim().toUpperCase();
-          const mKa1 = String(m.ka_1 || "").trim().toUpperCase();
-          if (mDinas === d && (mKa1 === ka || !ka || mKa1.includes(ka) || ka.includes(mKa1))) {
-            if (Number.isFinite(m.sortOrder) && m.sortOrder < bestOrder) {
-              bestOrder = m.sortOrder;
+        const entries = Object.values(DYNAMIC_DINASAN_MAP).filter(
+          m => m && Number.isFinite(m.sortOrder)
+        );
+
+        // 1. Cocok persis: no_dinasan + no_ka
+        if (kaNorm) {
+          let exactMatchOrder = Infinity;
+          for (const m of entries) {
+            const mDinas = String(m.no_dinasan || "").trim().toUpperCase();
+            const mKa1 = normalizeKaForSort(m.ka_1);
+            const mKa2 = normalizeKaForSort(m.ka_2);
+            if (mDinas === d && (mKa1 === kaNorm || mKa2 === kaNorm)) {
+              if (m.sortOrder < exactMatchOrder) exactMatchOrder = m.sortOrder;
             }
           }
+          if (exactMatchOrder < Infinity) return exactMatchOrder;
         }
-        if (bestOrder < Infinity) return bestOrder;
 
-        // Fallback: cocokkan hanya berdasarkan no_dinasan jika no_ka sedikit berbeda
-        for (const key of Object.keys(DYNAMIC_DINASAN_MAP)) {
-          const m = DYNAMIC_DINASAN_MAP[key];
-          if (m && String(m.no_dinasan || "").trim().toUpperCase() === d && Number.isFinite(m.sortOrder)) {
-            if (m.sortOrder < bestOrder) bestOrder = m.sortOrder;
+        // 2. Cocok no_dinasan saja (ambil sortOrder terkecil dari template)
+        let dinasOnlyOrder = Infinity;
+        for (const m of entries) {
+          const mDinas = String(m.no_dinasan || "").trim().toUpperCase();
+          if (mDinas === d && m.sortOrder < dinasOnlyOrder) {
+            dinasOnlyOrder = m.sortOrder;
           }
         }
-        if (bestOrder < Infinity) return bestOrder;
+        if (dinasOnlyOrder < Infinity) return dinasOnlyOrder;
       }
 
-      // 2. Fallback ke item.no_urut jika ada dari backend
+      // 3. Fallback ke no_urut dari backend, lalu letakkan di paling bawah
       const baseOrder = Number(item.no_urut);
-      return Number.isFinite(baseOrder) && baseOrder > 0 ? baseOrder : 99999;
+      return Number.isFinite(baseOrder) && baseOrder > 0 ? baseOrder : 999999;
     }
     function getPositionSubOrder(item) {
       const pos = String(item.posisi || "").trim().toUpperCase();

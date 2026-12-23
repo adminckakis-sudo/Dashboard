@@ -716,6 +716,15 @@
   }
   tbody.innerHTML = html;
 }
+// Urutkan kronologis berdasarkan waktu efektif: tanggal_manual (jika ada), else waktu_input
+    function sortByWaktuInputEfektif(rows) {
+      return (rows || []).slice().sort((a, b) => {
+        const timeA = new Date(a.tanggal_manual || a.waktu_input || 0).getTime() || 0;
+        const timeB = new Date(b.tanggal_manual || b.waktu_input || 0).getTime() || 0;
+        if (timeA !== timeB) return timeA - timeB;
+        return (Number(a.id) || 0) - (Number(b.id) || 0);
+      });
+    }
 
     function switchPrintTab(mode) {
       activePrintMode = mode;
@@ -926,7 +935,8 @@
         if (err1) throw err1;
         if (err2) throw err2;
 
-        cachedAwalDinasData = (dataHariIni || []).map(r => ({
+        const sortedAwal = sortByWaktuInputEfektif(dataHariIni);
+        cachedAwalDinasData = sortedAwal.map(r => ({
           noKa: r.no_ka || "-",
           noLokomotif: r.no_lokomotif || "-",
           masinis: r.masinis || "-",
@@ -981,7 +991,8 @@
         if (err1) throw err1;
         if (err2) throw err2;
 
-        cachedAkhirDinasData = (dataHariIni || []).map(r => ({
+        const sortedAkhir = sortByWaktuInputEfektif(dataHariIni);
+        cachedAkhirDinasData = sortedAkhir.map(r => ({
           noKa: r.no_ka || "-",
           noLokomotif: r.no_lokomotif || "-",
           jamDatang: r.jam_datang || "-",
