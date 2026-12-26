@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pantauan Jam Kerja ASP - UPT Crew KA Kisaran</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+  <link rel="shortcut icon" href="../favicon.ico" />
+  <link rel="apple-touch-icon" href="../favicon.ico" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.0"></script>
+  <script src="../js/supabase-config.js"></script>
+  <script src="../js/jadwal-supabase-service.js"></script>
+  <style>
+    :root {
+      --kai-navy: #1c2a5f;
+      --kai-navy-dark: #121d42;
+      --kai-navy-light: #eef2ff;
+      --kai-orange: #f06400;
+      --kai-orange-dark: #c95100;
+
+      --bg-canvas: #e8edf4;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border-ui: #cbd5e1;
+      --border-ui-strong: #94a3b8;
+
+      --grid-border: #1e293b;
+      --subhead-bg: #dbe4f3;
+      --section-bg: #cdd8ec;
+      --row-zebra: #f8fafc;
+      --row-hover: #f1f5f9;
+
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+
+      --status-ok-bg: #dcfce7;
+      --status-ok-border: #16a34a;
+      --status-ok-text: #14532d;
+
+      --status-warn-bg: #fef3c7;
+      --status-warn-border: #d97706;
+      --status-warn-text: #92400e;
+
+      --status-err-bg: #fee2e2;
+      --status-err-border: #dc2626;
+      --status-err-text: #7f1d1d;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 18px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --shadow-sheet: 0 10px 28px -6px rgba(15, 23, 42, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.06);
+      --focus-ring: 0 0 0 3px rgba(240, 100, 0, 0.18);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--text-primary);
+      background-image: linear-gradient(135deg, rgba(18, 29, 66, 0.9) 0%, rgba(28, 42, 95, 0.85) 100%), url('../assets/images/assesment.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* ================= TOPBAR & SIDEBAR SHELL ================= */
+    .topbar-profile-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-left: 16px;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .topbar-profile-info {
+      display: flex;
+      flex-direction: column;
+      text-align: right;
+      line-height: 1.25;
+    }
+
+    .topbar-penyelia-nama {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+
+    .topbar-penyelia-meta {
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 600;
+    }
+
+    .topbar-penyelia-jabatan {
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #ff9d5c;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .topbar-penyelia-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--kai-orange, #f06400);
+      background-color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .btn-topbar-logout {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fecaca;
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+      margin-left: 4px;
+      white-space: nowrap;
+    }
+
+    .btn-topbar-logout:hover {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+
+    .jadwal-page-container {
+      max-width: 1680px;
+      margin: 20px auto 28px;
+      padding: 0 16px;
+    }
+
+    .app-shell {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ================= COMMAND BAR ================= */
+    .command-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-ui);
+      border-top: 3px solid var(--kai-navy);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: visible;
+    }
+
+    .command-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-bottom: 1px solid #e2e8f0;
+      flex-wrap: wrap;
+    }
+
+    .command-bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      background: var(--surface-subtle);
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      flex-wrap: wrap;
+    }
+
+    .brand-text-block { display: flex; flex-direction: column; gap: 2px; }
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--kai-navy);
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+    .brand-subtitle {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      border: 1px solid var(--border-ui);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
+    .sync-pill.loading .sync-dot { background: #2563eb; animation: pulseDot 1s infinite ease-in-out; }
+    .sync-pill.ok { background: var(--status-ok-bg); border-color: var(--status-ok-border); color: var(--status-ok-text); }
+    .sync-pill.ok .sync-dot { background: #16a34a; }
+    .sync-pill.warn { background: var(--status-warn-bg); border-color: var(--status-warn-border); color: var(--status-warn-text); }
+    .sync-pill.warn .sync-dot { background: #d97706; }
+    .sync-pill.err { background: var(--status-err-bg); border-color: var(--status-err-border); color: var(--status-err-text); }
+    .sync-pill.err .sync-dot { background: #dc2626; }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(0.5px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: #ffffff;
+      border-color: var(--border-ui);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: var(--border-ui-strong);
+      color: var(--kai-navy);
+    }
+
+    .btn-outline-navy {
+      background: var(--kai-navy-light);
+      border-color: #c7d2fe;
+      color: var(--kai-navy);
+    }
+    .btn-outline-navy:hover:not(:disabled) { background: #e0e7ff; border-color: #a5b4fc; }
+
+    .search-input, .form-select {
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border-ui-strong);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 12px;
+      background: #ffffff;
+      color: var(--text-primary);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input:hover, .form-select:hover { border-color: var(--kai-navy); }
+    .search-input:focus, .form-select:focus {
+      outline: none;
+      border-color: var(--kai-orange);
+      box-shadow: var(--focus-ring);
+    }
+
+    .inline-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .spin-icon { animation: spin360 0.85s linear infinite; }
+    @keyframes spin360 { to { transform: rotate(360deg); } }
+
+    /* ================= KPI STRIP ================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: rgba(255, 255, 255, 0.98);
+      border: 1px solid var(--border-ui);
+      border-left: 4px solid var(--kai-navy);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-card.err { border-left-color: #dc2626; }
+    .kpi-card.warn { border-left-color: #d97706; }
+    .kpi-card.ok { border-left-color: #16a34a; }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 3px;
+      font-family: "JetBrains Mono", monospace;
+      color: var(--kai-navy);
+    }
+
+    .kpi-card.err .kpi-val { color: var(--status-err-text); }
+    .kpi-card.warn .kpi-val { color: var(--status-warn-text); }
+    .kpi-card.ok .kpi-val { color: var(--status-ok-text); }
+
+    /* ================= PANEL & TABLE ================= */
+    .day-panel {
+      background: var(--surface);
+      border: 1.5px solid var(--grid-border);
+      border-radius: 6px;
+      box-shadow: var(--shadow-sheet);
+      overflow: hidden;
+    }
+
+    .panel-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--section-bg);
+      border-bottom: 1.5px solid var(--grid-border);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .panel-header-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .board-scroll-stage {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.o241-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.o241-table th,
+    table.o241-table td {
+      border: 1px solid var(--grid-border);
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.35;
+      vertical-align: middle;
+    }
+
+    table.o241-table thead th {
+      background: var(--subhead-bg);
+      color: var(--text-primary);
+      font-weight: 800;
+      text-align: center;
+      text-transform: uppercase;
+      font-size: 10.5px;
+      padding: 8px 8px;
+      white-space: nowrap;
+    }
+
+    table.o241-table tbody tr:nth-child(even) { background-color: var(--row-zebra); }
+    table.o241-table tbody tr:hover { background-color: var(--row-hover); }
+
+    .mono { font-family: "JetBrains Mono", monospace; font-weight: 600; }
+
+    .stat-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .stat-badge.ok { background: var(--status-ok-bg); border-color: #86efac; color: var(--status-ok-text); }
+    .stat-badge.warn { background: var(--status-warn-bg); border-color: #fcd34d; color: var(--status-warn-text); }
+    .stat-badge.err { background: var(--status-err-bg); border-color: #f87171; color: var(--status-err-text); }
+
+    .badge-miss {
+      display: inline-block;
+      margin: 2px 3px 2px 0;
+      padding: 2px 6px;
+      background: #f1f5f9;
+      border: 1px solid var(--border-ui);
+      border-radius: 4px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .progress-wrap {
+      width: 120px;
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 9999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+    }
+
+    .empty-row-msg {
+      text-align: center;
+      color: var(--text-muted);
+      font-style: italic;
+      padding: 24px 12px !important;
+      font-size: 12px;
+      background: #fafafa;
+    }
+    /* MODAL DETAIL AWAK - OPERATIONAL UI */
+    .mda-status-pill {
+        font-size: 11px;
+        font-weight: 800;
+        padding: 5px 11px;
+        border-radius: 9999px;
+        white-space: nowrap;
+        letter-spacing: 0.03em;
+    }
+    .mda-status-aman { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .mda-status-waspada { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .mda-status-kritis { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    .mda-kpi-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        padding: 12px 20px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .mda-kpi-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 8px 12px;
+    }
+    .mda-kpi-label { font-size: 10.5px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; }
+    .mda-kpi-value { font-size: 15px; font-weight: 800; color: #0f172a; margin-top: 2px; font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+    .mda-progress-track { height: 6px; background: #e2e8f0; border-radius: 9999px; overflow: hidden; margin-top: 6px; }
+    .mda-progress-fill { height: 100%; border-radius: 9999px; transition: width 0.25s ease; }
+
+    .mda-tabs {
+        display: flex;
+        gap: 6px;
+        padding: 10px 20px 0;
+        background: #fff;
+        border-bottom: 1px solid #cbd5e1;
+    }
+    .mda-tab-btn {
+        height: 36px;
+        padding: 0 14px;
+        border: 1px solid transparent;
+        border-bottom: none;
+        border-radius: 8px 8px 0 0;
+        background: transparent;
+        color: #475569;
+        font-size: 12px;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .mda-tab-btn:hover { color: #1c2a5f; background: #f1f5f9; }
+    .mda-tab-btn.active {
+        background: #fff;
+        color: #1c2a5f;
+        border-color: #cbd5e1;
+        border-top: 2px solid #f06400;
+        margin-bottom: -1px;
+        padding-bottom: 1px;
+    }
+    /* MODAL DETAIL AWAK - PROPORSIONAL 84% */
+    .swal2-popup.modal-detail-awak {
+        width: min(84vw, 1180px) !important;
+        max-width: 84vw !important;
+        padding: 0 !important;
+        border-radius: 14px !important;
+        overflow: hidden;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.32) !important;
+        font-family: "Inter", "Montserrat", sans-serif;
+    }
+    .mda-wrap {
+        display: flex;
+        flex-direction: column;
+        max-height: 85vh;
+        text-align: left;
+        color: #0f172a;
+        background: #fff;
+    }
+    .mda-header {
+        background: linear-gradient(135deg, #121d42 0%, #1c2a5f 100%);
+        color: #fff;
+        padding: 16px 22px;
+        border-bottom: 3px solid #f06400;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+    }
+    .mda-profile {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+    }
+    .mda-avatar {
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        object-fit: cover;
+        object-position: top center;
+        border: 2.5px solid #f06400;
+        background: #1c2a5f;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .mda-name { font-size: 19px; font-weight: 800; letter-spacing: 0.01em; margin: 0; }
+    .mda-meta { font-size: 12px; color: #cbd5e1; margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .mda-nipp-badge {
+        background: rgba(255,255,255,0.14);
+        border: 1px solid rgba(255,255,255,0.22);
+        color: #fff;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 6px;
+    }
+    .mda-body {
+        padding: 14px 22px 16px;
+        background: #fff;
+        overflow-y: auto;
+        flex: 1 1 auto;
+    }
+    .mda-table-wrap {
+        max-height: 44vh;
+        overflow: auto;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+    }
+    table.mda-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    table.mda-table thead th {
+        position: sticky; top: 0; z-index: 2;
+        background: #dbe4f3; color: #0f172a;
+        font-size: 11px; font-weight: 800; text-transform: uppercase;
+        padding: 9px 10px; border-bottom: 1.5px solid #94a3b8; text-align: center;
+    }
+    table.mda-table td { padding: 7px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+    table.mda-table tbody tr:hover { background: #f8fafc; }
+    table.mda-table tbody tr.is-reset { background: #f0fdf4; }
+    table.mda-table tbody tr.is-reset td { color: #166534; font-weight: 700; }
+
+    .mda-badge-ka {
+        display: inline-block;
+        background: #eef2ff; color: #1c2a5f;
+        border: 1px solid #c7d2fe;
+        padding: 2px 8px; border-radius: 5px;
+        font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 11.5px;
+    }
+    .mda-badge-reset {
+        display: inline-block;
+        background: #dcfce7; color: #166534;
+        border: 1px solid #86efac;
+        padding: 2px 8px; border-radius: 5px;
+        font-size: 11px; font-weight: 800;
+    }
+
+    /* FORM EDIT TAB */
+    .mda-edit-toolbar {
+        display: flex; justify-content: space-between; align-items: center;
+        gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .mda-input, .mda-select {
+        width: 100%; height: 32px; padding: 0 8px;
+        border: 1px solid #94a3b8; border-radius: 6px;
+        font-size: 12px; font-family: inherit; color: #0f172a; background: #fff;
+    }
+    .mda-input:focus, .mda-select:focus {
+        outline: none; border-color: #f06400; box-shadow: 0 0 0 2px rgba(240,100,0,0.2);
+    }
+    .mda-btn {
+        height: 36px; padding: 0 14px; border-radius: 6px;
+        font-size: 12px; font-weight: 700; font-family: inherit;
+        cursor: pointer; border: 1px solid transparent; transition: all 0.15s ease;
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .mda-btn-primary { background: #1c2a5f; color: #fff; }
+    .mda-btn-primary:hover:not(:disabled) { background: #121d42; }
+    .mda-btn-secondary { background: #fff; border-color: #cbd5e1; color: #0f172a; }
+    .mda-btn-secondary:hover:not(:disabled) { background: #f1f5f9; }
+    .mda-btn-outline { background: #eef2ff; border-color: #c7d2fe; color: #1c2a5f; height: 32px; padding: 0 10px; }
+    .mda-btn-del {
+        height: 28px; padding: 0 8px; border-radius: 5px;
+        border: 1px solid #fca5a5; background: #fff; color: #b91c1c;
+        font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .mda-btn-del:hover { background: #fef2e2; }
+    .mda-footer {
+        display: flex; justify-content: space-between; align-items: center;
+        padding: 12px 20px; background: #f8fafc; border-top: 1px solid #e2e8f0;
+        gap: 10px; flex-wrap: wrap;
+    }
+    @media (max-width: 768px) {
+        .mda-kpi-strip { grid-template-columns: 1fr; }
+        .mda-header { flex-direction: column; }
+    }
+
+    @media (max-width: 768px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .jadwal-page-container { padding: 0 10px; margin: 14px auto 24px; }
+      .topbar-profile-container { padding-left: 8px; gap: 8px; }
+      .topbar-penyelia-avatar { width: 34px; height: 34px; }
+      .command-top-row, .command-bottom-row { padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-header" role="banner">
+    <div class="top-header-inner" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+      <div class="header-left-group" style="display: flex; align-items: center; gap: 14px;">
+        <button type="button" onclick="toggleSidebar()" aria-label="Buka atau tutup sidebar" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+        <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
+      </div>
+
+      <div class="topbar-right" style="display: flex; align-items: center; gap: 12px;">
+        <div class="topbar-profile-container">
+          <div class="topbar-profile-info">
+            <span id="penyeliaNama" class="topbar-penyelia-nama">--</span>
+            <span id="penyeliaNipp" class="topbar-penyelia-meta">NIPP. --</span>
+            <span id="penyeliaJabatan" class="topbar-penyelia-jabatan">--</span>
+          </div>
+          <img id="penyeliaFoto" src="https://ui-avatars.com/api/?name=User&background=1C2A5F&color=fff" alt="Foto Profil" class="topbar-penyelia-avatar" />
+          <button type="button" class="btn-topbar-logout" onclick="handleLogout()">Keluar</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+
+  <div class="app-layout-wrapper">
+    <aside class="app-sidebar collapsed no-print" id="app-sidebar" aria-label="Sidebar Navigasi">
+      <div>
+        <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange, #F06400); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
+
+        <nav style="display: flex; flex-direction: column; gap: 12px;">
+          <a href="../penyelia-dinas/homepage-penyelia.html" class="sidebar-item" title="Homepage">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            <span class="sidebar-text">Homepage</span>
+          </a>
+
+          <a href="./jadwal-dinas.html" class="sidebar-item" title="Jadwal Dinasan">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span class="sidebar-text">Jadwal Dinasan</span>
+          </a>
+
+          <a href="../penyelia-dinas/assesment.html" class="sidebar-item" title="Laporan Dinas">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1" fill="#1C2A5F" stroke="#1C2A5F"></rect>
+              <path d="M9 14l2 2 4-4" stroke="#F06400" stroke-width="2.5"></path>
+            </svg>
+            <span class="sidebar-text">Laporan Dinas</span>
+          </a>
+
+          <a href="../penyelia-dinas/cetak-laporan-dinas.html" class="sidebar-item" title="Cetak Laporan Dinas">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span class="sidebar-text">Cetak Laporan Dinas</span>
+          </a>
+
+          <a href="../penyelia-dinas/edit-premi.html" class="sidebar-item" title="Report G43A">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
+              <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
+              <path d="M18 12a2 2 0 0 0 0 4h4v-4z"></path>
+            </svg>
+            <span class="sidebar-text">Report G43A</span>
+          </a>
+
+          <a href="../penyelia-dinas/cetak-laporan-premi.html" class="sidebar-item" title="Cetak Report G43A">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span class="sidebar-text">Cetak Report G43A</span>
+          </a>
+        <a href="./dashboard-jam-ka.html" class="sidebar-item active" title="Pantauan 40 Jam KA">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span class="sidebar-text">Pantauan 40 Jam</span>
+          </a>
+
+          <a href="../penyelia-dinas/pantauan.html" class="sidebar-item" title="Papan Pantauan">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <line x1="10" y1="14" x2="21" y2="3"></line>
+            </svg>
+            <span class="sidebar-text">Papan Pantauan</span>
+          </a>
+
+          <a href="../penyelia-dinas/rekap-pegawai.html" class="sidebar-item" title="Rekapitulasi Pegawai">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="3" y1="9" x2="21" y2="9"></line>
+              <line x1="9" y1="21" x2="9" y2="9"></line>
+              <path d="M13 13h4"></path>
+              <path d="M13 17h4"></path>
+            </svg>
+            <span class="sidebar-text">Rekapitulasi Pegawai</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="app-main-content">
+      <div class="jadwal-page-container">
+        <div class="app-shell">
+          <header class="command-bar">
+            <div class="command-top-row">
+              <div class="brand-cluster">
+                <div class="brand-text-block">
+                  <div class="brand-title">PANTAUAN JAM KERJA ASP</div>
+                    <div class="brand-subtitle">Akumulasi jam per Nomor KA sejak LIBUR / CT terdekat</div>    
+                </div>
+                <span class="sync-pill" id="syncStatus" role="status" aria-live="polite">
+                  <span class="sync-dot"></span>
+                  <span id="syncStatusText">Menunggu data...</span>
+                </span>
+              </div>
+
+              <div class="toolbar-group">
+                <a href="../admin/master-jam-ka.html" class="btn btn-secondary">Database Dinasan</a>
+                <button type="button" class="btn btn-outline-navy" id="btnReload" onclick="loadData()">
+                  <svg id="iconReload" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                    <path d="M16 16h5v5" />
+                  </svg>
+                  <span>Muat Ulang</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="command-bottom-row">
+              <div class="toolbar-group">
+                <label class="inline-label" for="tglAcuan">Acuan:</label>
+                <input type="date" id="tglAcuan" class="search-input" onchange="loadData()" />
+
+                <label class="inline-label" for="lookbackDays" style="margin-left: 6px;">Rentang Reset:</label>
+                <select id="lookbackDays" class="form-select" onchange="loadData()">
+                  <option value="14" selected>14 Hari Terakhir</option>
+                  <option value="21">21 Hari Terakhir</option>
+                  <option value="30">30 Hari Terakhir</option>
+                </select>
+
+                <label class="inline-label" for="filterStatus" style="margin-left: 6px;">Status:</label>
+                <select id="filterStatus" class="form-select" onchange="renderTable()">
+                  <option value="ALL">Semua Status</option>
+                  <option value="OVER_40">≥ 40 Jam (Kritis)</option>
+                  <option value="WARN_32">32 – 39,9 Jam (Waspada)</option>
+                  <option value="AMAN">&lt; 32 Jam (Aman)</option>
+                </select>
+              </div>
+
+              <div class="toolbar-group">
+                <input type="text" id="searchInput" class="search-input" style="min-width: 220px;" placeholder="Cari nama atau NIPP..." oninput="renderTable()" />
+              </div>
+            </div>
+          </header>
+
+          <section class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Awak Terhitung</div>
+              <div class="kpi-val" id="kpiTotal">0</div>
+            </div>
+            <div class="kpi-card err">
+              <div class="kpi-label">≥ 40 Jam (Kritis)</div>
+              <div class="kpi-val" id="kpiOver40">0</div>
+            </div>
+            <div class="kpi-card warn">
+              <div class="kpi-label">32 – 39,9 Jam (Waspada)</div>
+              <div class="kpi-val" id="kpiWarn32">0</div>
+            </div>
+            <div class="kpi-card ok">
+              <div class="kpi-label">&lt; 32 Jam (Aman)</div>
+              <div class="kpi-val" id="kpiAman">0</div>
+            </div>
+          </section>
+
+          <section class="day-panel">
+            <div class="panel-header-bar">
+              <div class="panel-header-title">A. Daftar Akumulasi Jam Kerja Awak KA</div>
+              <div id="lastUpdateText" class="mono" style="font-size: 11px; color: var(--text-secondary);">Memuat...</div>
+            </div>
+            <div class="board-scroll-stage">
+              <table class="o241-table">
+                <thead>
+                  <tr>
+                    <th style="width: 48px;">No</th>
+                    <th>Nama / NIPP</th>
+                    <th style="width: 210px;">Reset Terakhir (LIBUR / CT)</th>
+                    <th style="width: 190px;">Total Jam Kerja</th>
+                    <th style="width: 120px;">Status</th>
+                    <th>KA Belum Ada Jam di Master</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody">
+                  <tr><td colspan="6" class="empty-row-msg">Memuat data dari Supabase...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let allRows = [];
+    let mdaState = {
+      nipp: "",
+      nama: "",
+      tanggalAcuan: "",
+      detailRows: [],
+      editRows: [],
+      deletedIds: []
+    };
+
+    const loggedInNama = localStorage.getItem("loggedInUserNama");
+    const loggedInNipp = localStorage.getItem("loggedInUserNipp");
+    const loggedInJabatan = localStorage.getItem("loggedInUserJabatan");
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById("app-sidebar");
+      if (sidebar) sidebar.classList.toggle("collapsed");
+    }
+
+    function setStatus(text, type = "") {
+      const pill = document.getElementById("syncStatus");
+      const label = document.getElementById("syncStatusText");
+      if (label) label.textContent = text;
+      if (pill) pill.className = "sync-pill" + (type ? " " + type : "");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function initUserProfileHeader() {
+      const namaEl = document.getElementById("penyeliaNama");
+      const nippEl = document.getElementById("penyeliaNipp");
+      const jabEl = document.getElementById("penyeliaJabatan");
+      const imgEl = document.getElementById("penyeliaFoto");
+
+      if (namaEl) namaEl.textContent = loggedInNama || "--";
+      if (nippEl) nippEl.textContent = "NIPP. " + (loggedInNipp || "--");
+      if (jabEl) jabEl.textContent = loggedInJabatan || "PENYELIA";
+
+      if (imgEl && loggedInNipp) {
+        const cleanNipp = String(loggedInNipp).trim();
+        imgEl.src = `../assets/struktur-organisasi/${cleanNipp}.jpg`;
+        imgEl.onerror = function () {
+          if (this.src.endsWith(".jpg")) {
+            this.src = `../assets/struktur-organisasi/${cleanNipp}.png`;
+          } else {
+            this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(loggedInNama || "User")}&background=1C2A5F&color=fff`;
+          }
+        };
+      }
+    }
+
+    function handleLogout() {
+      Swal.fire({
+        title: "Konfirmasi Logout",
+        text: "Yakin ingin keluar dari sistem?",
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonColor: "#ef4444",
+        cancelButtonColor: "#64748b",
+        confirmButtonText: "Ya, Logout",
+        cancelButtonText: "Batal"
+      }).then((result) => {
+        if (result.isConfirmed) {
+          localStorage.removeItem("loggedInUserNipp");
+          localStorage.removeItem("loggedInUserNama");
+          localStorage.removeItem("lastActiveTime");
+          localStorage.removeItem("loggedInUserJabatan");
+          window.location.href = "../penyelia-dinas/login.html";
+        }
+      });
+    }
+
+    function setDefaultDate() {
+      const now = new Date();
+      const iso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      document.getElementById("tglAcuan").value = iso;
+    }
+
+    async function loadData() {
+      const tgl = document.getElementById("tglAcuan").value;
+      const lookback = Number(document.getElementById("lookbackDays").value) || 14;
+      const tbody = document.getElementById("tableBody");
+      const updateEl = document.getElementById("lastUpdateText");
+      const btn = document.getElementById("btnReload");
+      const icon = document.getElementById("iconReload");
+
+      if (btn) btn.disabled = true;
+      if (icon) icon.classList.add("spin-icon");
+      setStatus("Memuat akumulasi jam KA...", "loading");
+      tbody.innerHTML = `<tr><td colspan="6" class="empty-row-msg">Memuat data dari Supabase...</td></tr>`;
+
+      try {
+        const sb = window.supabaseClient || window.db;
+        if (!sb) throw new Error("Klien Supabase belum siap.");
+
+        const { data, error } = await sb.rpc("get_akumulasi_jam_ka", {
+          p_tanggal: tgl,
+          p_lookback_days: lookback
+        });
+
+        if (error) throw error;
+
+        allRows = Array.isArray(data) ? data : [];
+        updateKpis();
+        renderTable();
+
+        const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+        const over40 = allRows.filter(r => r.status === "OVER_40").length;
+        updateEl.textContent = `Acuan: ${tgl} • Update: ${jam}`;
+        setStatus(
+          over40 > 0 ? `${over40} awak ≥ 40 jam (${jam})` : `Tersinkron (${jam})`,
+          over40 > 0 ? "err" : "ok"
+        );
+      } catch (err) {
+        console.error(err);
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-row-msg" style="color:#991b1b;">Gagal memuat data: ${escapeHtml(err.message)}</td></tr>`;
+        updateEl.textContent = "Gagal memuat data";
+        setStatus("Gagal memuat: " + err.message, "err");
+      } finally {
+        if (btn) btn.disabled = false;
+        if (icon) icon.classList.remove("spin-icon");
+      }
+    }
+
+    function updateKpis() {
+      document.getElementById("kpiTotal").textContent = allRows.length;
+      document.getElementById("kpiOver40").textContent = allRows.filter(r => r.status === "OVER_40").length;
+      document.getElementById("kpiWarn32").textContent = allRows.filter(r => r.status === "WARN_32").length;
+      document.getElementById("kpiAman").textContent = allRows.filter(r => r.status === "AMAN").length;
+    }
+
+    function renderTable() {
+      const filterStatus = document.getElementById("filterStatus").value;
+      const q = String(document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const tbody = document.getElementById("tableBody");
+
+      const filtered = allRows.filter(r => {
+        if (filterStatus !== "ALL" && r.status !== filterStatus) return false;
+        if (!q) return true;
+        return (
+          String(r.nama || "").toLowerCase().includes(q) ||
+          String(r.nipp || "").toLowerCase().includes(q)
+        );
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-row-msg">Tidak ada data awak KA yang sesuai filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, idx) => {
+        const jam = Number(r.total_jam || 0);
+        const pct = Math.min(100, Math.round((jam / 40) * 100));
+
+        let badgeHtml = `<span class="stat-badge ok">AMAN</span>`;
+        let barColor = "#16a34a";
+        if (r.status === "OVER_40") {
+          badgeHtml = `<span class="stat-badge err">≥ 40 JAM</span>`;
+          barColor = "#dc2626";
+        } else if (r.status === "WARN_32") {
+          badgeHtml = `<span class="stat-badge warn">WASPADA</span>`;
+          barColor = "#d97706";
+        }
+
+        const resetText = r.last_reset_date
+          ? `<strong>${escapeHtml(r.last_reset_type)}</strong> &bull; <span class="mono">${escapeHtml(r.last_reset_date)}</span>`
+          : `<span style="color:#64748b;font-style:italic;">Tidak ada dalam rentang</span>`;
+
+        const missList = Array.isArray(r.ka_belum_ada_jam) ? r.ka_belum_ada_jam : [];
+        const missHtml = missList.length > 0
+          ? missList.map(ka => `<span class="badge-miss">${escapeHtml(ka)}</span>`).join("")
+          : `<span style="color:#14532d;font-size:11.5px;font-weight:700;">Lengkap</span>`;
+
+        return `
+          <tr>
+            <td class="mono" style="text-align:center;">${idx + 1}</td>
+            <td>
+              <button
+                type="button"
+                onclick="showDetailDinasan(this.dataset.nipp, this.dataset.nama)"
+                data-nipp="${escapeHtml(r.nipp)}"
+                data-nama="${escapeHtml(r.nama)}"
+                style="background:none;border:none;padding:0;margin:0;text-align:left;cursor:pointer;font-family:inherit;color:var(--kai-navy);"
+                title="Klik untuk melihat riwayat & edit dinasan"
+              >
+                <div style="font-weight:700;text-transform:uppercase;text-decoration:underline;text-decoration-color:rgba(28,42,95,0.35);">${escapeHtml(r.nama)}</div>
+                <div class="mono" style="font-size:10.5px;color:#475569;">NIPP. ${escapeHtml(r.nipp)}</div>
+              </button>
+            </td>
+            <td style="text-align:center;">${resetText}</td>
+            <td>
+              <div class="mono" style="font-size:12.5px;">${jam.toFixed(1)} jam <span style="font-size:10.5px;color:#64748b;">(${r.total_menit} mnt)</span></div>
+              <div class="progress-wrap">
+                <div class="progress-fill" style="width:${pct}%;background:${barColor};"></div>
+              </div>
+            </td>
+            <td style="text-align:center;">${badgeHtml}</td>
+            <td>${missHtml}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // === HELPER MODAL DETAIL & EDIT DINASAN ===
+    function deduplicateDetailRows(rows) {
+      const seen = new Set();
+      return (Array.isArray(rows) ? rows : []).filter(r => {
+        const key = [
+          String(r.tanggal || "").trim(),
+          String(r.peran || "").trim().toUpperCase(),
+          String(r.kode_dinasan || "").trim().toUpperCase(),
+          String(r.nomor_ka_satuan || r.nomor_ka || "").trim().toUpperCase(),
+          String(r.jam_berangkat || "").slice(0, 5),
+          String(r.jam_tiba || "").slice(0, 5),
+          r.is_reset ? "1" : "0"
+        ].join("|");
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function attachTimeFormatter(el) {
+      el?.addEventListener("input", (e) => {
+        let v = e.target.value.replace(/\D/g, "").slice(0, 4);
+        if (v.length >= 3) v = v.slice(0, 2) + ":" + v.slice(2);
+        e.target.value = v;
+      });
+    }
+
+    function mdaGetStatus(totalMenit) {
+      const jam = totalMenit / 60;
+      if (jam >= 40) return { label: "≥ 40 JAM", cls: "mda-status-kritis", bar: "#dc2626" };
+      if (jam >= 32) return { label: "WASPADA", cls: "mda-status-waspada", bar: "#d97706" };
+      return { label: "AMAN", cls: "mda-status-aman", bar: "#16a34a" };
+    }
+
+    window.switchMdaTab = function (tabName) {
+      document.querySelectorAll(".mda-tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.getElementById("mda-panel-riwayat").style.display = tabName === "riwayat" ? "block" : "none";
+      document.getElementById("mda-panel-edit").style.display = tabName === "edit" ? "block" : "none";
+      document.getElementById("mda-btn-save").style.display = tabName === "edit" ? "inline-flex" : "none";
+
+      if (tabName === "edit") {
+        loadEditDinasanRows();
+      }
+    };
+
+    function loadEditDinasanRows() {
+      mdaState.editRows = mdaState.detailRows.map(r => ({
+        tanggal: r.tanggal || "",
+        peran: String(r.peran || "ASISTEN").toUpperCase(),
+        kode_dinasan: String(r.kode_dinasan || "").trim().toUpperCase(),
+        nomor_ka: String(r.nomor_ka_satuan || r.nomor_ka || "").trim().toUpperCase(),
+        jam_berangkat: String(r.jam_berangkat || "").slice(0, 5),
+        jam_tiba: String(r.jam_tiba || "").slice(0, 5),
+        is_reset: !!r.is_reset,
+        _orig_tanggal: r.tanggal || "",
+        _orig_kode: String(r.kode_dinasan || "").trim().toUpperCase(),
+        _orig_ka: String(r.nomor_ka_satuan || r.nomor_ka || "").trim().toUpperCase(),
+        _dirty: false
+      }));
+      renderEditDinasanTable();
+    }
+
+    function renderEditDinasanTable() {
+      const tbody = document.getElementById("mda-edit-tbody");
+      if (!tbody) return;
+      if (mdaState.editRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:18px;color:#64748b;font-style:italic;">Belum ada baris dinasan.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = mdaState.editRows.map((r, idx) => `
+        <tr class="${r.is_reset ? "is-reset" : ""}">
+          <td>
+            <input type="date" class="mda-input" value="${escapeHtml(r.tanggal)}"
+              onchange="updateMdaEditRow(${idx}, 'tanggal', this.value)" />
+          </td>
+          <td>
+            <select class="mda-select" onchange="updateMdaEditRow(${idx}, 'peran', this.value)">
+              <option value="MASINIS" ${r.peran === "MASINIS" ? "selected" : ""}>MASINIS</option>
+              <option value="ASISTEN" ${r.peran === "ASISTEN" ? "selected" : ""}>ASISTEN</option>
+            </select>
+          </td>
+          <td>
+            <input type="text" class="mda-input mono" style="text-transform:uppercase;"
+              placeholder="4A / LIBUR" value="${escapeHtml(r.kode_dinasan)}"
+              onchange="updateMdaEditRow(${idx}, 'kode_dinasan', this.value.trim().toUpperCase())" />
+          </td>
+          <td>
+            <input type="text" class="mda-input mono" style="text-transform:uppercase;"
+              placeholder="U52 / LIBUR" value="${escapeHtml(r.nomor_ka)}"
+              onchange="updateMdaEditRow(${idx}, 'nomor_ka', this.value.trim().toUpperCase())" />
+          </td>
+          <td>
+            <input type="text" class="mda-input mono mda-time-inp" maxlength="5" inputmode="numeric"
+              placeholder="07:10" value="${escapeHtml(r.jam_berangkat)}"
+              onchange="updateMdaEditRow(${idx}, 'jam_berangkat', this.value)" />
+          </td>
+          <td>
+            <input type="text" class="mda-input mono mda-time-inp" maxlength="5" inputmode="numeric"
+              placeholder="07:43" value="${escapeHtml(r.jam_tiba)}"
+              onchange="updateMdaEditRow(${idx}, 'jam_tiba', this.value)" />
+          </td>
+          <td style="text-align:center;">
+            <button type="button" class="mda-btn-del" onclick="removeMdaEditRow(${idx})">Hapus</button>
+          </td>
+        </tr>
+      `).join("");
+
+      tbody.querySelectorAll(".mda-time-inp").forEach(attachTimeFormatter);
+    }
+
+    window.updateMdaEditRow = function (idx, field, value) {
+      if (!mdaState.editRows[idx]) return;
+      mdaState.editRows[idx][field] = value;
+      mdaState.editRows[idx]._dirty = true;
+    };
+
+    window.addMdaEditRow = function () {
+      mdaState.editRows.push({
+        tanggal: mdaState.tanggalAcuan || new Date().toISOString().slice(0, 10),
+        peran: "ASISTEN",
+        kode_dinasan: "",
+        nomor_ka: "",
+        jam_berangkat: "",
+        jam_tiba: "",
+        is_reset: false,
+        _orig_tanggal: "",
+        _orig_kode: "",
+        _orig_ka: "",
+        _dirty: true
+      });
+      renderEditDinasanTable();
+    };
+    window.addMdaKlbRow = function () {
+      mdaState.editRows.push({
+        tanggal: mdaState.tanggalAcuan || new Date().toISOString().slice(0, 10),
+        peran: "ASISTEN",
+        kode_dinasan: "KLB",
+        nomor_ka: "",
+        jam_berangkat: "",
+        jam_tiba: "",
+        is_reset: false,
+        _orig_tanggal: "",
+        _orig_kode: "",
+        _orig_ka: "",
+        _dirty: true
+      });
+      renderEditDinasanTable();
+    };
+
+    window.removeMdaEditRow = function (idx) {
+      const row = mdaState.editRows[idx];
+      if (!row) return;
+      if (row._orig_tanggal) {
+        mdaState.deletedIds.push({
+          tanggal: row._orig_tanggal,
+          kode_dinasan: row._orig_kode,
+          nomor_ka: row._orig_ka
+        });
+      }
+      mdaState.editRows.splice(idx, 1);
+      renderEditDinasanTable();
+    };
+
+    window.saveEditDinasanRows = async function () {
+      const btn = document.getElementById("mda-btn-save");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      try {
+        const sb = window.supabaseClient || window.db;
+        if (!sb) throw new Error("Klien Supabase belum siap.");
+
+        // 1. Hapus baris yang dihapus di editor
+        for (const d of mdaState.deletedIds) {
+          let q = sb
+            .from("jadwal_dinasan_harian")
+            .delete()
+            .eq("nipp", mdaState.nipp)
+            .eq("tanggal", d.tanggal);
+          if (d.kode_dinasan) q = q.eq("kode_dinasan", d.kode_dinasan);
+          const { error: delErr } = await q;
+          if (delErr) throw delErr;
+        }
+
+        // 2. Simpan perubahan baris yang diedit / ditambahkan
+        for (const r of mdaState.editRows) {
+          if (!r._dirty) continue;
+
+          // Update jam di master_jam_ka bila lengkap & bukan LIBUR/CT
+          if (
+            r.nomor_ka &&
+            r.jam_berangkat &&
+            r.jam_tiba &&
+            !r.nomor_ka.includes("LIBUR") &&
+            r.nomor_ka !== "CT"
+          ) {
+            const { error: mjErr } = await sb
+              .from("master_jam_ka")
+              .upsert([{
+                kode_dinasan: r.kode_dinasan,
+                nomor_ka: r.nomor_ka,
+                jam_berangkat: r.jam_berangkat.slice(0, 5),
+                jam_tiba: r.jam_tiba.slice(0, 5)
+              }], { onConflict: "kode_dinasan,nomor_ka" });
+            if (mjErr) throw mjErr;
+          }
+
+          if (r._orig_tanggal) {
+            let updQ = sb
+              .from("jadwal_dinasan_harian")
+              .update({
+                tanggal: r.tanggal,
+                peran: r.peran,
+                kode_dinasan: r.kode_dinasan,
+                nomor_ka: r.nomor_ka
+              })
+              .eq("nipp", mdaState.nipp)
+              .eq("tanggal", r._orig_tanggal);
+            if (r._orig_kode) updQ = updQ.eq("kode_dinasan", r._orig_kode);
+            const { error: jdErr } = await updQ;
+            if (jdErr) throw jdErr;
+          } else if (r.tanggal && (r.nomor_ka || r.kode_dinasan)) {
+            // Insert baris baru
+            const { error: insErr } = await sb
+              .from("jadwal_dinasan_harian")
+              .insert([{
+                tanggal: r.tanggal,
+                nipp: mdaState.nipp,
+                peran: r.peran,
+                kode_dinasan: r.kode_dinasan,
+                nomor_ka: r.nomor_ka
+              }]);
+            if (insErr) throw insErr;
+          }
+        }
+
+        Swal.fire({
+          toast: true,
+          position: "top-end",
+          icon: "success",
+          title: "Perubahan dinasan & jam berhasil disimpan",
+          showConfirmButton: false,
+          timer: 1800
+        });
+
+        await loadData();
+        showDetailDinasan(mdaState.nipp, mdaState.nama);
+      } catch (err) {
+        Swal.fire("Gagal Menyimpan", err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Simpan ke Database";
+      }
+    };
+
+    async function showDetailDinasan(nipp, nama) {
+      const tgl = document.getElementById("tglAcuan").value;
+      const lookback = Number(document.getElementById("lookbackDays").value) || 14;
+
+      Swal.fire({
+        title: "Memuat dinasan...",
+        html: `<div style="font-size:12.5px;color:#475569;">${escapeHtml(nama)} (${escapeHtml(nipp)})</div>`,
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      try {
+        const sb = window.supabaseClient || window.db;
+        if (!sb) throw new Error("Klien Supabase belum siap.");
+
+        const { data, error } = await sb.rpc("get_detail_dinasan_sejak_reset", {
+          p_nipp: nipp,
+          p_tanggal: tgl,
+          p_lookback_days: lookback
+        });
+        if (error) throw error;
+
+        const rows = deduplicateDetailRows(data);
+        if (rows.length === 0) {
+          Swal.fire("Kosong", `Tidak ada catatan dinasan untuk ${nama} dalam rentang ${lookback} hari terakhir.`, "info");
+          return;
+        }
+
+        mdaState = { nipp, nama, tanggalAcuan: tgl, detailRows: rows, editRows: [], deletedIds: [] };
+
+        let totalMenit = 0;
+        const trHtml = rows.map(r => {
+          const isReset = !!r.is_reset;
+          const isReguler = r.kategori === "KA REGULER" && !isReset;
+          const mnt = Number(r.durasi_menit || 0);
+          if (isReguler && r.durasi_menit !== null) totalMenit += mnt;
+
+          const kaText = isReset
+            ? `<span class="mda-badge-reset">${escapeHtml(r.kode_dinasan || r.nomor_ka || "LIBUR/CT")}</span>`
+            : (isReguler
+              ? `<span class="mda-badge-ka">${escapeHtml(r.nomor_ka_satuan || r.nomor_ka)}</span>`
+              : `<span style="color:#64748b;">${escapeHtml(r.kode_dinasan || r.kategori)}</span>`);
+
+          const jamText = isReguler
+            ? (r.jam_berangkat && r.jam_tiba
+              ? `${String(r.jam_berangkat).slice(0, 5)} - ${String(r.jam_tiba).slice(0, 5)}`
+              : `<span style="color:#dc2626;font-size:10.5px;">Belum ada di master</span>`)
+            : "-";
+
+          const durText = isReset
+            ? `<span class="mda-badge-reset">RESET</span>`
+            : (isReguler
+              ? (r.durasi_menit !== null ? `${mnt} mnt` : `<span style="color:#dc2626;">?</span>`)
+              : `<span style="color:#64748b;">0 mnt</span>`);
+
+          return `
+            <tr class="${isReset ? "is-reset" : ""}">
+              <td style="text-align:center;font-family:'JetBrains Mono',monospace;white-space:nowrap;">${escapeHtml(r.tanggal)}</td>
+              <td style="text-align:center;">${escapeHtml(r.peran || "-")}</td>
+              <td style="text-align:center;">${kaText}</td>
+              <td style="text-align:center;font-family:'JetBrains Mono',monospace;">${jamText}</td>
+              <td style="text-align:right;font-family:'JetBrains Mono',monospace;font-weight:700;">${durText}</td>
+            </tr>
+          `;
+        }).join("");
+
+        const totalJam = (totalMenit / 60).toFixed(1);
+        const sisaJam = (Math.max(0, 2400 - totalMenit) / 60).toFixed(1);
+        const pct = Math.min(100, Math.round((totalMenit / 2400) * 100));
+        const status = mdaGetStatus(totalMenit);
+        const cleanNipp = String(nipp || "").trim();
+        const avatarFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(nama || "AW")}&background=1C2A5F&color=fff&bold=true`;
+
+        Swal.fire({
+          showConfirmButton: false,
+          showCloseButton: false,
+          customClass: { popup: "modal-detail-awak" },
+          html: `
+            <div class="mda-wrap">
+              <div class="mda-header">
+                <div class="mda-profile">
+                  <img
+                    class="mda-avatar"
+                    src="../assets/struktur-organisasi/${escapeHtml(cleanNipp)}.jpg"
+                    alt="${escapeHtml(nama)}"
+                    onerror="if(!this.dataset.triedPng){this.dataset.triedPng='1';this.src='../assets/struktur-organisasi/${escapeHtml(cleanNipp)}.png';}else{this.onerror=null;this.src='${avatarFallback}';}"
+                  />
+                  <div>
+                    <h3 class="mda-name">${escapeHtml(nama)}</h3>
+                    <div class="mda-meta">
+                      <span class="mda-nipp-badge">NIPP. ${escapeHtml(cleanNipp)}</span>
+                      <span>Seluruh dinasan sejak LIBUR / CT terdekat s.d. <strong>${escapeHtml(tgl)}</strong></span>
+                    </div>
+                  </div>
+                </div>
+                <span class="mda-status-pill ${status.cls}">${status.label}</span>
+              </div>
+
+              <div class="mda-kpi-strip">
+                <div class="mda-kpi-card">
+                  <div class="mda-kpi-label">Total Akumulasi</div>
+                  <div class="mda-kpi-value">${totalJam} jam <span style="font-size:11px;font-weight:600;color:#475569;">(${totalMenit} mnt)</span></div>
+                  <div class="mda-progress-track"><div class="mda-progress-fill" style="width:${pct}%;background:${status.bar};"></div></div>
+                </div>
+                <div class="mda-kpi-card">
+                  <div class="mda-kpi-label">Sisa Batas 40 Jam</div>
+                  <div class="mda-kpi-value">${sisaJam} jam</div>
+                </div>
+                <div class="mda-kpi-card">
+                  <div class="mda-kpi-label">Jumlah Dinasan</div>
+                  <div class="mda-kpi-value">${rows.length} dinasan</div>
+                </div>
+              </div>
+
+              <div class="mda-tabs">
+                <button type="button" class="mda-tab-btn active" data-tab="riwayat" onclick="switchMdaTab('riwayat')">Riwayat & Jam KA</button>
+                <button type="button" class="mda-tab-btn" data-tab="edit" onclick="switchMdaTab('edit')">Edit Data Dinasan</button>
+              </div>
+
+              <div class="mda-body">
+                <div id="mda-panel-riwayat">
+                  <div class="mda-table-wrap">
+                    <table class="mda-table">
+                      <thead>
+                        <tr>
+                          <th style="width:120px;">Tanggal</th>
+                          <th style="width:105px;">Dinas</th>
+                          <th>No KA / Dinasan</th>
+                          <th style="width:140px;">Jam</th>
+                          <th style="width:110px;text-align:right;">Durasi</th>
+                        </tr>
+                      </thead>
+                      <tbody>${trHtml}</tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div id="mda-panel-edit" style="display:none;">
+                  <div class="mda-edit-toolbar">
+                    <span style="font-size:11.5px;color:#475569;">Ubah <strong>dinasan</strong>, <strong>KLB</strong>, atau <strong>jam (24 jam HH:MM)</strong> langsung dari data yang sedang dibuka.</span>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <a href="./jadwal-dinas.html" class="mda-btn mda-btn-outline" style="text-decoration:none;">Buka Jadwal Dinasan</a>
+                      <button type="button" class="mda-btn mda-btn-outline" onclick="addMdaKlbRow()">+ Tambah KLB</button>
+                      <button type="button" class="mda-btn mda-btn-outline" onclick="addMdaEditRow()">+ Tambah Baris</button>
+                    </div>
+                  </div>
+                  <div class="mda-table-wrap">
+                    <table class="mda-table">
+                      <thead>
+                        <tr>
+                          <th style="width:135px;">Tanggal</th>
+                          <th style="width:110px;">Dinas</th>
+                          <th style="width:115px;">Kode Dinasan</th>
+                          <th>Nomor KA / LIBUR</th>
+                          <th style="width:92px;">Berangkat</th>
+                          <th style="width:92px;">Tiba</th>
+                          <th style="width:74px;">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody id="mda-edit-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mda-footer">
+                <span style="font-size:11.5px;color:#475569;">Data disinkronkan dengan Supabase</span>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" class="mda-btn mda-btn-secondary" onclick="Swal.close()">Tutup</button>
+                  <button type="button" id="mda-btn-save" class="mda-btn mda-btn-primary" style="display:none;" onclick="saveEditDinasanRows()">Simpan ke Database</button>
+                </div>
+              </div>
+            </div>
+          `
+        });
+      } catch (err) {
+        console.error(err);
+        Swal.fire("Gagal Memuat Detail", err.message, "error");
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initUserProfileHeader();
+      setDefaultDate();
+      loadData();
+    });
+  </script>
+</body>
+</html>

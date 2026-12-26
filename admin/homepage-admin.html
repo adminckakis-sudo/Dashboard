@@ -76,6 +76,11 @@
             if (document.visibilityState === "hidden") updateLastActiveTimestamp();
         });
 
+        // TAMBAHKAN 3 BARIS INI DI SINI:
+        ["click", "keydown"].forEach((evt) => {
+            document.addEventListener(evt, updateLastActiveTimestamp, { passive: true });
+        });
+
         function escapeHtml(str) {
             return String(str ?? "")
                 .replace(/&/g, "&amp;")

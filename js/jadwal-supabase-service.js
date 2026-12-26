@@ -540,6 +540,18 @@
     if (data && data.status === "error") throw new Error(data.message || "Sinkronisasi gagal");
     return data || { status: "ok", total: 0 };
   }
+  /**
+   * 16. Ambil akumulasi jam kerja KA per awak sejak LIBUR / CT terdekat
+   */
+  async function fetchAkumulasiJamKa(tanggalIso, lookbackDays = 14) {
+    const sb = getClient();
+    const { data, error } = await sb.rpc("get_akumulasi_jam_ka", {
+      p_tanggal: tanggalIso || new Date().toISOString().slice(0, 10),
+      p_lookback_days: lookbackDays
+    });
+    if (error) throw error;
+    return data || [];
+  }
 
   window.JadwalSupabaseService = {
     KEDUDUKAN_KIS,
@@ -562,6 +574,7 @@
     saveJadwalHarianDraft,
     kirimJadwalHarian,
     syncJadwalDariSumber,
-    fetchPenyeliaTerkirimByTanggal
+    fetchPenyeliaTerkirimByTanggal,
+    fetchAkumulasiJamKa
   };
 })();

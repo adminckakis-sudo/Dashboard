@@ -452,10 +452,10 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    // Pastikan persistence siap terlebih dahulu sebelum mengecek/membersihkan sesi
     (async () => {
       try {
         await setPersistence(auth, browserLocalPersistence);
+        // HAPUS 4 BARIS DI BAWAH INI:
         if (auth.currentUser) {
           await signOut(auth);
           localStorage.removeItem("lastActiveTime");
