@@ -480,14 +480,15 @@
 
                 <!-- TAB NAVIGASI -->
                 <div class="settings-tabs" role="tablist">
-                    <button type="button" class="settings-tab-btn active" data-tab="tab-spreadsheet">1. Sumber Spreadsheet &amp; Sheet</button>
-                    <button type="button" class="settings-tab-btn" data-tab="tab-operasional">2. Aturan Dinasan &amp; Premi KA</button>
-                    <button type="button" class="settings-tab-btn" data-tab="tab-shift">3. Shift Penyelia &amp; Hak Akses</button>
+                    <button type="button" class="settings-tab-btn active" data-tab="tab-identitas">1. Identitas &amp; Beranda</button>
+                    <button type="button" class="settings-tab-btn" data-tab="tab-spreadsheet">2. Sumber Spreadsheet &amp; Sheet</button>
+                    <button type="button" class="settings-tab-btn" data-tab="tab-operasional">3. Aturan Dinasan &amp; Premi KA</button>
+                    <button type="button" class="settings-tab-btn" data-tab="tab-shift">4. Shift Penyelia &amp; Hak Akses</button>
                 </div>
 
                 <form id="systemSettingsForm" autocomplete="off">
                     <!-- TAB 1: SUMBER SPREADSHEET -->
-                    <section id="tab-spreadsheet" class="settings-panel active">
+                    <section id="tab-spreadsheet" class="settings-panel">
                         <div class="panel-header">
                             <h2 class="panel-title">ID Google Spreadsheet &amp; Override Tab</h2>
                             <p class="panel-desc">Masukkan hanya <strong>ID Spreadsheet</strong> (string di antara <code>/d/</code> dan <code>/edit</code> pada URL Google Sheets), bukan URL lengkap.</p>
@@ -502,7 +503,11 @@
                                     <span><strong>Dipakai di:</strong> Tombol Sinkronisasi Jadwal pada halaman Jadwal Dinasan.</span>
                                 </div>
                             </div>
-
+                            <div class="form-group full-width">
+                                <label class="form-label" for="URL_BUKU_CUTI">Link URL Buku Cuti (Sidebar) <span class="key-tag">URL_BUKU_CUTI</span></label>
+                                <input type="url" id="URL_BUKU_CUTI" name="URL_BUKU_CUTI" class="form-input mono" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
+                                <span class="form-help">URL lengkap Google Sheets (termasuk <code>?gid=...</code>) untuk tautan menu <strong>Buku Cuti</strong> di sidebar halaman Cuti.</span>
+                            </div>
                             <div class="form-group">
                                 <label class="form-label" for="SPREADSHEET_CUTI_ID">Buku Cuti Awak KA <span class="key-tag">SPREADSHEET_CUTI_ID</span></label>
                                 <input type="text" id="SPREADSHEET_CUTI_ID" name="SPREADSHEET_CUTI_ID" class="form-input mono" required />
@@ -540,6 +545,11 @@
                                     <span><strong>Contoh nilai:</strong> <code>UPT CREW KA KIS</code></span>
                                     <span><strong>Dipakai di:</strong> Validasi login penyelia &amp; pengisian otomatis form dinas.</span>
                                 </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="DAFTAR_BINAAN">Daftar Nama Binaan <span class="key-tag">DAFTAR_BINAAN</span></label>
+                                <input type="text" id="DAFTAR_BINAAN" name="DAFTAR_BINAAN" class="form-input" placeholder="Budiman, Alwi Ratomi" />
+                                <span class="form-help">Pisahkan dengan tanda koma (<code>,</code>). Digunakan untuk pilihan dropdown Binaan di halaman Kelola Personel.</span>
                             </div>
 
                             <div class="form-group">
@@ -643,6 +653,57 @@
                         </div>
                     </section>
 
+                    <!-- TAB 4: IDENTITAS & BERANDA -->
+                    <section id="tab-identitas" class="settings-panel active">
+                        <div class="panel-header">
+                            <h2 class="panel-title">Identitas UPT &amp; Konten Beranda</h2>
+                            <p class="panel-desc">Mengatur nama UPT, teks Tentang Kami, alamat, dan titik peta Google Maps yang tampil di halaman utama (<code>index.html</code>).</p>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label" for="SITE_DIVRE">Nama Divisi Regional <span class="key-tag">SITE_DIVRE</span></label>
+                                <input type="text" id="SITE_DIVRE" name="SITE_DIVRE" class="form-input" required />
+                                <span class="form-help">Tampil di bagian topbar sebelum nama UPT.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="SITE_NAMA_UPT_SINGKAT">Nama UPT (Singkat) <span class="key-tag">SITE_NAMA_UPT_SINGKAT</span></label>
+                                <input type="text" id="SITE_NAMA_UPT_SINGKAT" name="SITE_NAMA_UPT_SINGKAT" class="form-input" required />
+                                <span class="form-help">Tampil di topbar dan judul bagian Lokasi.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="SITE_NAMA_UPT">Nama UPT (Lengkap) <span class="key-tag">SITE_NAMA_UPT</span></label>
+                                <input type="text" id="SITE_NAMA_UPT" name="SITE_NAMA_UPT" class="form-input" required />
+                                <span class="form-help">Tampil di title tab browser, badge banner, dan judul utama banner.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="SITE_SUBTITLE_BANNER">Subtitle Banner <span class="key-tag">SITE_SUBTITLE_BANNER</span></label>
+                                <input type="text" id="SITE_SUBTITLE_BANNER" name="SITE_SUBTITLE_BANNER" class="form-input" />
+                                <span class="form-help">Kalimat singkat di bawah judul utama pada banner beranda.</span>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label class="form-label" for="SITE_TENTANG_KAMI">Deskripsi Tentang Kami <span class="key-tag">SITE_TENTANG_KAMI</span></label>
+                                <textarea id="SITE_TENTANG_KAMI" name="SITE_TENTANG_KAMI" class="form-input" rows="4" required style="resize: vertical;"></textarea>
+                                <span class="form-help">Paragraf utama pada bagian Tentang Kami di halaman beranda.</span>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label class="form-label" for="SITE_ALAMAT">Alamat Lengkap UPT <span class="key-tag">SITE_ALAMAT</span></label>
+                                <input type="text" id="SITE_ALAMAT" name="SITE_ALAMAT" class="form-input" required />
+                                <span class="form-help">Alamat kantor yang ditampilkan di atas peta lokasi.</span>
+                            </div>
+
+                            <div class="form-group full-width">
+                                <label class="form-label" for="SITE_MAP_QUERY">Kata Kunci / Koordinat Google Maps <span class="key-tag">SITE_MAP_QUERY</span></label>
+                                <input type="text" id="SITE_MAP_QUERY" name="SITE_MAP_QUERY" class="form-input" />
+                                <span class="form-help">Contoh: <code>UPT Crew KA Kisaran</code> atau koordinat <code>2.9825,99.6158</code>.</span>
+                            </div>
+                        </div>
+                    </section>
+
                     <!-- ACTION BAR -->
                     <div class="settings-action-bar">
                         <button type="button" id="btnResetDefault" class="btn-secondary-kai">Reset ke Nilai Bawaan</button>
@@ -661,8 +722,9 @@
         </main>
     </div>
 
-    <script src="../js/supabase-config.js"></script>
-
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script type="module" src="../js/supabase-client.js"></script>
+    
     <script>
         const FALLBACK_CONFIG = Object.freeze({
             SPREADSHEET_JADWAL_SRC_ID: "",
@@ -677,7 +739,17 @@
             SHIFT_SIANG_MULAI: "14",
             SHIFT_MALAM_MULAI: "22",
             ALLOWED_ROLES_PENYELIA: "KUPT CREW KA, PENYELIA INSTRUKTUR, PENYELIA DINAS",
-            PENYELIA_R_JABATAN: "PENYELIA DINAS, PENYELIA INSTRUKTUR"
+            PENYELIA_R_JABATAN: "PENYELIA DINAS, PENYELIA INSTRUKTUR",
+            SITE_DIVRE: "DIVRE I SUMATERA UTARA",
+            SITE_NAMA_UPT: "UPT Crew KA Kelas C Kisaran",
+            SITE_NAMA_UPT_SINGKAT: "UPT Crew KA Kisaran",
+            SITE_SUBTITLE_BANNER: "Portal Informasi UPT Crew KA Kelas C Kisaran",
+            SITE_TENTANG_KAMI: "UPT Crew KA Kelas C Kisaran adalah Unit Pelaksana Teknis yang berada di wilayah Divisi Regional I Sumatera Utara (DIVRE I SU) yang memiliki wewenang dan bertanggung jawab dalam penugasan Masinis dan Asisten Masinis untuk dinas Kereta Api, Langsir, atau dinas cadangan di Stasiun awal pemberangkatan Kereta Api atau di Stasiun pergantian Awak KA.",
+            SITE_ALAMAT: "Jl. Akasia, Mekar Baru, Kec. Kota Kisaran Barat, Kabupaten Asahan, Sumatera Utara 21211",
+            SITE_MAP_QUERY: "UPT Crew KA Kisaran",
+            SITE_MAP_QUERY: "UPT Crew KA Kisaran",
+            URL_BUKU_CUTI: "https://docs.google.com/spreadsheets/d/1MG0IcvbKuIy2t7JIOp3FgShbjy5tLRxD/edit?gid=1442494186#gid=1442494186",
+            DAFTAR_BINAAN: "Budiman, Alwi Ratomi"
         });
         const SHEET_ID_PATTERN = /^[a-zA-Z0-9_-]{15,}$/;
         const SHIFT_KEYS = ["SHIFT_PAGI_MULAI", "SHIFT_SIANG_MULAI", "SHIFT_MALAM_MULAI"];
@@ -758,7 +830,7 @@
 
         window.loadSystemSettings = async function () {
             const statusEl = document.getElementById("settingsSyncStatus");
-            const db = window.supabaseClient;
+            const db = window.db;
             populateForm(FALLBACK_CONFIG);
 
             if (!db) {
@@ -789,19 +861,27 @@
         };
 
         document.getElementById("btnResetDefault")?.addEventListener("click", () => {
-            Swal.fire({
-                title: "Reset ke Nilai Bawaan?",
-                text: "Isian formulir akan dikembalikan ke konstanta bawaan sistem (belum tersimpan sebelum Anda klik Simpan).",
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonColor: "#1C2A5F",
-                cancelButtonColor: "#64748b",
-                confirmButtonText: "Ya, Reset",
-                cancelButtonText: "Batal"
-            }).then((r) => {
-                if (r.isConfirmed) populateForm(FALLBACK_CONFIG);
-            });
+        Swal.fire({
+            title: "Reset ke Nilai Bawaan?",
+            text: "Isian formulir akan dikembalikan ke konstanta bawaan sistem (belum tersimpan sebelum Anda klik Simpan).",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#1C2A5F",
+            cancelButtonColor: "#64748b",
+            confirmButtonText: "Ya, Reset",
+            cancelButtonText: "Batal"
+        }).then((r) => {
+            if (r.isConfirmed) {
+                const keepJadwal = document.getElementById("SPREADSHEET_JADWAL_SRC_ID")?.value || "";
+                const keepCuti = document.getElementById("SPREADSHEET_CUTI_ID")?.value || "";
+                populateForm({
+                    ...FALLBACK_CONFIG,
+                    SPREADSHEET_JADWAL_SRC_ID: keepJadwal,
+                    SPREADSHEET_CUTI_ID: keepCuti
+                });
+            }
         });
+    });
 
         document.getElementById("systemSettingsForm")?.addEventListener("submit", async (e) => {
             e.preventDefault();
@@ -825,7 +905,7 @@
 
             try {
                 const user = window.auth?.currentUser;
-                const db = window.supabaseClient;
+                const db = window.db;
                 if (!user) throw new Error("Sesi login tidak ditemukan. Silakan login ulang.");
                 if (!db) throw new Error("Supabase client belum terinisialisasi.");
 

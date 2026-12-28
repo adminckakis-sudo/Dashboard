@@ -27,6 +27,7 @@ build/
 
 # Playwright & Testing
 /test-results/
+/hasil-export/
 /playwright-report/
 /blob-report/
 /playwright/.cache/

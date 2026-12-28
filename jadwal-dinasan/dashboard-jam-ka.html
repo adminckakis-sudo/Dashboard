@@ -672,10 +672,11 @@
     .mda-btn-secondary:hover:not(:disabled) { background: #f1f5f9; }
     .mda-btn-outline { background: #eef2ff; border-color: #c7d2fe; color: #1c2a5f; height: 32px; padding: 0 10px; }
     .mda-btn-del {
-        height: 28px; padding: 0 8px; border-radius: 5px;
-        border: 1px solid #fca5a5; background: #fff; color: #b91c1c;
-        font-size: 11px; font-weight: 700; cursor: pointer;
-    }
+      height: 28px; padding: 0 8px; border-radius: 5px;
+      border: 1px solid #fca5a5; background: #fff; color: #b91c1c;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+      white-space: nowrap;
+  }
     .mda-btn-del:hover { background: #fef2e2; }
     .mda-footer {
         display: flex; justify-content: space-between; align-items: center;
@@ -779,12 +780,12 @@
             </svg>
             <span class="sidebar-text">Cetak Report G43A</span>
           </a>
-        <a href="./dashboard-jam-ka.html" class="sidebar-item active" title="Pantauan 40 Jam KA">
+        <a href="./dashboard-jam-ka.html" class="sidebar-item active" title="Pantauan Jam Kerja">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"></circle>
               <polyline points="12 6 12 12 16 14"></polyline>
             </svg>
-            <span class="sidebar-text">Pantauan 40 Jam</span>
+            <span class="sidebar-text">Pantauan Jam Kerja</span>
           </a>
 
           <a href="../penyelia-dinas/pantauan.html" class="sidebar-item" title="Papan Pantauan">
@@ -1260,20 +1261,101 @@
       });
       renderEditDinasanTable();
     };
-    window.addMdaKlbRow = function () {
-      mdaState.editRows.push({
-        tanggal: mdaState.tanggalAcuan || new Date().toISOString().slice(0, 10),
-        peran: "ASISTEN",
-        kode_dinasan: "KLB",
-        nomor_ka: "",
-        jam_berangkat: "",
-        jam_tiba: "",
-        is_reset: false,
-        _orig_tanggal: "",
-        _orig_kode: "",
-        _orig_ka: "",
-        _dirty: true
+    window.addMdaKlbRow = async function () {
+      const defaultTgl = mdaState.tanggalAcuan || new Date().toISOString().slice(0, 10);
+
+      const { value: result } = await Swal.fire({
+        title: "Tambah Dinasan KLB (Multi-KA)",
+        width: "min(92vw, 620px)",
+        showCancelButton: true,
+        confirmButtonText: "Tambahkan ke Tabel",
+        cancelButtonText: "Batal",
+        confirmButtonColor: "#1c2a5f",
+        html: `
+          <div style="text-align:left;font-size:12px;color:#334155;">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
+              <div>
+                <label style="font-weight:700;display:block;margin-bottom:3px;">Tanggal</label>
+                <input id="klb-tgl" type="date" class="mda-input" value="${escapeHtml(defaultTgl)}" />
+              </div>
+              <div>
+                <label style="font-weight:700;display:block;margin-bottom:3px;">Dinas</label>
+                <select id="klb-peran" class="mda-select">
+                  <option value="ASISTEN">ASISTEN</option>
+                  <option value="MASINIS">MASINIS</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-weight:700;display:block;margin-bottom:3px;">Kode Dinasan</label>
+                <input id="klb-kode" type="text" class="mda-input mono" style="text-transform:uppercase;" value="KLB" placeholder="KLB / KLB-1" />
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <strong style="color:#0f172a;">Daftar Nomor KA & Jam (24 jam HH:MM)</strong>
+              <button type="button" id="klb-add-leg" class="mda-btn mda-btn-outline" style="height:28px;font-size:11px;">+ Tambah KA</button>
+            </div>
+
+            <div id="klb-legs-wrap" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+          </div>
+        `,
+        didOpen: () => {
+          const wrap = document.getElementById("klb-legs-wrap");
+          const addLeg = () => {
+            const row = document.createElement("div");
+            row.className = "klb-leg-item";
+            row.style.cssText = "display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:6px;align-items:center;";
+            row.innerHTML = `
+              <input type="text" class="mda-input mono klb-ka" style="text-transform:uppercase;" placeholder="Mis: KLB10421" />
+              <input type="text" class="mda-input mono klb-berangkat mda-time-inp" maxlength="5" inputmode="numeric" placeholder="08:00" />
+              <input type="text" class="mda-input mono klb-tiba mda-time-inp" maxlength="5" inputmode="numeric" placeholder="10:30" />
+              <button type="button" class="mda-btn-del" title="Hapus KA">&times;</button>
+            `;
+            row.querySelector(".mda-btn-del").onclick = () => row.remove();
+            row.querySelectorAll(".mda-time-inp").forEach(attachTimeFormatter);
+            wrap.appendChild(row);
+          };
+
+          addLeg();
+          document.getElementById("klb-add-leg").onclick = addLeg;
+        },
+        preConfirm: () => {
+          const tanggal = document.getElementById("klb-tgl").value;
+          const peran = document.getElementById("klb-peran").value;
+          const kode_dinasan = String(document.getElementById("klb-kode").value || "KLB").trim().toUpperCase();
+          const items = Array.from(document.querySelectorAll("#klb-legs-wrap .klb-leg-item"));
+          const legs = items.map(el => ({
+            nomor_ka: String(el.querySelector(".klb-ka").value || "").trim().toUpperCase(),
+            jam_berangkat: String(el.querySelector(".klb-berangkat").value || "").trim(),
+            jam_tiba: String(el.querySelector(".klb-tiba").value || "").trim()
+          })).filter(l => l.nomor_ka || l.jam_berangkat || l.jam_tiba);
+
+          if (!tanggal || legs.length === 0) {
+            Swal.showValidationMessage("Isi tanggal dan minimal 1 baris Nomor KA.");
+            return false;
+          }
+          return { tanggal, peran, kode_dinasan, legs };
+        }
       });
+
+      if (!result) return;
+
+      result.legs.forEach(leg => {
+        mdaState.editRows.push({
+          tanggal: result.tanggal,
+          peran: result.peran,
+          kode_dinasan: result.kode_dinasan,
+          nomor_ka: leg.nomor_ka,
+          jam_berangkat: leg.jam_berangkat,
+          jam_tiba: leg.jam_tiba,
+          is_reset: false,
+          _orig_tanggal: "",
+          _orig_kode: "",
+          _orig_ka: "",
+          _dirty: true
+        });
+      });
+
       renderEditDinasanTable();
     };
 
@@ -1539,7 +1621,7 @@
                           <th>Nomor KA / LIBUR</th>
                           <th style="width:92px;">Berangkat</th>
                           <th style="width:92px;">Tiba</th>
-                          <th style="width:74px;">Aksi</th>
+                          <th style="width:84px;">Aksi</th>
                         </tr>
                       </thead>
                       <tbody id="mda-edit-tbody"></tbody>

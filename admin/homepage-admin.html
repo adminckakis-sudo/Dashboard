@@ -279,7 +279,7 @@
                 const adminEmailEl = document.getElementById("admin-email");
                 if (adminEmailEl) adminEmailEl.textContent = user.email;
 
-                currentUserIsSuperAdmin = await checkIsSuperAdmin(user);
+                currentUserIsSuperAdmin = String(userData.role || "").trim().toLowerCase() === "superadmin";
 
                 const monitoringWidget = document.getElementById("widget-system-monitoring");
                 if (monitoringWidget) {

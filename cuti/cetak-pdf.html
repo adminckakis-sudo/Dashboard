@@ -69,9 +69,9 @@
                         <a href="./cetak-pdf.html" class="sidebar-sub-item" style="color: var(--kai-orange); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px; transition: all 0.2s ease;">
                             <span class="sidebar-text">Cetak PDF</span>
                         </a>
-                        <a href="https://docs.google.com/spreadsheets/d/1MG0IcvbKuIy2t7JIOp3FgShbjy5tLRxD/edit?gid=1442494186#gid=1442494186" target="_blank" rel="noopener noreferrer" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 500; border-radius: 4px; transition: all 0.2s ease;">
+                        <a href="#" data-config="buku-cuti" target="_blank" rel="noopener noreferrer" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 500; border-radius: 4px; transition: all 0.2s ease;">
                             <span class="sidebar-text">Buku Cuti</span>
-                        </a>                        
+                        </a>                       
                     </div>
                     <div>
                         <a href="../sertifikasi/dashboard-sertifikasi.html" class="sidebar-item" title="Dashboard Sertifikasi">
@@ -141,7 +141,7 @@
                         <div class="doc-title-block">
                             <h2>PT KERETA API INDONESIA (PERSERO)</h2>
                             <p>DIVISI REGIONAL I SUMATERA UTARA &bull; UPT CREW KA KISARAN</p>
-                            <span style="font-size: 0.75rem; color: #475569;">Jl. Akasia, Mekar Baru, Asahan, Sumatera Utara</span>
+                            <span data-config="site-alamat" style="font-size: 0.75rem; color: #475569;">Jl. Akasia, Mekar Baru, Asahan, Sumatera Utara</span>
                         </div>
                     </div>
 
@@ -188,11 +188,9 @@
         </main>
     </div>
 
-    <!-- 1. SDK Resmi Supabase JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- 2. Konfigurasi Koneksi Supabase -->
     <script src="../js/supabase-config.js"></script>
-    <!-- 3. Script Utama Dashboard -->
+    <script src="../js/system-config.js"></script>
     <script src="../js/main.js"></script>
 
     <script>
@@ -238,27 +236,31 @@
             }
         }
 
-        document.addEventListener("DOMContentLoaded", function() {
-            const btnToggle = document.getElementById("btn-toggle-menu");
-            const sidebar = document.getElementById("app-sidebar");
-            
-            if (btnToggle && sidebar) {
-                btnToggle.addEventListener("click", function() {
-                    sidebar.classList.toggle("collapsed");
-                });
-            }
+        document.addEventListener("DOMContentLoaded", async function() {
+        if (typeof window.loadDynamicConfig === "function") {
+            await window.loadDynamicConfig();
+        }
 
-            const urlParams = new URLSearchParams(window.location.search);
-            const bulanNum = parseInt(urlParams.get('bulan'), 10);
-            const selectBulan = document.getElementById("filter-bulan");
+        const btnToggle = document.getElementById("btn-toggle-menu");
+        const sidebar = document.getElementById("app-sidebar");
+        
+        if (btnToggle && sidebar) {
+            btnToggle.addEventListener("click", function() {
+                sidebar.classList.toggle("collapsed");
+            });
+        }
 
-            if (selectBulan) {
-                selectBulan.value = (!isNaN(bulanNum) && bulanNum >= 0 && bulanNum <= 11)
-                    ? String(bulanNum)
-                    : String(new Date().getMonth());
-            }
-            prosesFilterBulan();
-        });
+        const urlParams = new URLSearchParams(window.location.search);
+        const bulanNum = parseInt(urlParams.get('bulan'), 10);
+        const selectBulan = document.getElementById("filter-bulan");
+
+        if (selectBulan) {
+            selectBulan.value = (!isNaN(bulanNum) && bulanNum >= 0 && bulanNum <= 11)
+                ? String(bulanNum)
+                : String(new Date().getMonth());
+        }
+        prosesFilterBulan();
+    });
     </script>
 </body>
 </html>

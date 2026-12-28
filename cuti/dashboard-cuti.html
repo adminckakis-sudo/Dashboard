@@ -71,9 +71,8 @@
                         <a href="./cetak-pdf.html" class="sidebar-sub-item">
                             <span class="sidebar-text">Cetak PDF</span>
                         </a>
-                        <a href="https://docs.google.com/spreadsheets/d/1MG0IcvbKuIy2t7JIOp3FgShbjy5tLRxD/edit?gid=1442494186#gid=1442494186" target="_blank" rel="noopener noreferrer" class="sidebar-sub-item">
-                            <span class="sidebar-text">Buku Cuti</span>
-                        </a>                        
+                        <a href="#" data-config="buku-cuti" target="_blank" rel="noopener noreferrer" class="sidebar-sub-item">
+        
                     </div>
                     <div>
                         <a href="../sertifikasi/dashboard-sertifikasi.html" class="sidebar-item" title="Dashboard Sertifikasi">
@@ -383,22 +382,28 @@
     </div>
 
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            const btnToggle = document.getElementById("btn-toggle-menu");
-            const sidebar = document.getElementById("app-sidebar");
-            if (btnToggle && sidebar) {
-                btnToggle.addEventListener("click", function() {
-                    sidebar.classList.toggle("collapsed");
-                });
-            }
-        });
-    </script>
+    document.addEventListener("DOMContentLoaded", async function() {
+        if (typeof window.loadDynamicConfig === "function") {
+            await window.loadDynamicConfig();
+        }
+
+        const btnToggle = document.getElementById("btn-toggle-menu");
+        const sidebar = document.getElementById("app-sidebar");
+        if (btnToggle && sidebar) {
+            btnToggle.addEventListener("click", function() {
+                sidebar.classList.toggle("collapsed");
+            });
+        }
+    });
+</script>
 
     <!-- 1. Library resmi Supabase JS dari CDN -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- 2. File konfigurasi koneksi Supabase milik project Anda -->
     <script src="../js/supabase-config.js"></script>
-    <!-- 3. Script utama dashboard -->
+    <!-- 3. Helper Konfigurasi Dinamis -->
+    <script src="../js/system-config.js"></script>
+    <!-- 4. Script utama dashboard -->
     <script src="../js/main.js"></script>
 </body>
 </html>

@@ -70,9 +70,9 @@
                         <a href="./cetak-pdf.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 500; border-radius: 4px; transition: all 0.2s ease;">
                             <span class="sidebar-text">Cetak PDF</span>
                         </a>
-                        <a href="https://docs.google.com/spreadsheets/d/1MG0IcvbKuIy2t7JIOp3FgShbjy5tLRxD/edit?gid=1442494186#gid=1442494186" target="_blank" rel="noopener noreferrer" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 500; border-radius: 4px; transition: all 0.2s ease;">
+                        <a href="#" data-config="buku-cuti" target="_blank" rel="noopener noreferrer" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 500; border-radius: 4px; transition: all 0.2s ease;">
                             <span class="sidebar-text">Buku Cuti</span>
-                        </a>                        
+                        </a>                       
                     </div>
                     <div>
                         <a href="../sertifikasi/dashboard-sertifikasi.html" class="sidebar-item" title="Dashboard Sertifikasi">
@@ -139,7 +139,11 @@
     </div>
 
     <script>
-        document.addEventListener("DOMContentLoaded", function() {
+        document.addEventListener("DOMContentLoaded", async function() {
+            if (typeof window.loadDynamicConfig === "function") {
+                await window.loadDynamicConfig();
+            }
+
             const btnToggle = document.getElementById("btn-toggle-menu");
             const sidebar = document.getElementById("app-sidebar");
             
@@ -155,7 +159,9 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- 2. Konfigurasi Koneksi Supabase -->
     <script src="../js/supabase-config.js"></script>
-    <!-- 3. Script Utama Dashboard -->
+    <!-- 3. Helper Konfigurasi Dinamis -->
+    <script src="../js/system-config.js"></script>
+    <!-- 4. Script Utama Dashboard -->
     <script src="../js/main.js"></script>
 </body>
 </html>

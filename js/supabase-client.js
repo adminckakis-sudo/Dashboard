@@ -163,6 +163,7 @@ setInterval(async () => {
                 return;
             }
         }
+
         // --- END GATEKEEPER ---
 
         const emailLabel = document.getElementById("admin-email");

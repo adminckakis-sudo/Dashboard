@@ -826,6 +826,32 @@
             if (["MASINIS MADYA", "MASINIS MUDYA", "MASINIS MUDA", "MASINIS PERTAMA"].includes(j) || j.startsWith("MASINIS")) return "MASINIS";
             return "LAINNYA";
         }
+        // Helper singkat kode kedudukan dari KEDUDUKAN_FILTER (misal "UPT CREW KA KIS" -> "KIS")
+        function getDefaultKedudukanCode() {
+            const raw = (window.SYSTEM_CONFIG.KEDUDUKAN_FILTER || "UPT CREW KA KIS").toUpperCase();
+            return raw.replace(/^UPT\s+CREW\s+KA\s+/, "").replace(/^UPT\s+CREW\s+/, "").trim() || "KIS";
+        }
+
+        function hydrateDynamicDropdowns() {
+            // 1. Jabatan dari ALLOWED_ROLES_PENYELIA + daftar standar
+            const roles = window.getConfigList("ALLOWED_ROLES_PENYELIA", [
+                "KUPT CREW KA", "PENYELIA INSTRUKTUR", "PENYELIA DINAS"
+            ]);
+            const jabatanSelect = document.getElementById("inputJabatan");
+            if (jabatanSelect) {
+                const allJabatan = [...new Set([...roles, "MASINIS MADYA", "MASINIS MUDA", "MASINIS PERTAMA"])];
+                jabatanSelect.innerHTML = `<option value="">-- Pilih Jabatan --</option>` +
+                    allJabatan.map((j) => `<option value="${escapeHtml(j)}">${escapeHtml(j)}</option>`).join("");
+            }
+
+            // 2. Binaan dari DAFTAR_BINAAN
+            const binaanList = window.getConfigList("DAFTAR_BINAAN", ["Budiman", "Alwi Ratomi"]);
+            const binaanSelect = document.getElementById("inputBinaan");
+            if (binaanSelect) {
+                binaanSelect.innerHTML = `<option value="-">- (Tidak Ada)</option>` +
+                    binaanList.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join("");
+            }
+        }
 
         async function deletePersonel(nipp, nama) {
             const confirm = await Swal.fire({

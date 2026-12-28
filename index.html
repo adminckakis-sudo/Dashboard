@@ -454,7 +454,7 @@
 <header class="top-header" role="banner">
     <div class="top-header-inner" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
             <div class="brand-affiliation">
-                <span class="brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
+                <span class="brand-text" id="cfg-brand-text">DIVRE I SUMATERA UTARA &bull; UPT CREW KA KISARAN</span>
             </div> 
         </div>
 
@@ -488,10 +488,10 @@
             <section class="kai-banner-homepage" aria-label="Identitas Dashboard">
                 <div class="banner-overlay"></div>
                 <div class="banner-container">
-                    <div class="banner-badge">UPT CREW KA KELAS C KISARAN</div>
-                    <div id="greeting-text" style="font-size: 1.15rem; font-weight: 700; color: var(--kai-orange); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px;"></div>
-                    <h1 class="banner-title">DASHBOARD UPT CREW KA KELAS C KISARAN</h1>
-                    <p class="banner-subtitle" style="font-size: 1.1rem; color: #cbd5e1; margin-top: 8px; max-width: 800px;">
+                    <div class="banner-badge" id="cfg-banner-badge">UPT CREW KA KELAS C KISARAN</div>
+                    <div id="greeting-text" ...></div>
+                    <h1 class="banner-title" id="cfg-banner-title">DASHBOARD UPT CREW KA KELAS C KISARAN</h1>
+                    <p class="banner-subtitle" id="cfg-banner-subtitle" style="font-size: 1.1rem; color: #cbd5e1; margin-top: 8px; max-width: 800px;">
                         Portal Informasi UPT Crew KA Kelas C Kisaran
                     </p>
                 </div>
@@ -538,7 +538,7 @@
             <section class="about-section">
                 <div class="about-label">TENTANG KAMI</div>
                 <div class="about-content">
-                    <h2 class="about-headline">
+                    <h2 class="about-headline" id="cfg-tentang-kami">
                         UPT Crew KA Kelas C Kisaran adalah Unit Pelaksana Teknis yang berada di wilayah Divisi Regional I Sumatera Utara (DIVRE I SU) yang memiliki wewenang dan bertanggung jawab dalam penugasan Masinis dan Asisten Masinis untuk dinas Kereta Api, Langsir, atau dinas cadangan di Stasiun awal pemberangkatan Kereta Api atau di Stasiun pergantian Awak KA.
                     </h2>
 
@@ -615,20 +615,17 @@
             <!-- LOKASI -->
             <section class="location-card" style="max-width: 1200px; margin: 32px auto; padding: 16px;">
                 <div class="location-header">
-                    <div class="location-title">
-                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="location-icon">
-                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
-                        </svg>
-                        Lokasi UPT Crew KA Kisaran
-                    </div>
+                    <svg ...></svg>
+                    <span id="cfg-lokasi-title">Lokasi UPT Crew KA Kisaran</span>
                 </div>
-                <div class="location-address">
+                <div class="location-address" id="cfg-alamat">
                     Jl. Akasia, Mekar Baru, Kec. Kota Kisaran Barat, Kabupaten Asahan, Sumatera Utara 21211
                 </div>
                 <div class="map-wrapper" style="margin-top: 12px; border-radius: 8px; overflow: hidden;">
-                    <iframe 
-                        src="https://maps.google.com/maps?q=UPT%20Crew%20KA%20Kisaran&t=&z=17&ie=UTF8&iwloc=&output=embed" 
-                        loading="lazy" 
+                    <iframe
+                        id="cfg-map-iframe"
+                        src="about:blank"
+                        loading="lazy"
                         style="width: 100%; height: 350px; border: 0;"
                         referrerpolicy="no-referrer-when-downgrade">
                     </iframe>
@@ -802,9 +799,69 @@ function getAuthenticatedUser() {
 
     return { isLoggedIn: false, name: "", role: "user" };
 }
+async function loadSiteConfig() {
+    try {
+        const client = window.supabaseClient || window.sb || window.supabase;
+        if (!client || typeof client.from !== "function") return;
+
+        const { data, error } = await client
+            .from("system_settings")
+            .select("key, value")
+            .in("key", [
+                "SITE_DIVRE",
+                "SITE_NAMA_UPT",
+                "SITE_NAMA_UPT_SINGKAT",
+                "SITE_SUBTITLE_BANNER",
+                "SITE_TENTANG_KAMI",
+                "SITE_ALAMAT",
+                "SITE_MAP_QUERY"
+            ]);
+
+        if (error || !data || data.length === 0) return;
+
+        const cfg = {};
+        data.forEach((row) => {
+            cfg[row.key] = row.value;
+        });
+
+        const setElText = (id, value) => {
+            const el = document.getElementById(id);
+            if (el && value) el.textContent = value;
+        };
+
+        if (cfg.SITE_NAMA_UPT) {
+            document.title = cfg.SITE_NAMA_UPT;
+        }
+
+        const divreUpper = (cfg.SITE_DIVRE || "DIVRE I SUMATERA UTARA").toUpperCase();
+        const uptSingkatUpper = (cfg.SITE_NAMA_UPT_SINGKAT || "UPT CREW KA KISARAN").toUpperCase();
+        const uptFullUpper = (cfg.SITE_NAMA_UPT || "UPT CREW KA KELAS C KISARAN").toUpperCase();
+
+        setElText("cfg-brand-text", `${divreUpper} • ${uptSingkatUpper}`);
+        setElText("cfg-banner-badge", uptFullUpper);
+        setElText("cfg-banner-title", `DASHBOARD ${uptFullUpper}`);
+        setElText("cfg-banner-subtitle", cfg.SITE_SUBTITLE_BANNER);
+        setElText("cfg-tentang-kami", cfg.SITE_TENTANG_KAMI);
+        setElText("cfg-lokasi-title", `Lokasi ${cfg.SITE_NAMA_UPT_SINGKAT || cfg.SITE_NAMA_UPT || "UPT Crew KA Kisaran"}`);
+        setElText("cfg-alamat", cfg.SITE_ALAMAT);
+
+        const mapSource = (cfg.SITE_MAP_QUERY || cfg.SITE_ALAMAT || "").trim();
+        if (mapSource) {
+            const iframe = document.getElementById("cfg-map-iframe");
+            if (iframe) {
+                iframe.src = mapSource.startsWith("http")
+                    ? mapSource
+                    : `https://maps.google.com/maps?q=${encodeURIComponent(mapSource)}&t=&z=17&ie=UTF8&iwloc=&output=embed`;
+            }
+        }
+    } catch (err) {
+        console.warn("Gagal memuat site config dari system_settings:", err);
+    }
+}
 
 // 3. Render Pop-up UI
 document.addEventListener("DOMContentLoaded", () => {
+    loadSiteConfig();
     loadEotmHomepage();
     const userPopup = document.getElementById("user-popup");
     if (!userPopup) return;

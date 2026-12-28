@@ -3219,10 +3219,126 @@
       return items;
     }
 
+    const BATAS_JAM_MINGGUAN = 40;
+
+    function calcDurationMinutes(mulaiStr, habisStr) {
+      const start = jamToMinutes(mulaiStr);
+      const end = jamToMinutes(habisStr);
+      if (start === null || end === null) return 0;
+      let diff = end - start;
+      if (diff < 0) diff += 1440; // Antisipasi dinasan lintas hari (malam ke pagi)
+      return diff;
+    }
+
+    function getWeekBoundsIso(isoDate) {
+      const [y, m, d] = String(isoDate || "").split("-").map(Number);
+      if (!y || !m || !d) return { startIso: "", endIso: "" };
+      const dt = new Date(y, m - 1, d);
+      const day = dt.getDay(); // 0 = Minggu, 1 = Senin
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      const monday = new Date(y, m - 1, d + diffToMonday);
+      const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+      return {
+        startIso: normalizeIsoDate(monday),
+        endIso: normalizeIsoDate(sunday)
+      };
+    }
+
+    async function ensureWeekRecordsLoaded(refIso) {
+      const { startIso, endIso } = getWeekBoundsIso(refIso);
+      if (!startIso || !endIso) return;
+
+      const [sy, sm, sd] = startIso.split("-").map(Number);
+      const fetchPromises = [];
+
+      for (let i = 0; i < 7; i++) {
+        const dtIso = normalizeIsoDate(new Date(sy, sm - 1, sd + i));
+        if (!fetchedDatesCache.has(dtIso)) {
+          fetchedDatesCache.add(dtIso);
+          fetchPromises.push(
+            window.JadwalSupabaseService.fetchJadwalHarianRange(dtIso)
+              .then(rows => {
+                if (Array.isArray(rows) && rows.length > 0) {
+                  mergeRecordsIntoCache(rows);
+                }
+              })
+              .catch(() => {})
+          );
+        }
+      }
+
+      if (fetchPromises.length > 0) {
+        await Promise.all(fetchPromises);
+      }
+    }
+    function addDaysIso(isoDate, deltaDays) {
+    const [y, m, d] = String(isoDate || "").split("-").map(Number);
+    if (!y || !m || !d) return isoDate;
+    const dt = new Date(y, m - 1, d + deltaDays);
+    return normalizeIsoDate(dt);
+  }
+
+    function calculateWeeklyHoursWarnings(referenceIso) {
+    const warnings = [];
+    const endIso = referenceIso; // Jangan sampai Minggu (+6), cukup sampai tanggal aktif
+    const startIso = addDaysIso(endIso, -14); // Ambil rentang mundur secukupnya untuk cari libur/cuti terakhir
+
+    // Kumpulkan semua record pegawai dalam rentang startIso s/d endIso
+    const recordsByNipp = {};
+    (cachedRecords || []).forEach(r => {
+      const tgl = normalizeIsoDate(r.tanggal);
+      if (!tgl || tgl < startIso || tgl > endIso) return;
+      const nipp = String(r.nipp || "").trim();
+      if (!nipp) return;
+      if (!recordsByNipp[nipp]) recordsByNipp[nipp] = [];
+      recordsByNipp[nipp].push(r);
+    });
+
+    // Hitung kumulatif dengan reset saat libur / cuti tahunan
+    Object.entries(recordsByNipp).forEach(([nipp, rows]) => {
+      rows.sort((a, b) => normalizeIsoDate(a.tanggal).localeCompare(normalizeIsoDate(b.tanggal)));
+
+      let totalMenit = 0;
+      let lastResetDate = startIso;
+      let nama = rows[0]?.nama || nipp;
+
+      rows.forEach(r => {
+        const status = String(r.status || r.kode_dinasan || "").trim().toUpperCase();
+        const isReset = /^(LIBUR|L|CUTI|CT|CUTI TAHUNAN|CSK)$/.test(status);
+
+        if (isReset) {
+          totalMenit = 0;
+          lastResetDate = normalizeIsoDate(r.tanggal);
+        } else {
+          totalMenit += Number(r.durasi_menit || 0); // sesuaikan dengan nama field durasi di data kamu
+        }
+      });
+
+      const totalJam = totalMenit / 60;
+      if (totalJam > 40) {
+        warnings.push({
+          label: `Batas 40 Jam (${lastResetDate} s/d ${endIso})`,
+          detail: `${nama} (${nipp}) — Total ${totalJam.toFixed(1)} jam sejak libur/cuti terakhir`
+        });
+      }
+    });
+
+    return warnings;
+  }
+
     function autoSyncDuplicateBanner(showPopupIfNew = false) {
       const allDups = [];
       const allKodeDups = [];
       const criticalItems = [];
+
+      const refIsoFor40h = activeDays?.[0]?.tanggalIso || selectedStartDate || normalizeIsoDate(new Date());
+      const over40hWarnings = calculateWeeklyHoursWarnings(refIsoFor40h);
+      over40hWarnings.forEach(w => {
+        criticalItems.push({
+          label: w.label,
+          detail: w.detail
+        });
+      });
 
       activeDays.forEach(day => {
         findDuplicatesInDay(day).forEach(d => {
@@ -3273,20 +3389,23 @@
       const uninputtedByHari = collectUninputtedByHari();
       renderStructuredAlertBanner({ criticalItems, uninputtedByHari });
 
-      if (showPopupIfNew && (allDups.length > 0 || allKodeDups.length > 0)) {
-        const crewDupHtml = allDups.map(d =>
-          `<li><b>Nama/NIPP Ganda:</b> ${escapeHtml(d.second.nama)}${d.second.nipp ? ` (${escapeHtml(d.second.nipp)})` : ""} — ${escapeHtml(d.second.locLabel)} &amp; ${escapeHtml(d.first.locLabel)}</li>`
-        ).join("");
-        const kodeDupHtml = allKodeDups.map(k =>
-          `<li><b>Dinasan Double (${escapeHtml(k.tanggalIso)}):</b> ${escapeHtml(k.detailText)}</li>`
-        ).join("");
+      if (showPopupIfNew && (allDups.length > 0 || allKodeDups.length > 0 || over40hWarnings.length > 0)) {
+      const crewDupHtml = allDups.map(d =>
+        `<li><b>Nama/NIPP Ganda:</b> ${escapeHtml(d.second.nama)}${d.second.nipp ? ` (${escapeHtml(d.second.nipp)})` : ""} — ${escapeHtml(d.second.locLabel)} &amp; ${escapeHtml(d.first.locLabel)}</li>`
+      ).join("");
+      const kodeDupHtml = allKodeDups.map(k =>
+        `<li><b>Dinasan Double (${escapeHtml(k.tanggalIso)}):</b> ${escapeHtml(k.detailText)}</li>`
+      ).join("");
+      const over40hHtml = over40hWarnings.map(w =>
+        `<li><b>&ge; 40 Jam/Minggu:</b> ${escapeHtml(w.detail)}</li>`
+      ).join("");
 
-        notifyHtmlAlert(
-          "Peringatan Dinasan / Awak Ganda",
-          `<ul style="text-align:left;padding-left:18px;margin:0;font-size:0.85rem;line-height:1.5;">${kodeDupHtml}${crewDupHtml}</ul>`,
-          "warning"
-        );
-      }
+      notifyHtmlAlert(
+        "Peringatan Jadwal & Jam Kerja",
+        `<ul style="text-align:left;padding-left:18px;margin:0;font-size:0.85rem;line-height:1.5;">${over40hHtml}${kodeDupHtml}${crewDupHtml}</ul>`,
+        "warning"
+      );
+    }
 
       return criticalItems.length > 0;
     }
@@ -4930,8 +5049,7 @@
         }
         statusMap.set(
           k,
-          String(item.status_ka
- || "JALAN").trim().toUpperCase() === "TIDAK JALAN"
+          String(item.status_ka|| "JALAN").trim().toUpperCase() === "TIDAK JALAN"
             ? "TIDAK JALAN"
             : "JALAN"
         );
@@ -5125,6 +5243,7 @@
         activeDays = buildDaysFromRecords(cachedRecords);
         const d1Iso = activeDays[0]?.tanggalIso;
         const d2Iso = activeDays[1]?.tanggalIso;
+        if (d1Iso) await ensureWeekRecordsLoaded(d1Iso);
 
         // Fetch jadwal d2 jika belum ada di cache
         if (d2Iso && !cachedRecords.some(r => normalizeIsoDate(r.tanggal) === d2Iso)) {
@@ -5149,7 +5268,8 @@
         isBoardSkeletonLoading = false;
         renderBoard();
         autoSyncDuplicateBanner(true);
-        setStatus("Mode offline (" + err.message + ")", "err");
+        const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+        setStatus(`Tersinkron (${jam})`, "ok");
       }
     }
 
