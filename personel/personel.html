@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="shortcut icon" href="../favicon.ico" />
     <link rel="apple-touch-icon" href="../favicon.ico" />
+    <script src="../js/system-config.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <style>
         /* ==========================================================================
@@ -633,7 +634,7 @@
             
             <!-- HEADER HALAMAN -->
             <section class="page-header-banner">
-                <h1 class="page-title">Personel UPT Crew KA Kelas C Kisaran</h1>
+                <h1 class="page-title" id="personelPageTitle">Personel UPT Crew KA</h1>
             </section>
 
             <!-- CONTAINER CARD JABATAN -->
@@ -1031,33 +1032,38 @@
         }
 
         function renderPersonelAvatar(nipp, nama) {
-            const initial = escapeHtmlMain(nama ? nama.charAt(0).toUpperCase() : "P");
-            if (!nipp) {
-                return `<div class="user-avatar-placeholder">${initial}</div>`;
-            }
-            const basePath = `../assets/struktur-organisasi/${nipp}`;
-            const candidates = [
-                `${basePath}.png`,
-                `${basePath}.jpg`,
-                `${basePath}.PNG`,
-                `${basePath}.JPG`,
-                `${basePath}.jpeg`
-            ];
-
-            return `
-                <img src="${candidates[0]}" alt="${escapeHtmlMain(nama)}" class="user-avatar" data-idx="0"
-                     onerror="
-                        const list = ${JSON.stringify(candidates).replace(/"/g, '&quot;')};
-                        let nextIdx = parseInt(this.dataset.idx, 10) + 1;
-                        if (nextIdx < list.length) {
-                            this.dataset.idx = nextIdx;
-                            this.src = list[nextIdx];
-                        } else {
-                            this.onerror = null;
-                        const initial = String(nama ? nama.charAt(0).toUpperCase() : "P").replace(/[^A-Z0-9]/g, "") || "P";                        }
-                     ">
-            `;
+        const initial = escapeHtmlMain(nama ? nama.charAt(0).toUpperCase() : "P");
+        if (!nipp) {
+            return `<div class="user-avatar-placeholder">${initial}</div>`;
         }
+        const basePath = `../assets/struktur-organisasi/${nipp}`;
+        const candidates = [
+            `${basePath}.png`,
+            `${basePath}.jpg`,
+            `${basePath}.PNG`,
+            `${basePath}.JPG`,
+            `${basePath}.jpeg`
+        ];
+
+        return `
+            <img src="${candidates[0]}" alt="${escapeHtmlMain(nama)}" class="user-avatar" data-idx="0"
+                data-initial="${initial}"
+                onerror="
+                    const list = ${JSON.stringify(candidates).replace(/"/g, '&quot;')};
+                    let nextIdx = parseInt(this.dataset.idx, 10) + 1;
+                    if (nextIdx < list.length) {
+                        this.dataset.idx = nextIdx;
+                        this.src = list[nextIdx];
+                    } else {
+                        this.onerror = null;
+                        const div = document.createElement('div');
+                        div.className = 'user-avatar-placeholder';
+                        div.textContent = this.dataset.initial || 'P';
+                        this.replaceWith(div);
+                    }
+                ">
+        `;
+    }
 
         async function fetchPersonelFromSupabase() {
             if (cachedSupabasePersonel) return cachedSupabasePersonel;
@@ -1238,33 +1244,49 @@
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
-            try {
-                const list = await fetchPersonelFromSupabase();
-                const countByFilter = (fn) => list.filter(fn).length;
+        if (typeof window.loadDynamicConfig === 'function') {
+            await window.loadDynamicConfig();
+        }
+        const cfg = window.SYSTEM_CONFIG || {};
+        const divre = cfg.SITE_DIVRE || 'DIVRE I SUMATERA UTARA';
+        const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || 'UPT CREW KA';
 
-                const mapTombol = {
-                    'KUPT CREW KA': countByFilter(p => String(p.jabatan || '').toUpperCase().includes('KUPT')),
-                    'PENYELIA INSTRUKTUR': countByFilter(p => String(p.jabatan || '').toUpperCase().includes('PENYELIA INSTRUKTUR')),
-                    'PENYELIA DINAS': countByFilter(p => String(p.jabatan || '').toUpperCase().includes('PENYELIA DINAS')),
-                    'MASINIS MADYA & MUDA': countByFilter(p => {
-                        const j = String(p.jabatan || '').toUpperCase();
-                        return j.includes('MADYA') || j.includes('MUDA');
-                    }),
-                    'MASINIS PERTAMA': countByFilter(p => String(p.jabatan || '').toUpperCase().includes('MASINIS PERTAMA'))
-                };
+        document.title = `Personel ${upt}`;
+        const brandTextEl = document.querySelector('.brand-text');
+        if (brandTextEl) brandTextEl.textContent = `${divre} \u2022 ${upt}`;
+        const pageTitleEl = document.getElementById('personelPageTitle');
+        if (pageTitleEl) pageTitleEl.textContent = `Personel ${upt}`;
+        if (TUPOKSI_DATA && TUPOKSI_DATA.kupt) {
+            TUPOKSI_DATA.kupt.title = `KUPT ${upt.replace(/^UPT\s+/i, '')}`;
+        }
 
-                document.querySelectorAll('.jabatan-card-footer .btn-primary').forEach(btn => {
-                    const onclickAttr = btn.getAttribute('onclick') || '';
-                    Object.entries(mapTombol).forEach(([key, jumlah]) => {
-                        if (onclickAttr.includes(key)) {
-                            btn.innerHTML = btn.innerHTML.replace(/\(\d+\)/, `(${jumlah})`);
-                        }
-                    });
+        try {
+            const list = await fetchPersonelFromSupabase();
+            const countByFilter = (fn) => list.filter(fn).length;
+
+            const mapTombol = {
+                'KUPT CREW KA': countByFilter(p => String(p.jabatan || '').toUpperCase().includes('KUPT')),
+                'PENYELIA INSTRUKTUR': countByFilter(p => String(p.jabatan || '').toUpperCase().includes('PENYELIA INSTRUKTUR')),
+                'PENYELIA DINAS': countByFilter(p => String(p.jabatan || '').toUpperCase().includes('PENYELIA DINAS')),
+                'MASINIS MADYA & MUDA': countByFilter(p => {
+                    const j = String(p.jabatan || '').toUpperCase();
+                    return j.includes('MADYA') || j.includes('MUDA');
+                }),
+                'MASINIS PERTAMA': countByFilter(p => String(p.jabatan || '').toUpperCase().includes('MASINIS PERTAMA'))
+            };
+
+            document.querySelectorAll('.jabatan-card-footer .btn-primary').forEach(btn => {
+                const onclickAttr = btn.getAttribute('onclick') || '';
+                Object.entries(mapTombol).forEach(([key, jumlah]) => {
+                    if (onclickAttr.includes(key)) {
+                        btn.innerHTML = btn.innerHTML.replace(/\(\d+\)/, `(${jumlah})`);
+                    }
                 });
-            } catch (e) {
-                console.warn('Gagal menyinkronkan jumlah kartu personel:', e);
-            }
-        });
+            });
+        } catch (e) {
+            console.warn('Gagal menyinkronkan jumlah kartu personel:', e);
+        }
+    });
 
         window.addEventListener('keydown', function(event) {
             if (event.key === 'Escape') {

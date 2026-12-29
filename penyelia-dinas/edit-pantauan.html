@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Edit Pantauan Lintas & Taspat - UPT Crew KA Kisaran</title>
+  <title>Edit Pantauan Lintas & Taspat</title>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -15,6 +15,7 @@
   <link rel="apple-touch-icon" href="../favicon.ico">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/supabase-config.js"></script>
+  <script src="../js/system-config.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -555,7 +556,7 @@
             <span class="sidebar-text">Cetak Laporan Dinas</span>
           </a>
 
-          <a href="./edit-cetak-laporan-premi.html" class="sidebar-item" title="Report G43A">
+          <a href="./edit-premi.html" class="sidebar-item" title="Report G43A">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"></path>
               <path d="M3 5v14a2 2 0 0 0 2 2h16v-5"></path>
@@ -656,93 +657,13 @@
         <div class="section-card">
           <div class="section-header">
             <h3 class="section-title">
-              2. Pantauan Taspat Per Lintas (KIS-MDN, KIS-RAP, KIS-TNB)
+              2. Pantauan Taspat Per Lintas (<span id="taspatLintasSubtitle">Memuat...</span>)
               <span class="section-badge" id="countTaspat">0 Data</span>
             </h3>
-            <button class="btn-add" onclick="openModalTaspat(null, 'KIS-MDN')">+ Tambah Taspat</button>
+            <button class="btn-add" onclick="openModalTaspat(null)">+ Tambah Taspat</button>
           </div>
 
-          <div class="taspat-grid">
-            <!-- KOLOM 1: LINTAS KIS-MDN -->
-            <div class="taspat-col-card">
-              <div class="taspat-col-header">
-                <div class="taspat-col-title">
-                  <span>LINTAS KIS-MDN</span>
-                  <span class="taspat-col-count" id="countTaspatKisMdn">0</span>
-                </div>
-                <button class="btn-add-sm" onclick="openModalTaspat(null, 'KIS-MDN')">+ Tambah</button>
-              </div>
-              <div class="table-responsive">
-                <table>
-                  <thead>
-                    <tr>
-                      <th style="width: 8%;" class="text-center">No</th>
-                      <th style="width: 30%;">Petak Jalan</th>
-                      <th style="width: 32%;">Letak KM</th>
-                      <th style="width: 15%;" class="text-center">Kec.</th>
-                      <th style="width: 15%;" class="text-center">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="listTaspatKisMdn">
-                    <tr><td colspan="5" class="text-center">Memuat...</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- KOLOM 2: LINTAS KIS-RAP -->
-            <div class="taspat-col-card">
-              <div class="taspat-col-header">
-                <div class="taspat-col-title">
-                  <span>LINTAS KIS-RAP</span>
-                  <span class="taspat-col-count" id="countTaspatKisRap">0</span>
-                </div>
-                <button class="btn-add-sm" onclick="openModalTaspat(null, 'KIS-RAP')">+ Tambah</button>
-              </div>
-              <div class="table-responsive">
-                <table>
-                  <thead>
-                    <tr>
-                      <th style="width: 8%;" class="text-center">No</th>
-                      <th style="width: 30%;">Petak Jalan</th>
-                      <th style="width: 32%;">Letak KM</th>
-                      <th style="width: 15%;" class="text-center">Kec.</th>
-                      <th style="width: 15%;" class="text-center">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="listTaspatKisRap">
-                    <tr><td colspan="5" class="text-center">Memuat...</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- KOLOM 3: LINTAS KIS-TNB -->
-            <div class="taspat-col-card">
-              <div class="taspat-col-header">
-                <div class="taspat-col-title">
-                  <span>LINTAS KIS-TNB</span>
-                  <span class="taspat-col-count" id="countTaspatKisTnb">0</span>
-                </div>
-                <button class="btn-add-sm" onclick="openModalTaspat(null, 'KIS-TNB')">+ Tambah</button>
-              </div>
-              <div class="table-responsive">
-                <table>
-                  <thead>
-                    <tr>
-                      <th style="width: 8%;" class="text-center">No</th>
-                      <th style="width: 30%;">Petak Jalan</th>
-                      <th style="width: 32%;">Letak KM</th>
-                      <th style="width: 15%;" class="text-center">Kec.</th>
-                      <th style="width: 15%;" class="text-center">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody id="listTaspatKisTnb">
-                    <tr><td colspan="5" class="text-center">Memuat...</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
+          <div id="taspatGridContainer" class="taspat-grid"></div>
           </div>
         </div>
 
@@ -1394,7 +1315,7 @@
       }, "modalKejadian");
     }
 
-    function openModalTaspat(rowIndex = null, defaultLintas = "KIS-MDN") {
+    function openModalTaspat(rowIndex = null, defaultLintas = ACTIVE_LINTAS[0] || "KIS-MDN") {
       const existing = rowIndex !== null
         ? (cacheData.taspat || []).find(item => Number(item._rowIndex) === Number(rowIndex))
         : null;
@@ -1465,8 +1386,86 @@
         if (r.isConfirmed) postApi({ action: actionName, rowIndex });
       });
     }
+    let ACTIVE_LINTAS = ["KIS-MDN", "KIS-RAP", "KIS-TNB"];
 
-    document.addEventListener("DOMContentLoaded", () => {
+    function getLintasSafeId(lintas) {
+      return String(lintas || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+    }
+
+    function renderTaspatGrid(daftarLintas) {
+      ACTIVE_LINTAS = Array.isArray(daftarLintas) && daftarLintas.length > 0
+        ? daftarLintas.map(l => String(l).trim().toUpperCase()).filter(Boolean)
+        : ["KIS-MDN", "KIS-RAP", "KIS-TNB"];
+
+      // 1. Update subtitle judul
+      const subEl = document.getElementById("taspatLintasSubtitle");
+      if (subEl) subEl.textContent = ACTIVE_LINTAS.join(", ");
+
+      // 2. Update dropdown pilih lintas di modal (#tasLintas)
+      const selectEl = document.getElementById("tasLintas");
+      if (selectEl) {
+        selectEl.innerHTML = ACTIVE_LINTAS
+          .map(l => `<option value="${escapeHtml(l)}">${escapeHtml(l)}</option>`)
+          .join("");
+      }
+
+      // 3. Render kartu per lintas memakai class CSS asli (.taspat-col-card)
+      const container = document.getElementById("taspatGridContainer");
+      if (!container) return;
+
+      container.innerHTML = ACTIVE_LINTAS.map(lintas => {
+        const safeId = getLintasSafeId(lintas);
+        const esc = escapeHtml(lintas);
+        return `
+          <div class="taspat-col-card">
+            <div class="taspat-col-header">
+              <div class="taspat-col-title">
+                <span>LINTAS ${esc}</span>
+                <span class="taspat-col-count" id="countTaspat_${safeId}">0</span>
+              </div>
+              <button type="button" class="btn-add-sm" onclick="openModalTaspat(null, '${esc}')">+ Tambah</button>
+            </div>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width: 8%;" class="text-center">No</th>
+                    <th style="width: 30%;">Petak Jalan</th>
+                    <th style="width: 32%;">Letak KM</th>
+                    <th style="width: 15%;" class="text-center">Kec.</th>
+                    <th style="width: 15%;" class="text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="listTaspat_${safeId}">
+                  <tr><td colspan="5" class="text-center" style="color:#64748b; padding:14px 8px;">Belum ada taspat ${esc}.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof window.loadDynamicConfig === "function") {
+        await window.loadDynamicConfig();
+      }
+      const DAFTAR_LINTAS = typeof window.getConfigList === "function"
+        ? window.getConfigList("DAFTAR_LINTAS_TASPAT", ["KIS-MDN", "KIS-RAP", "KIS-TNB"])
+        : ["KIS-MDN", "KIS-RAP", "KIS-TNB"];
+
+      renderTaspatGrid(DAFTAR_LINTAS);
+      const cfg = window.SYSTEM_CONFIG || {};
+      const divre = cfg.SITE_DIVRE || "DIVRE I SUMATERA UTARA";
+      const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || "UPT CREW KA";
+
+      document.title = `Edit Pantauan Lintas & Taspat — ${upt}`;
+
+      const brandTextEl = document.querySelector(".brand-text");
+      if (brandTextEl) {
+        brandTextEl.textContent = `${divre} \u2022 ${upt}`;
+      }
+
       // Inisialisasi profil penyelia di Top Header (mengikuti assesment.html)
       document.getElementById("penyeliaNama").textContent = loggedInNama || "--";
       document.getElementById("penyeliaNipp").textContent = "NIPP. " + (loggedInNipp || "--");

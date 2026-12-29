@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-     
+     <script src="../js/system-config.js"></script>
     <style>
         /* Merapatkan banner & konten ke atas */
         .app-main-content {
@@ -135,17 +135,16 @@
             <section class="kai-banner" aria-label="Identitas Dashboard">
                 <div class="banner-overlay"></div>
                 <div class="banner-container">
-                    <div class="banner-badge">UPT CREW KA KELAS C KISARAN</div>
+                    <div class="banner-badge" id="certBannerBadge">UPT CREW KA</div>
                     <h1 class="banner-title">DASHBOARD MONITORING SERTIFIKASI</h1>
-                    <p class="banner-subtitle">Sistem Pemantauan, Pengajuan, dan Perpanjangan Sertifikasi ASP UPT Crew KA Kelas C Kisaran</p>
+                    <p class="banner-subtitle" id="certBannerSubtitle">Sistem Pemantauan, Pengajuan, dan Perpanjangan Sertifikasi ASP UPT Crew KA</p>
                 </div>
             </section>
 
             <div class="dashboard-content">
                 <div class="section-header">
                     <div>
-                        <h1 class="section-title">Pantauan Sertifikasi Awak Sarana Perkeretaapian UPT Crew KA Kelas C Kisaran</h1>
-                    </div>
+                        <h1 class="section-title" id="certSectionTitle">Pantauan Sertifikasi Awak Sarana Perkeretaapian UPT Crew KA</h1>                    </div>
                 </div>
 
                 <!-- KPI Widgets Grid (4 Kolom Sejajar Penuh) -->
@@ -426,6 +425,8 @@
     let rawData = [];
 
     async function fetchSupabaseData() {
+        const cfg = window.SYSTEM_CONFIG || {};
+        const kodeKedudukan = cfg.SITE_KODE_STASIUN || 'KIS';
         const db = window.supabaseClient;
         if (!db) {
             console.error('Supabase client belum terinisialisasi.');
@@ -451,7 +452,7 @@
                         urutan_tampil
                     )
                 `)
-                .eq('pegawai.kedudukan', 'KIS')
+                .eq('pegawai.kedudukan', kodeKedudukan)
                 .eq('pegawai.status_aktif', true);
 
             if (error) throw error;
@@ -833,13 +834,25 @@
         filterTahunEl.addEventListener('change', renderTable);
     }
 
-    fetchSupabaseData();
-
-    document.addEventListener('keydown', function(event) {
-        if (event.key === 'Escape' || event.key === 'Esc') {
-            closeDetailModal();
-            closeCertModal();
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (typeof window.loadDynamicConfig === 'function') {
+            await window.loadDynamicConfig();
         }
+        const cfg = window.SYSTEM_CONFIG || {};
+        const divre = cfg.SITE_DIVRE || 'DIVRE I SUMATERA UTARA';
+        const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || 'UPT CREW KA';
+
+        document.title = `Pantauan Sertifikasi - ${upt}`;
+        const brandTextEl = document.querySelector('.brand-text');
+        if (brandTextEl) brandTextEl.textContent = `${divre} \u2022 ${upt}`;
+        const badgeEl = document.getElementById('certBannerBadge');
+        if (badgeEl) badgeEl.textContent = upt.toUpperCase();
+        const subtitleEl = document.getElementById('certBannerSubtitle');
+        if (subtitleEl) subtitleEl.textContent = `Sistem Pemantauan, Pengajuan, dan Perpanjangan Sertifikasi ASP ${upt}`;
+        const sectionTitleEl = document.getElementById('certSectionTitle');
+        if (sectionTitleEl) sectionTitleEl.textContent = `Pantauan Sertifikasi Awak Sarana Perkeretaapian ${upt}`;
+
+        fetchSupabaseData();
     });
     
 </script>

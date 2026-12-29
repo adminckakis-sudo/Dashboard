@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pantauan Jam Kerja ASP - UPT Crew KA Kisaran</title>
+  <title>Pantauan Jam Kerja ASP</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -15,6 +15,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.0"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="../js/jadwal-supabase-service.js"></script>
+  <script src="../js/system-config.js"></script>
   <style>
     :root {
       --kai-navy: #1c2a5f;
@@ -916,7 +917,12 @@
   </div>
 
   <script>
-    let allRows = [];
+    function getJamKerjaLimits() {
+      const maks = window.getConfigNumber ? window.getConfigNumber("jam_kerja_batas_maks", 40) : 40;
+      const waspada = window.getConfigNumber ? window.getConfigNumber("jam_kerja_batas_waspada", 32) : 32;
+      const lookback = window.getConfigNumber ? window.getConfigNumber("jam_kerja_lookback_hari", 14) : 14;
+      return { maks, waspada, maksMenit: maks * 60, lookback };
+    }
     let mdaState = {
       nipp: "",
       nama: "",
@@ -929,6 +935,18 @@
     const loggedInNama = localStorage.getItem("loggedInUserNama");
     const loggedInNipp = localStorage.getItem("loggedInUserNipp");
     const loggedInJabatan = localStorage.getItem("loggedInUserJabatan");
+
+    let allRows = [];
+
+    function isResetKeyword(kode) {
+      const upper = String(kode || "").trim().toUpperCase();
+      if (!upper) return false;
+      const keywords = window.getConfigList
+        ? window.getConfigList("kode_reset_jam_kerja", ["LIBUR", "CT"]).map(s => s.toUpperCase())
+        : ["LIBUR", "CT"];
+      return keywords.some(k => upper === k || upper.includes(k));
+    }
+
 
     function toggleSidebar() {
       const sidebar = document.getElementById("app-sidebar");
@@ -1002,8 +1020,9 @@
     }
 
     async function loadData() {
+      const { maks, waspada, lookback: defaultLookback } = getJamKerjaLimits();
       const tgl = document.getElementById("tglAcuan").value;
-      const lookback = Number(document.getElementById("lookbackDays").value) || 14;
+      const lookback = Number(document.getElementById("lookbackDays").value) || defaultLookback;
       const tbody = document.getElementById("tableBody");
       const updateEl = document.getElementById("lastUpdateText");
       const btn = document.getElementById("btnReload");
@@ -1025,7 +1044,13 @@
 
         if (error) throw error;
 
-        allRows = Array.isArray(data) ? data : [];
+        allRows = (Array.isArray(data) ? data : []).map((r) => {
+          const totalJam = Number(r.total_jam || 0);
+          let status = "AMAN";
+          if (totalJam >= maks) status = "OVER_40";
+          else if (totalJam >= waspada) status = "WARN_32";
+          return { ...r, status };
+        });
         updateKpis();
         renderTable();
 
@@ -1033,7 +1058,7 @@
         const over40 = allRows.filter(r => r.status === "OVER_40").length;
         updateEl.textContent = `Acuan: ${tgl} • Update: ${jam}`;
         setStatus(
-          over40 > 0 ? `${over40} awak ≥ 40 jam (${jam})` : `Tersinkron (${jam})`,
+          over40 > 0 ? `${over40} awak ≥ ${maks} jam (${jam})` : `Tersinkron (${jam})`,
           over40 > 0 ? "err" : "ok"
         );
       } catch (err) {
@@ -1075,12 +1100,13 @@
 
       tbody.innerHTML = filtered.map((r, idx) => {
         const jam = Number(r.total_jam || 0);
-        const pct = Math.min(100, Math.round((jam / 40) * 100));
+        const { maks, waspada } = getJamKerjaLimits();
+        const pct = Math.min(100, Math.round((jam / maks) * 100));
 
         let badgeHtml = `<span class="stat-badge ok">AMAN</span>`;
         let barColor = "#16a34a";
         if (r.status === "OVER_40") {
-          badgeHtml = `<span class="stat-badge err">≥ 40 JAM</span>`;
+          badgeHtml = `<span class="stat-badge err">≥ ${maks} JAM</span>`;
           barColor = "#dc2626";
         } else if (r.status === "WARN_32") {
           badgeHtml = `<span class="stat-badge warn">WASPADA</span>`;
@@ -1154,9 +1180,10 @@
     }
 
     function mdaGetStatus(totalMenit) {
+      const { maks, waspada } = getJamKerjaLimits();
       const jam = totalMenit / 60;
-      if (jam >= 40) return { label: "≥ 40 JAM", cls: "mda-status-kritis", bar: "#dc2626" };
-      if (jam >= 32) return { label: "WASPADA", cls: "mda-status-waspada", bar: "#d97706" };
+      if (jam >= maks) return { label: `≥ ${maks} JAM`, cls: "mda-status-kritis", bar: "#dc2626" };
+      if (jam >= waspada) return { label: "WASPADA", cls: "mda-status-waspada", bar: "#d97706" };
       return { label: "AMAN", cls: "mda-status-aman", bar: "#16a34a" };
     }
 
@@ -1403,8 +1430,7 @@
             r.nomor_ka &&
             r.jam_berangkat &&
             r.jam_tiba &&
-            !r.nomor_ka.includes("LIBUR") &&
-            r.nomor_ka !== "CT"
+            !isResetKeyword(r.nomor_ka)
           ) {
             const { error: mjErr } = await sb
               .from("master_jam_ka")
@@ -1467,7 +1493,7 @@
 
     async function showDetailDinasan(nipp, nama) {
       const tgl = document.getElementById("tglAcuan").value;
-      const lookback = Number(document.getElementById("lookbackDays").value) || 14;
+      const lookback = Number(document.getElementById("lookbackDays").value) || getJamKerjaLimits().lookback;
 
       Swal.fire({
         title: "Memuat dinasan...",
@@ -1532,8 +1558,9 @@
         }).join("");
 
         const totalJam = (totalMenit / 60).toFixed(1);
-        const sisaJam = (Math.max(0, 2400 - totalMenit) / 60).toFixed(1);
-        const pct = Math.min(100, Math.round((totalMenit / 2400) * 100));
+        const { maks, maksMenit } = getJamKerjaLimits();
+        const sisaJam = (Math.max(0, maksMenit - totalMenit) / 60).toFixed(1);
+        const pct = Math.min(100, Math.round((totalMenit / maksMenit) * 100));
         const status = mdaGetStatus(totalMenit);
         const cleanNipp = String(nipp || "").trim();
         const avatarFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(nama || "AW")}&background=1C2A5F&color=fff&bold=true`;
@@ -1570,7 +1597,7 @@
                   <div class="mda-progress-track"><div class="mda-progress-fill" style="width:${pct}%;background:${status.bar};"></div></div>
                 </div>
                 <div class="mda-kpi-card">
-                  <div class="mda-kpi-label">Sisa Batas 40 Jam</div>
+                  <div class="mda-kpi-label">Sisa Batas ${maks} Jam</div>
                   <div class="mda-kpi-value">${sisaJam} jam</div>
                 </div>
                 <div class="mda-kpi-card">
@@ -1646,7 +1673,51 @@
       }
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (window.loadDynamicConfig) await window.loadDynamicConfig();
+      const { maks, waspada, lookback } = getJamKerjaLimits();
+
+      // 1. Sinkronkan <title> dari system-config.js
+      const uptLabel = window.SYSTEM_CONFIG?.SITE_NAMA_UPT_SINGKAT || window.SYSTEM_CONFIG?.instansi_upt || "";
+      if (uptLabel) {
+        document.title = `Pantauan Jam Kerja ASP - ${uptLabel}`;
+      }
+
+      // 2. Sinkronkan dropdown Rentang Reset (buat opsi baru jika belum ada)
+      const lbSelect = document.getElementById("lookbackDays");
+      if (lbSelect) {
+        let opt = lbSelect.querySelector(`option[value="${lookback}"]`);
+        if (!opt) {
+          opt = document.createElement("option");
+          opt.value = String(lookback);
+          opt.textContent = `${lookback} Hari Terakhir`;
+          lbSelect.appendChild(opt);
+        }
+        lbSelect.value = String(lookback);
+      }
+      const fsSelect = document.getElementById("filterStatus");
+      if (fsSelect) {
+        const optOver = fsSelect.querySelector('option[value="OVER_40"]');
+        const optWarn = fsSelect.querySelector('option[value="WARN_32"]');
+        const optAman = fsSelect.querySelector('option[value="AMAN"]');
+        if (optOver) optOver.textContent = `≥ ${maks} Jam (Kritis)`;
+        if (optWarn) optWarn.textContent = `${waspada} – ${(maks - 0.1).toFixed(1).replace(".", ",")} Jam (Waspada)`;
+        if (optAman) optAman.textContent = `< ${waspada} Jam (Aman)`;
+      }
+
+      // 2. Sinkronkan judul 3 Kartu KPI (KRITIS, WASPADA, AMAN)
+      const kpiLabels = document.querySelectorAll(".kpi-label, .kpi-title, .stat-label");
+      kpiLabels.forEach((el) => {
+        const txt = el.textContent.toUpperCase();
+        if (txt.includes("KRITIS")) {
+          el.textContent = `≥ ${maks} JAM (KRITIS)`;
+        } else if (txt.includes("WASPADA")) {
+          el.textContent = `${waspada} – ${(maks - 0.1).toFixed(1).replace(".", ",")} JAM (WASPADA)`;
+        } else if (txt.includes("AMAN")) {
+          el.textContent = `< ${waspada} JAM (AMAN)`;
+        }
+      });
+
       initUserProfileHeader();
       setDefaultDate();
       loadData();

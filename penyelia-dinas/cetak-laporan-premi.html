@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cetak Report G43 - UPT Crew KA Kisaran</title>
+  <title>Cetak Report G43</title>
   
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
@@ -11,13 +11,13 @@
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
   <link rel="shortcut icon" href="../favicon.ico">
   <link rel="apple-touch-icon" href="../favicon.ico">
-  <!-- Flatpickr CSS & JS (Format dd/mm/yyyy) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="https://npmcdn.com/flatpickr/dist/l10n/id.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="../js/supabase-client.js"></script>
   <script src="../js/premi-supabase-service.js"></script>
+  <script src="../js/system-config.js"></script>
   
   <style>
     body {
@@ -1004,7 +1004,32 @@
       await executeSyncO241Request(false);
     }
 
-    document.addEventListener("DOMContentLoaded", function() {
+    document.addEventListener("DOMContentLoaded", async function() {
+      if (typeof window.loadDynamicConfig === "function") {
+        await window.loadDynamicConfig();
+      }
+
+      const cfg = window.SYSTEM_CONFIG || {};
+      const divre = cfg.SITE_DIVRE || "DIVRE I SUMATERA UTARA";
+      const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || "UPT CREW KA";
+
+      document.title = `Cetak Report G43 — ${upt}`;
+
+      const brandTextEl = document.querySelector(".brand-text");
+      if (brandTextEl) {
+        brandTextEl.textContent = `${divre} \u2022 ${upt}`;
+      }
+
+      const alertStrong = document.querySelector("#unregisteredAlertBox strong");
+      if (alertStrong) {
+        alertStrong.innerHTML = `&#9888; Peringatan: Ditemukan Dinasan ${escapeHtml(upt)} Belum Dinput Ke Laporan Premi`;
+      }
+
+      const tableHeaderTitle = document.querySelector(".table-header-title");
+      if (tableHeaderTitle) {
+        tableHeaderTitle.textContent = `LAPORAN PREMI AWAK KA ${upt.toUpperCase()}`;
+      }
+
       document.getElementById("penyeliaNama").textContent = loggedInNama || "--";
       document.getElementById("penyeliaNipp").textContent = "NIPP. " + (loggedInNipp || "--");
       document.getElementById("penyeliaJabatan").textContent = loggedInJabatan || "PENYELIA";

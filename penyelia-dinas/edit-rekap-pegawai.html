@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Editor Rekapitulasi Kebutuhan Pegawai - UPT Crew KA Kisaran</title>
+  <title>Editor Rekapitulasi Kebutuhan Pegawai</title>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
@@ -12,6 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="../js/system-config.js"></script>
 
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -420,7 +421,7 @@
         <div class="page-action-card">
           <div class="page-action-title">
             <h1>Editor Rekapitulasi Kebutuhan Pegawai</h1>
-            <p>UPT Crew KA Kelas C Kisaran &bull;</p>
+            <p id="pageActionUptSubtitle">UPT Crew KA Kelas C Kisaran &bull;</p>
           </div>
           <div class="action-buttons">
             <a href="./rekap-pegawai.html" target="_blank" class="btn btn-navy">Lihat Papan Penampil &#8599;</a>
@@ -857,7 +858,27 @@
       });
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof window.loadDynamicConfig === "function") {
+        await window.loadDynamicConfig();
+      }
+
+      const cfg = window.SYSTEM_CONFIG || {};
+      const divre = cfg.SITE_DIVRE || "DIVRE I SUMATERA UTARA";
+      const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || "UPT CREW KA";
+
+      document.title = `Editor Rekapitulasi Kebutuhan Pegawai — ${upt}`;
+
+      const brandTextEl = document.querySelector(".brand-text");
+      if (brandTextEl) {
+        brandTextEl.textContent = `${divre} \u2022 ${upt}`;
+      }
+
+      const subtitleEl = document.getElementById("pageActionUptSubtitle");
+      if (subtitleEl) {
+        subtitleEl.textContent = upt;
+      }
+
       // INISIALISASI PROFIL TOPBAR (SESUAI cetak-laporan-dinas.html)
       document.getElementById("penyeliaNama").textContent = loggedInNama || "--";
       document.getElementById("penyeliaNipp").textContent = "NIPP. " + (loggedInNipp || "--");

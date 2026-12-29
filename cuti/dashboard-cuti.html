@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Rekapitulasi UPT Crew KA Kisaran</title>
+    <title>Dashboard Rekapitulasi Kehadiran</title>
     <link rel="stylesheet" href="../css/style.css">
     <!-- Google Fonts Montserrat -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -71,8 +71,9 @@
                         <a href="./cetak-pdf.html" class="sidebar-sub-item">
                             <span class="sidebar-text">Cetak PDF</span>
                         </a>
-                        <a href="#" data-config="buku-cuti" target="_blank" rel="noopener noreferrer" class="sidebar-sub-item">
-        
+                        <a href="#" data-config="buku-cuti" target="_blank" rel="noopener noreferrer" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 500; border-radius: 4px; transition: all 0.2s ease;">
+                            <span class="sidebar-text">Buku Cuti</span>
+                        </a>                      
                     </div>
                     <div>
                         <a href="../sertifikasi/dashboard-sertifikasi.html" class="sidebar-item" title="Dashboard Sertifikasi">
@@ -96,9 +97,9 @@
             <section class="kai-banner" aria-label="Identitas Dashboard">
                 <div class="banner-overlay"></div>
                 <div class="banner-container">
-                    <div class="banner-badge">UPT CREW KA KELAS C KISARAN</div>
+                    <div class="banner-badge" id="banner-upt-badge">UPT CREW KA KELAS C KISARAN</div>
                     <h1 class="banner-title">DASHBOARD MONITORING &amp; REKAPITULASI</h1>
-                    <p class="banner-subtitle">Sistem Pemantauan Presensi Harian, Rekapitulasi Kehadiran, dan Cuti Awak Sarana Perkeretaapian UPT Crew KA Kelas C Kisaran</p>
+                    <p class="banner-subtitle">Sistem Pemantauan Presensi Harian, Rekapitulasi Kehadiran, dan Cuti Awak Sarana Perkeretaapian</p>
                 </div>
             </section>
 
@@ -116,7 +117,7 @@
                                 <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg>
                             </div>
                             <div class="kpi-main-info">
-                                <h3 class="kpi-main-heading">Total ASP UPT Crew KA Kelas C Kisaran</h3>
+                                <h3 class="kpi-main-heading" id="kpi-asp-heading">Total ASP UPT Crew KA Kelas C Kisaran</h3>
                                 <div class="kpi-number-row">
                                     <span class="kpi-main-val" id="val-asp">0</span>
                                     <span class="kpi-unit">Pegawai</span>
@@ -386,6 +387,15 @@
         if (typeof window.loadDynamicConfig === "function") {
             await window.loadDynamicConfig();
         }
+
+        const cfg = window.SYSTEM_CONFIG || {};
+        const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || "UPT CREW KA";
+
+        const badgeEl = document.getElementById("banner-upt-badge");
+        if (badgeEl) badgeEl.textContent = upt;
+
+        const kpiHeadingEl = document.getElementById("kpi-asp-heading");
+        if (kpiHeadingEl) kpiHeadingEl.textContent = `Total ASP ${upt}`;
 
         const btnToggle = document.getElementById("btn-toggle-menu");
         const sidebar = document.getElementById("app-sidebar");

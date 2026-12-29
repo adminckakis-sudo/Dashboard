@@ -10,6 +10,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/supabase-config.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="../js/system-config.js"></script>
   <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -317,7 +318,7 @@
       <img src="../assets/images/logo/Danantara.png" alt="Logo Danantara Indonesia" class="header-logo">
       <div class="board-title">
         REKAPITULASI KEBUTUHAN PEGAWAI<br>
-        UPT CREW KA KELAS C KISARAN<br>
+        <span id="rekapUptTitle">UPT CREW KA</span><br>
         TAHUN <span id="displayYear">2026</span>
       </div>
       <img src="../assets/images/logo/KAI.png" alt="Logo KAI" class="header-logo">
@@ -591,8 +592,15 @@ async function loadFromGoogleSheets() {
         statusEl.textContent = `Gagal memuat data: ${err.message || "Error server"}`;
       }
     }
-    document.addEventListener("DOMContentLoaded", () => {
-      // Render struktur tabel kosong terlebih dahulu agar tampilan langsung rapi saat loading
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof window.loadDynamicConfig === "function") {
+        await window.loadDynamicConfig();
+      }
+      const cfg = window.SYSTEM_CONFIG || {};
+      const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || "UPT CREW KA";
+      document.title = `Rekapitulasi Kebutuhan Pegawai — ${upt}`;
+      const uptEl = document.getElementById("rekapUptTitle");
+      if (uptEl) uptEl.textContent = upt.toUpperCase();
       renderRekapSkeleton();
       loadFromGoogleSheets();
       setInterval(loadFromGoogleSheets, 60000);

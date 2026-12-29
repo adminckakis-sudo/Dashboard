@@ -486,7 +486,7 @@
                     <button type="button" class="settings-tab-btn" data-tab="tab-shift">4. Shift Penyelia &amp; Hak Akses</button>
                 </div>
 
-                <form id="systemSettingsForm" autocomplete="off">
+                <form id="systemSettingsForm" autocomplete="off" novalidate>
                     <!-- TAB 1: SUMBER SPREADSHEET -->
                     <section id="tab-spreadsheet" class="settings-panel">
                         <div class="panel-header">
@@ -551,6 +551,11 @@
                                 <input type="text" id="DAFTAR_BINAAN" name="DAFTAR_BINAAN" class="form-input" placeholder="Budiman, Alwi Ratomi" />
                                 <span class="form-help">Pisahkan dengan tanda koma (<code>,</code>). Digunakan untuk pilihan dropdown Binaan di halaman Kelola Personel.</span>
                             </div>
+                            <div class="form-group">
+                                <label class="form-label" for="DAFTAR_LINTAS_TASPAT">Daftar Lintas Pantauan Taspat <span class="key-tag">DAFTAR_LINTAS_TASPAT</span></label>
+                                <input type="text" id="DAFTAR_LINTAS_TASPAT" name="DAFTAR_LINTAS_TASPAT" class="form-input mono" placeholder="KIS-MDN, KIS-RAP, KIS-TNB" />
+                                <span class="form-help">Pisahkan dengan tanda koma (<code>,</code>). Tambah atau kurangi sesuai jumlah kolom lintas di halaman <code>edit-pantauan.html</code>.</span>
+                            </div>
 
                             <div class="form-group">
                                 <label class="form-label" for="CUTI_CODES">Kode Status Cuti <span class="key-tag">CUTI_CODES</span></label>
@@ -590,6 +595,29 @@
                                     <span><strong>Contoh nilai:</strong> <code>LU1001, U55</code></span>
                                     <span><strong>Dipakai di:</strong> Sistem notifikasi &amp; validasi data premi.</span>
                                 </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="jam_kerja_batas_maks">Batas Maksimal Jam Kerja (Kritis) <span class="key-tag">jam_kerja_batas_maks</span></label>
+                                <input type="number" min="1" step="1" id="jam_kerja_batas_maks" name="jam_kerja_batas_maks" class="form-input tabular-nums" required />
+                                <span class="form-help">Batas jam kerja kritis di Dashboard Jam Kerja ASP (dalam jam).</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="jam_kerja_batas_waspada">Batas Waspada Jam Kerja <span class="key-tag">jam_kerja_batas_waspada</span></label>
+                                <input type="number" min="1" step="1" id="jam_kerja_batas_waspada" name="jam_kerja_batas_waspada" class="form-input tabular-nums" required />
+                                <span class="form-help">Ambang batas status waspada di Dashboard Jam Kerja ASP (harus lebih kecil dari batas maksimal).</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="jam_kerja_lookback_hari">Rentang Lookback Jam Kerja (Hari) <span class="key-tag">jam_kerja_lookback_hari</span></label>
+                                <input type="number" min="1" step="1" id="jam_kerja_lookback_hari" name="jam_kerja_lookback_hari" class="form-input tabular-nums" required />
+                                <span class="form-help">Jumlah hari ke belakang yang dihitung default pada Dashboard Jam Kerja ASP.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="jam_istirahat_min">Jam Istirahat Minimal (Jam) <span class="key-tag">jam_istirahat_min</span></label>
+                                <input type="number" min="1" step="1" id="jam_istirahat_min" name="jam_istirahat_min" class="form-input tabular-nums" required />
+                                <span class="form-help">Batas minimal istirahat antar dinas pada halaman Pola Dinasan (menandai <em>short-rest</em>).</span>
                             </div>
                         </div>
                     </section>
@@ -650,6 +678,43 @@
                                     <span><strong>Dipakai di:</strong> Modul perhitungan premi awak KA.</span>
                                 </div>
                             </div>
+                            <div class="form-group">
+                                <label class="form-label" for="kupt_nama">Nama KUPT <span class="key-tag">kupt_nama</span></label>
+                                <input type="text" id="kupt_nama" name="kupt_nama" class="form-input" required />
+                                <span class="form-help">Tampil pada tanda tangan cetak jadwal dinasan.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="kupt_nipp">NIPP KUPT <span class="key-tag">kupt_nipp</span></label>
+                                <input type="text" id="kupt_nipp" name="kupt_nipp" class="form-input mono" required />
+                                <span class="form-help">NIPP pejabat KUPT yang tercantum di bawah nama.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="kupt_role">Jabatan / Role KUPT <span class="key-tag">kupt_role</span></label>
+                                <input type="text" id="kupt_role" name="kupt_role" class="form-input" required />
+                                <span class="form-help">Contoh: <code>KUPT CREW KA KIS</code>.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="penyelia_slot_pagi">Slot Fallback Penyelia Pagi <span class="key-tag">penyelia_slot_pagi</span></label>
+                                <input type="text" id="penyelia_slot_pagi" name="penyelia_slot_pagi" class="form-input mono" />
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="penyelia_slot_siang">Slot Fallback Penyelia Siang <span class="key-tag">penyelia_slot_siang</span></label>
+                                <input type="text" id="penyelia_slot_siang" name="penyelia_slot_siang" class="form-input mono" />
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="penyelia_slot_malam">Slot Fallback Penyelia Malam <span class="key-tag">penyelia_slot_malam</span></label>
+                                <input type="text" id="penyelia_slot_malam" name="penyelia_slot_malam" class="form-input mono" />
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="penyelia_slot_kupt">Slot Fallback KUPT <span class="key-tag">penyelia_slot_kupt</span></label>
+                                <input type="text" id="penyelia_slot_kupt" name="penyelia_slot_kupt" class="form-input mono" />
+                            </div>
                         </div>
                     </section>
 
@@ -661,7 +726,7 @@
                         </div>
                         <div class="form-grid">
                             <div class="form-group">
-                                <label class="form-label" for="SITE_DIVRE">Nama Divisi Regional <span class="key-tag">SITE_DIVRE</span></label>
+                                <label class="form-label" for="SITE_DIVRE">Nama DAOP/DIVRE <span class="key-tag">SITE_DIVRE</span></label>
                                 <input type="text" id="SITE_DIVRE" name="SITE_DIVRE" class="form-input" required />
                                 <span class="form-help">Tampil di bagian topbar sebelum nama UPT.</span>
                             </div>
@@ -694,6 +759,39 @@
                                 <label class="form-label" for="SITE_ALAMAT">Alamat Lengkap UPT <span class="key-tag">SITE_ALAMAT</span></label>
                                 <input type="text" id="SITE_ALAMAT" name="SITE_ALAMAT" class="form-input" required />
                                 <span class="form-help">Alamat kantor yang ditampilkan di atas peta lokasi.</span>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="instansi_nama">Nama Instansi / Perusahaan <span class="key-tag">instansi_nama</span></label>
+                                <input type="text" id="instansi_nama" name="instansi_nama" class="form-input" required />
+                                <span class="form-help">Contoh: <code>PT KERETA API INDONESIA ( PERSERO )</code>.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="instansi_divre">Teks Topbar (Divre &bull; UPT) <span class="key-tag">instansi_divre</span></label>
+                                <input type="text" id="instansi_divre" name="instansi_divre" class="form-input" required />
+                                <span class="form-help">Otomatis mengisi elemen <code>.brand-text</code> di header.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="instansi_upt">Nama UPT (Dokumen Cetak) <span class="key-tag">instansi_upt</span></label>
+                                <input type="text" id="instansi_upt" name="instansi_upt" class="form-input" required />
+                                <span class="form-help">Contoh: <code>UPT CREW KA KELAS C KISARAN</code>.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="dokumen_judul_jadwal">Judul Dokumen Jadwal <span class="key-tag">dokumen_judul_jadwal</span></label>
+                                <input type="text" id="dokumen_judul_jadwal" name="dokumen_judul_jadwal" class="form-input" required />
+                                <span class="form-help">Contoh: <code>JADWAL DINASAN AWAK KA</code>.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="logo_danantara_url">Path / URL Logo Kiri (Danantara) <span class="key-tag">logo_danantara_url</span></label>
+                                <input type="text" id="logo_danantara_url" name="logo_danantara_url" class="form-input mono" />
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" for="logo_kai_url">Path / URL Logo Kanan (KAI) <span class="key-tag">logo_kai_url</span></label>
+                                <input type="text" id="logo_kai_url" name="logo_kai_url" class="form-input mono" />
                             </div>
 
                             <div class="form-group full-width">
@@ -735,11 +833,28 @@
             DUAL_PREMI_CODES: "1 A/B, 1A/B, 4A/B, 4 A/B, 8A/B, 8 A/B, 11A/B, 11 A/B, 21, 22",
             SEREP_DINASAN_CODES: "15, 16, 18, 20, 21",
             IGNORED_NOTIF_KA: "LU1001, U55",
+            jam_kerja_batas_maks: "40",
+            jam_kerja_batas_waspada: "32",
+            jam_kerja_lookback_hari: "14",
+            jam_istirahat_min: "8",
             SHIFT_PAGI_MULAI: "6",
             SHIFT_SIANG_MULAI: "14",
             SHIFT_MALAM_MULAI: "22",
             ALLOWED_ROLES_PENYELIA: "KUPT CREW KA, PENYELIA INSTRUKTUR, PENYELIA DINAS",
             PENYELIA_R_JABATAN: "PENYELIA DINAS, PENYELIA INSTRUKTUR",
+            kupt_nama: "",
+            kupt_nipp: "",
+            kupt_role: "KUPT CREW KA",
+            penyelia_slot_pagi: "4",
+            penyelia_slot_siang: "5",
+            penyelia_slot_malam: "6",
+            penyelia_slot_kupt: "KUPT",
+            instansi_nama: "PT KERETA API INDONESIA ( PERSERO )",
+            instansi_divre: "DIVRE I SUMATERA UTARA • UPT CREW KA KISARAN",
+            instansi_upt: "UPT CREW KA KELAS C KISARAN",
+            dokumen_judul_jadwal: "JADWAL DINASAN AWAK KA",
+            logo_danantara_url: "../assets/images/logo/Danantara.png",
+            logo_kai_url: "../assets/images/logo/KAI.png",
             SITE_DIVRE: "DIVRE I SUMATERA UTARA",
             SITE_NAMA_UPT: "UPT Crew KA Kelas C Kisaran",
             SITE_NAMA_UPT_SINGKAT: "UPT Crew KA Kisaran",
@@ -747,9 +862,9 @@
             SITE_TENTANG_KAMI: "UPT Crew KA Kelas C Kisaran adalah Unit Pelaksana Teknis yang berada di wilayah Divisi Regional I Sumatera Utara (DIVRE I SU) yang memiliki wewenang dan bertanggung jawab dalam penugasan Masinis dan Asisten Masinis untuk dinas Kereta Api, Langsir, atau dinas cadangan di Stasiun awal pemberangkatan Kereta Api atau di Stasiun pergantian Awak KA.",
             SITE_ALAMAT: "Jl. Akasia, Mekar Baru, Kec. Kota Kisaran Barat, Kabupaten Asahan, Sumatera Utara 21211",
             SITE_MAP_QUERY: "UPT Crew KA Kisaran",
-            SITE_MAP_QUERY: "UPT Crew KA Kisaran",
             URL_BUKU_CUTI: "https://docs.google.com/spreadsheets/d/1MG0IcvbKuIy2t7JIOp3FgShbjy5tLRxD/edit?gid=1442494186#gid=1442494186",
-            DAFTAR_BINAAN: "Budiman, Alwi Ratomi"
+            DAFTAR_BINAAN: "Budiman, Alwi Ratomi",
+            DAFTAR_LINTAS_TASPAT: "KIS-MDN, KIS-RAP, KIS-TNB"
         });
         const SHEET_ID_PATTERN = /^[a-zA-Z0-9_-]{15,}$/;
         const SHIFT_KEYS = ["SHIFT_PAGI_MULAI", "SHIFT_SIANG_MULAI", "SHIFT_MALAM_MULAI"];
@@ -823,6 +938,11 @@
             const malam = Number(payload.SHIFT_MALAM_MULAI);
             if (!(pagi < siang && siang < malam)) {
                 return "Urutan jam shift tidak valid. Pastikan Shift Pagi < Shift Siang < Shift Malam.";
+            }
+            const jamMaks = Number(payload.jam_kerja_batas_maks);
+            const jamWaspada = Number(payload.jam_kerja_batas_waspada);
+            if (!(jamMaks > 0 && jamWaspada > 0 && jamWaspada < jamMaks)) {
+                return "Batas jam kerja tidak valid. Pastikan Batas Waspada lebih kecil dari Batas Maksimal dan keduanya > 0.";
             }
 
             return null;

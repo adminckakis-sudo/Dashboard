@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Edit & Kelola Laporan Dinas - UPT Crew KA Kisaran</title>
+  <title>Edit & Kelola Laporan Dinas</title>
   
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- TOM-SELECT CSS -->
@@ -15,9 +15,9 @@
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/supabase-config.js"></script>
-  <!-- FLATPICKR UNTUK FORMAT TANGGAL dd/mm/yyyy -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="../js/system-config.js"></script>
   <style>
     html, body {
       height: 100%;
@@ -471,7 +471,7 @@
     
     let crewOptions = [];
     let crewKedudukanMap = {};
-    const optionKedudukanList = ["UPT CREW KA KIS", "UPT CREW KA TBI", "UPT CREW KA MDN"];
+    let optionKedudukanList = ["UPT CREW KA KIS", "UPT CREW KA TBI", "UPT CREW KA MDN"];
 
     function switchEditTab(type) {
       activeEditType = type;
@@ -933,6 +933,25 @@
     function toggleSidebar() { document.getElementById('app-sidebar').classList.toggle('collapsed'); }
 
     document.addEventListener("DOMContentLoaded", async function() {
+      if (typeof window.loadDynamicConfig === "function") {
+        await window.loadDynamicConfig();
+      }
+
+      const cfg = window.SYSTEM_CONFIG || {};
+      const divre = cfg.SITE_DIVRE || "DIVRE I SUMATERA UTARA";
+      const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || "UPT CREW KA";
+
+      document.title = `Edit & Kelola Laporan Dinas — ${upt}`;
+
+      const brandTextEl = document.querySelector(".brand-text");
+      if (brandTextEl) {
+        brandTextEl.textContent = `${divre} \u2022 ${upt}`;
+      }
+
+      if (cfg.daftar_kedudukan && Array.isArray(cfg.daftar_kedudukan) && cfg.daftar_kedudukan.length > 0) {
+        optionKedudukanList = cfg.daftar_kedudukan;
+      }
+
       document.getElementById("penyeliaNama").textContent = loggedInNama || "--";
       document.getElementById("penyeliaNipp").textContent = "NIPP. " + (loggedInNipp || "--");
       document.getElementById("penyeliaJabatan").textContent = loggedInJabatan || "PENYELIA";

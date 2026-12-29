@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jadwal Dinasan — UPT Crew KA Kelas C Kisaran</title>
+  <title>Jadwal Dinasan</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="apple-touch-icon" href="../favicon.ico" />
@@ -13,6 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="../js/jadwal-supabase-service.js"></script>
+  <script src="../js/system-config.js"></script>
   <style>
     :root {
       --kai-navy: #121d42;
@@ -1006,7 +1007,7 @@
   <div class="viewer-shell">
     <header class="switcher-bar">
       <div class="brand-cluster">
-        <div class="brand-heading">JADWAL DINASAN UPT CREW KA KELAS C KISARAN</div>
+        <div class="brand-heading" data-config="judul-jadwal">JADWAL DINASAN AWAK KA</div>
         <div class="sync-meta-line" id="syncStatusMeta" aria-live="polite">
           <span class="status-dot loading" id="syncStatusDot"></span>
           <span id="syncStatusText">Memuat jadwal dinasan...</span>
@@ -1079,12 +1080,11 @@
   <script>
     const FETCH_TIMEOUT_MS = 20000;
 
-    const KUPT_HARDCODE = {
-      role: "KUPT CREW KA KIS",
-      nama: "RIZQI YURICE PRASTIKA",
-      nipp: "55768"
-    };
-
+    function getKuptInfo() {
+      return window.getKuptConfig
+        ? window.getKuptConfig()
+        : { nama: "-", nipp: "-", role: "KUPT CREW KA" };
+    }
     const HARI_ID = ["MINGGU", "SENIN", "SELASA", "RABU", "KAMIS", "JUM'AT", "SABTU"];
     const BULAN_ID = [
       "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
@@ -1363,18 +1363,26 @@
     }
 
     function renderSheetHeaderHtml(dateLineText) {
+      const cfg = window.SYSTEM_CONFIG || {};
+      const instansiNama = cfg.instansi_nama || "PT KERETA API INDONESIA ( PERSERO )";
+      const instansiDivre = cfg.SITE_DIVRE || "DIVRE I SUMATERA UTARA";
+      const instansiUpt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || "UPT CREW KA";
+      const judulJadwal = cfg.dokumen_judul_jadwal || "JADWAL DINASAN AWAK KA";
+      const logoDanantara = cfg.logo_danantara_url || "../assets/images/logo/Danantara.png";
+      const logoKai = cfg.logo_kai_url || "../assets/images/logo/KAI.png";
+
       return `
         <div class="panel-header">
           <div class="logo-slot">
-            <img src="../assets/images/logo/Danantara.png" alt="Logo Danantara Indonesia" onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'DANANTARA', style:'font-weight:800;font-size:9px;color:#121d42'}))" />
+            <img src="${escapeHtml(logoDanantara)}" alt="Logo Danantara Indonesia" onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'DANANTARA', style:'font-weight:800;font-size:9px;color:#121d42'}))" />
           </div>
           <div class="panel-title-block">
-            <div class="org">PT KERETA API INDONESIA ( PERSERO ) &bull; DIVRE I SUMATERA UTARA &bull; UPT CREW KA KELAS C KISARAN</div>
-            <div class="doc-title">JADWAL DINASAN AWAK KA</div>
+            <div class="org">${escapeHtml(instansiNama)} &bull; ${escapeHtml(instansiDivre)} &bull; ${escapeHtml(instansiUpt)}</div>
+            <div class="doc-title">${escapeHtml(judulJadwal)}</div>
             <div class="date-line">${escapeHtml(dateLineText)}</div>
           </div>
           <div class="logo-slot right">
-            <img src="../assets/images/logo/KAI.png" alt="Logo KAI" onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'KAI', style:'font-weight:900;font-size:12px;color:#121d42'}))" />
+            <img src="${escapeHtml(logoKai)}" alt="Logo KAI" onerror="this.replaceWith(Object.assign(document.createElement('span'), {textContent:'KAI', style:'font-weight:900;font-size:12px;color:#121d42'}))" />
           </div>
         </div>
       `;
@@ -1741,9 +1749,12 @@
         return sbMaster;
       }
 
+      const fallbackUrl = (window.SYSTEM_CONFIG && window.SYSTEM_CONFIG.apps_script_url) || (typeof APPS_SCRIPT_URL !== "undefined" ? APPS_SCRIPT_URL : "");
+      if (!fallbackUrl) return [];
+
       try {
         const json = await fetchJsonWithTimeout(
-          `${APPS_SCRIPT_URL}?action=get_master&tanggal=${encodeURIComponent(norm)}&_t=${Date.now()}`
+          `${fallbackUrl}?action=get_master&tanggal=${encodeURIComponent(norm)}&_t=${Date.now()}`
         );
         const items = Array.isArray(json?.data) ? json.data : (Array.isArray(json) ? json : []);
         masterByDateMap.set(norm, items);
@@ -2001,11 +2012,12 @@
       const diklatCutiMap = new Map();
       let catatanText = "";
 
+      const cfg = window.SYSTEM_CONFIG || {};
       const penyelia = {
-        pagi: { role: "PENYELIA DINAS PAGI", nama: "", nipp: "" },
-        siang: { role: "PENYELIA DINAS SIANG", nama: "", nipp: "" },
-        malam: { role: "PENYELIA DINAS MALAM", nama: "", nipp: "" },
-        kupt: { ...KUPT_HARDCODE }
+        pagi: { role: cfg.role_penyelia_pagi || "PENYELIA DINAS PAGI", nama: "", nipp: "" },
+        siang: { role: cfg.role_penyelia_siang || "PENYELIA DINAS SIANG", nama: "", nipp: "" },
+        malam: { role: cfg.role_penyelia_malam || "PENYELIA DINAS MALAM", nama: "", nipp: "" },
+        kupt: { ...getKuptInfo() }
       };
 
       let liburCounter = 0;
@@ -2410,9 +2422,19 @@
         renderCurrentDayView();
       }
     }
-
     window.addEventListener("resize", () => requestAnimationFrame(syncResponsiveSheetScale));
-    window.addEventListener("DOMContentLoaded", refreshAllData);
+    window.addEventListener("DOMContentLoaded", async () => {
+      if (window.loadDynamicConfig) await window.loadDynamicConfig();
+      const cfg = window.SYSTEM_CONFIG || {};
+      const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || "UPT CREW KA";
+      const judul = cfg.dokumen_judul_jadwal || "Jadwal Dinasan";
+      document.title = `${judul} — ${upt}`;
+      const headingEl = document.querySelector('[data-config="judul-jadwal"]');
+      if (headingEl && cfg.dokumen_judul_jadwal) {
+        headingEl.textContent = cfg.dokumen_judul_jadwal;
+      }
+      refreshAllData();
+    });
   </script>
 </body>
 </html>

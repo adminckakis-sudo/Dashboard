@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Portal Laporan Dinas - UPT Crew KA Kisaran</title>
+  <title>Portal Laporan Dinas</title>
   
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
@@ -14,6 +14,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="../js/system-config.js"></script>
 
   <style>
     body {
@@ -821,7 +822,18 @@
       document.getElementById("sectionRunning").classList.toggle("active", type === 'running');
     }
 
-    document.addEventListener("DOMContentLoaded", function() {
+    document.addEventListener("DOMContentLoaded", async function() {
+      if (window.loadDynamicConfig) await window.loadDynamicConfig();
+      const cfg = window.SYSTEM_CONFIG || {};
+      const divre = cfg.SITE_DIVRE || "DIVRE I SUMATERA UTARA";
+      const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || "UPT CREW KA";
+      document.title = `Portal Laporan Dinas — ${upt}`;
+
+      const brandTextEl = document.querySelector(".brand-text");
+      if (brandTextEl) {
+        brandTextEl.textContent = `${divre} \u2022 ${upt}`;
+      }
+
       resetManualDateFields("tanggalAwal", "jamAwal");
       resetManualDateFields("tanggalAkhir", "jamAkhir");
       resetManualDateFields("tanggalLangsir", "jamLangsir");
@@ -1272,10 +1284,8 @@
       let hour;
 
       if (jamClean) {
-        // Jika user mengisi Jam Input manual (format HH:mm)
         hour = parseInt(jamClean.split(":")[0], 10);
       } else {
-        // Jika kosong, pakai jam saat ini (WIB)
         const hourStr = new Intl.DateTimeFormat("en-GB", {
           timeZone: "Asia/Jakarta",
           hour: "2-digit",
@@ -1284,8 +1294,12 @@
         hour = parseInt(hourStr, 10);
       }
 
-      if (hour >= 6 && hour < 14) return "Pagi";
-      if (hour >= 14 && hour < 22) return "Siang";
+      const pagiMulai = window.getConfigNumber ? window.getConfigNumber("shift_pagi_mulai", 6) : 6;
+      const siangMulai = window.getConfigNumber ? window.getConfigNumber("shift_siang_mulai", 14) : 14;
+      const malamMulai = window.getConfigNumber ? window.getConfigNumber("shift_malam_mulai", 22) : 22;
+
+      if (hour >= pagiMulai && hour < siangMulai) return "Pagi";
+      if (hour >= siangMulai && hour < malamMulai) return "Siang";
       return "Malam";
     }
 

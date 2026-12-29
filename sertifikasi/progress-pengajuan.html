@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="../js/system-config.js"></script>
     <style>
         .data-table tbody tr {
             cursor: pointer;
@@ -270,6 +271,8 @@
         })();
 
         async function fetchSupabaseProgressData() {
+            const cfg = window.SYSTEM_CONFIG || {};
+            const kodeKedudukan = cfg.SITE_KODE_STASIUN || 'KIS';
     const db = window.supabaseClient;
     const tbodyPerpanjangan = document.getElementById('tablePerpanjanganBody');
     const tbodyBaru = document.getElementById('tablePengajuanBaruBody');
@@ -305,7 +308,7 @@
                 .from('pegawai')
                 .select('nipp, nama, kedudukan, status_aktif, sertifikasi_asp(tingkat, tanggal_berlaku_sd)')
                 .eq('status_aktif', true)
-                .ilike('kedudukan', '%KIS%')
+                .ilike('kedudukan', `%${kodeKedudukan}%`)
         ]);
 
         if (progressRes.error) throw progressRes.error;
@@ -574,7 +577,21 @@
             }
         });
 
-        fetchSupabaseProgressData()
-    </script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (typeof window.loadDynamicConfig === 'function') {
+                await window.loadDynamicConfig();
+            }
+            const cfg = window.SYSTEM_CONFIG || {};
+            const divre = cfg.SITE_DIVRE || 'DIVRE I SUMATERA UTARA';
+            const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || 'UPT CREW KA';
+
+            document.title = `Progress Pengajuan - ${upt}`;
+            const brandTextEl = document.querySelector('.brand-text');
+            if (brandTextEl) brandTextEl.textContent = `${divre} \u2022 ${upt}`;
+
+            fetchSupabaseProgressData();
+        });
+            
+</script>
 </body>
 </html>

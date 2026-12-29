@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pola Dinasan - UPT Crew KA Kisaran</title>
+  <title>Pola Dinasan</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -16,6 +16,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script type="module" src="../js/supabase-client.js"></script>
   <script src="../js/jadwal-supabase-service.js"></script>
+  <script src="../js/system-config.js"></script>
 
   <!-- Sembunyikan halaman sampai status login terverifikasi -->
   <style id="auth-gate-style">
@@ -3159,8 +3160,9 @@
           const berlakuEsc = escapeHtml(unit.berlakuMulai || "");
 
           const restInfo = computeRestBeforeUnit(units, unitIndex);
+          const minRestMenit = (window.getConfigNumber ? window.getConfigNumber("jam_istirahat_min", 8) : 8) * 60;
           const restCellHtml = restInfo.valid
-            ? `<span class="rest-pill mono ${restInfo.minutes < 480 ? "short-rest" : ""}" title="Istirahat dari habis dinas sebelumnya (${escapeHtml(units[unitIndex - 1].kode)}) ke mulai dinas ${kodeEsc}">${escapeHtml(restInfo.text)}</span>`
+            ? `<span class="rest-pill mono ${restInfo.minutes < minRestMenit ? "short-rest" : ""}" title="Istirahat dari habis dinas sebelumnya (${escapeHtml(units[unitIndex - 1].kode)}) ke mulai dinas ${kodeEsc}">${escapeHtml(restInfo.text)}</span>`
             : `<span class="rest-na mono" title="Tidak dihitung (awal pola atau setelah LIBUR)">-</span>`;
 
           const sharedActionHtml = `
@@ -3552,6 +3554,22 @@
     window.addEventListener("DOMContentLoaded", async () => {
       const user = await ensureAuthGuard(false);
       if (!user) return;
+      if (window.loadDynamicConfig) await window.loadDynamicConfig();
+
+      const cfg = window.SYSTEM_CONFIG || {};
+      const divre = cfg.SITE_DIVRE || "DIVRE I SUMATERA UTARA";
+      const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || "UPT CREW KA";
+      document.title = `Pola Dinasan — ${upt}`;
+
+      const brandTextEl = document.querySelector(".brand-text");
+      if (brandTextEl) {
+        brandTextEl.textContent = `${divre} \u2022 ${upt}`;
+      }
+
+      const brandSubEl = document.querySelector(".brand-subtitle");
+      if (brandSubEl) {
+        brandSubEl.textContent = `${upt} \u2022 Seret \u22EE\u22EE untuk menggeser urutan unit atau pasangan`;
+      }
 
       const globalTgl = document.getElementById("globalBerlakuMulai");
       if (globalTgl && !globalTgl.value) {

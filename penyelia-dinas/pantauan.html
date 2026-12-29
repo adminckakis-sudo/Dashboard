@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon" href="../favicon.ico">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../js/supabase-config.js"></script>
+  <script src="../js/system-config.js"></script>
  <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -340,30 +341,7 @@
     <div class="right-panel">
       <div class="taspat-header">PANTAUAN TASPAT</div>
       <div class="taspat-date">TANGGAL : <span id="lblTanggalHariIni">-</span></div>
-
-      <div class="lintas-title">KIS-MDN</div>
-      <table class="taspat-table">
-        <thead>
-          <tr><th style="width:10%;">NO</th><th style="width:32%;">PETAK JALAN</th><th style="width:33%;">LETAK KILOMETER</th><th style="width:25%;">KECEPATAN</th></tr>
-        </thead>
-        <tbody id="tbodyKisMdn"></tbody>
-      </table>
-
-      <div class="lintas-title">KIS-RAP</div>
-      <table class="taspat-table">
-        <thead>
-          <tr><th style="width:10%;">NO</th><th style="width:32%;">PETAK JALAN</th><th style="width:33%;">LETAK KILOMETER</th><th style="width:25%;">KECEPATAN</th></tr>
-        </thead>
-        <tbody id="tbodyKisRap"></tbody>
-      </table>
-
-      <div class="lintas-title">KIS-TNB</div>
-      <table class="taspat-table">
-        <thead>
-          <tr><th style="width:10%;">NO</th><th style="width:32%;">PETAK JALAN</th><th style="width:33%;">LETAK KILOMETER</th><th style="width:25%;">KECEPATAN</th></tr>
-        </thead>
-        <tbody id="tbodyKisTnb"></tbody>
-      </table>
+      <div id="taspatBoardContainer"></div>
     </div>
 
     <!-- KIRI BAWAH: PENGUMUMAN & TOMBOL LINK GOOGLE DRIVE -->
@@ -412,6 +390,38 @@
 
   <a href="./edit-pantauan.html" target="_blank" class="floating-edit-btn" id="btnEditPapan">Edit Papan</a>
   <script>
+  let ACTIVE_LINTAS = ["KIS-MDN", "KIS-RAP", "KIS-TNB"];
+  function getLintasSafeId(lintas) {
+    return String(lintas || "").trim().toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+  }
+
+  function renderTaspatBoardSections(daftarLintas) {
+    ACTIVE_LINTAS = Array.isArray(daftarLintas) && daftarLintas.length > 0
+      ? daftarLintas.map(l => String(l).trim().toUpperCase()).filter(Boolean)
+      : ["KIS-MDN", "KIS-RAP", "KIS-TNB"];
+
+    const container = document.getElementById("taspatBoardContainer");
+    if (!container) return;
+
+    container.innerHTML = ACTIVE_LINTAS.map(lintas => {
+      const safeId = getLintasSafeId(lintas);
+      const esc = escapeHtml(lintas);
+      return `
+        <div class="lintas-title">${esc}</div>
+        <table class="taspat-table">
+          <thead>
+            <tr>
+              <th style="width:10%;">NO</th>
+              <th style="width:32%;">PETAK JALAN</th>
+              <th style="width:33%;">LETAK KILOMETER</th>
+              <th style="width:25%;">KECEPATAN</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyLintas_${safeId}"></tbody>
+        </table>
+      `;
+    }).join("");
+  }
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -507,7 +517,7 @@
     }
 
     let isFirstLoadPantauan = true;
-async function loadBoardData() {
+    async function loadBoardData() {
       document.getElementById("lblTanggalHariIni").textContent = getTanggalHariIniIndo();
       if (isFirstLoadPantauan) {
         renderPantauanSkeleton();
@@ -568,9 +578,13 @@ async function loadBoardData() {
           LINTAS: String(t.lintas || "").trim().toUpperCase()
         });
         const mappedTas = taspat.map(mapTas);
-        renderTaspatRows("tbodyKisMdn", mappedTas.filter(t => t.LINTAS === "KIS-MDN"));
-        renderTaspatRows("tbodyKisRap", mappedTas.filter(t => t.LINTAS === "KIS-RAP"));
-        renderTaspatRows("tbodyKisTnb", mappedTas.filter(t => t.LINTAS === "KIS-TNB"));
+        ACTIVE_LINTAS.forEach(lintas => {
+        const safeId = getLintasSafeId(lintas);
+        renderTaspatRows(
+          `tbodyLintas_${safeId}`,
+          mappedTas.filter(t => t.LINTAS === lintas)
+        );
+      });
 
         // 4. Tombol Link Google Drive
         const docMap = {};
@@ -591,7 +605,19 @@ async function loadBoardData() {
           </tr>`;
       }
     }
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof window.loadDynamicConfig === "function") {
+        await window.loadDynamicConfig();
+      }
+      const cfg = window.SYSTEM_CONFIG || {};
+      const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || "UPT CREW KA";
+      document.title = `Pantauan Kejadian & Taspat — ${upt}`;
+
+      const daftarLintas = typeof window.getConfigList === "function"
+        ? window.getConfigList("DAFTAR_LINTAS_TASPAT", ["KIS-MDN", "KIS-RAP", "KIS-TNB"])
+        : ["KIS-MDN", "KIS-RAP", "KIS-TNB"];
+      renderTaspatBoardSections(daftarLintas);
+
       loadBoardData();
       setInterval(loadBoardData, 60000);
     });

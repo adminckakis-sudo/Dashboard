@@ -12,7 +12,9 @@
   <link rel="icon" type="image/x-icon" href="../favicon.ico" />
   <link rel="shortcut icon" href="../favicon.ico" />
   <link rel="apple-touch-icon" href="../favicon.ico" />
-
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/supabase-config.js"></script>
+  <script src="../js/system-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <style>
@@ -504,7 +506,7 @@
       <section class="command-header" aria-label="Header Portal Penyelia Dinas">
         <div class="header-left">
           <div class="header-status-line">
-            <span>Portal Penyelia Dinas UPT Crew KA Kelas C Kisaran</span>
+            <span id="bannerUptSubtitle">Portal Penyelia Dinas UPT Crew KA</span>
           </div>
           <h1 class="page-title"><span id="bannerGreetingText">Selamat Bertugas</span>, <span id="bannerPenyeliaNama">--</span></h1>
         </div>
@@ -517,7 +519,7 @@
           <div class="quick-action-row">
             <a href="./assesment.html" class="btn-quick-primary">Input Laporan Dinas</a>
             <a href="./pantauan.html" class="btn-quick-secondary">Papan Pantauan</a>
-            <a href=./homepage-penyelia.html" class="btn-quick-secondary">Homepage</a>
+            <a href="./homepage-penyelia.html" class="btn-quick-secondary">Homepage</a>
           </div>
         </div>
       </section>
@@ -762,7 +764,19 @@
       }
     });
 
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      if (typeof window.loadDynamicConfig === "function") {
+        await window.loadDynamicConfig();
+      }
+      const cfg = window.SYSTEM_CONFIG || {};
+      const divre = cfg.SITE_DIVRE || "DIVRE I SUMATERA UTARA";
+      const upt = cfg.instansi_upt || cfg.SITE_NAMA_UPT || "UPT CREW KA";
+
+      document.title = `Portal Penyelia Dinas — ${upt}`;
+      const brandTextEl = document.querySelector(".brand-text");
+      if (brandTextEl) brandTextEl.textContent = `${divre} \u2022 ${upt}`;
+      const subEl = document.getElementById("bannerUptSubtitle");
+      if (subEl) subEl.textContent = `Portal Penyelia Dinas ${upt}`;
       document.getElementById("penyeliaNama").textContent = loggedInNama || "--";
       document.getElementById("penyeliaNipp").textContent = "NIPP. " + (loggedInNipp || "--");
       document.getElementById("penyeliaJabatan").textContent = loggedInJabatan || "PENYELIA";

@@ -110,8 +110,8 @@ const NAMA_BULAN_LENGKAP = [
 
 const NAMA_BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-const SPREADSHEET_CUTI_ID = '1X_NX9VxRqUX5jtBNjyQU3pHPaz6btw6Y';
-const GID_BULAN_CUTI = {
+const DEFAULT_SPREADSHEET_CUTI_ID = '1X_NX9VxRqUX5jtBNjyQU3pHPaz6btw6Y';
+const DEFAULT_GID_BULAN_CUTI = {
     1: '1431013582',  // JAN
     2: '839387196',   // FEB
     3: '1121946916',  // MAR
@@ -125,6 +125,27 @@ const GID_BULAN_CUTI = {
     11: '1428406699', // NOV
     12: '862241999'   // DES
 };
+
+function getSpreadsheetCutiId() {
+    const cfg = window.SYSTEM_CONFIG || {};
+    if (cfg.SPREADSHEET_CUTI_ID) return String(cfg.SPREADSHEET_CUTI_ID).trim();
+
+    // Fallback: ambil ID otomatis dari URL_BUKU_CUTI jika SPREADSHEET_CUTI_ID kosong
+    const m = String(cfg.URL_BUKU_CUTI || '').match(/\/d\/([a-zA-Z0-9_-]+)/);
+    return m ? m[1] : DEFAULT_SPREADSHEET_CUTI_ID;
+}
+
+function getGidBulanCuti() {
+    const raw = (window.SYSTEM_CONFIG || {}).GID_BULAN_CUTI;
+    if (!raw) return DEFAULT_GID_BULAN_CUTI;
+    try {
+        const parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === 'object') ? parsed : DEFAULT_GID_BULAN_CUTI;
+    } catch (e) {
+        console.warn('Format JSON GID_BULAN_CUTI tidak valid, pakai default:', e);
+        return DEFAULT_GID_BULAN_CUTI;
+    }
+}
 
 let cacheDataPegawai = [];
 let cacheNippBukuCutiPerBulan = {}; // Format: { "2026-1": Set(["45100", ...]), ... }
@@ -168,12 +189,12 @@ async function getDaftarNippBukuCutiBulan(bulanSql, tahun = new Date().getFullYe
         }
     }
 
-    const gid = GID_BULAN_CUTI[bulanSql];
-    if (!gid) return null;
+   const gidMap = getGidBulanCuti();
+  const gid = gidMap[bulanSql];
+  if (!gid) return null;
 
-    try {
-        const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_CUTI_ID}/export?format=csv&gid=${gid}&_t=${Date.now()}`;
-        const res = await fetch(url);
+  try {
+      const url = `https://docs.google.com/spreadsheets/d/${getSpreadsheetCutiId()}/export?format=csv&gid=${gid}&_t=${Date.now()}`;        const res = await fetch(url);
         if (!res.ok) return null;
 
         const text = await res.text();
@@ -1223,10 +1244,9 @@ async function sinkronkanBukuCutiKeSupabase(tahun = new Date().getFullYear(), pa
         const activeKeysSet = new Set();
         const berhasilBulan = new Set(); // Tambahan: catat bulan yang berhasil di-fetch
 
-        const fetchPromises = Object.entries(GID_BULAN_CUTI).map(async ([bulanStr, gid]) => {
-            const bulan = parseInt(bulanStr, 10);
-            const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_CUTI_ID}/export?format=csv&gid=${gid}&_t=${Date.now()}`;
-            const res = await fetch(url);
+        const fetchPromises = Object.entries(getGidBulanCuti()).map(async ([bulanStr, gid]) => {
+        const bulan = parseInt(bulanStr, 10);
+        const url = `https://docs.google.com/spreadsheets/d/${getSpreadsheetCutiId()}/export?format=csv&gid=${gid}&_t=${Date.now()}`;            const res = await fetch(url);
             if (!res.ok) return;
 
             const text = await res.text();
@@ -1347,7 +1367,11 @@ async function sinkronkanBukuCutiKeSupabase(tahun = new Date().getFullYear(), pa
 
 
 // 11. INISIALISASI HALAMAN OTOMATIS
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
+    if (typeof window.loadDynamicConfig === 'function') {
+        await window.loadDynamicConfig();
+    }
+
     if (document.getElementById('val-asp')) {
         muatDataDashboard();
     }
@@ -1368,10 +1392,5 @@ window.addEventListener('DOMContentLoaded', () => {
 
     if (document.getElementById('global-search-input')) {
         aktifkanPencarianDashboardCuti();
-    }
-
-    // Hanya jalankan sinkronisasi Buku Cuti pada halaman yang memuat Supabase
-    if (window.supabaseClient && window.currentFirebaseUser) {
-        sinkronkanBukuCutiKeSupabase(new Date().getFullYear(), false);
     }
 });
