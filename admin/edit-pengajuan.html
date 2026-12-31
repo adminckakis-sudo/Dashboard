@@ -211,6 +211,22 @@
             display: none;
         }
         .flatpickr-calendar { z-index: 2000 !important; }
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+        .app-layout-wrapper,
+        .app-main-content {
+            min-width: 0;
+            overflow-x: hidden;
+            overflow-y: visible;
+        }
+        .table-responsive-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
     </style>
 </head>
 <body>
@@ -404,10 +420,23 @@
                     </div>
 
                     <div id="smartCardNoAspWrapper" class="form-group-custom" style="display: none; margin-bottom: 0;">
-                        <label for="smartCardNoAspInput" style="font-size: 0.8rem; font-weight: 700; display: block; margin-bottom: 4px;">
-                            No ASP (Setelah Tanggal Kadaluwarsa Diisi)
+                         <label for="smartCardNoAspInput" style="font-size: 0.8rem; font-weight: 700; display: block; margin-bottom: 4px;">
+                             No ASP (Setelah Tanggal Kadaluwarsa Diisi)
+                         </label>
+                         <input type="text" id="smartCardNoAspInput" class="form-control-custom" placeholder="Contoh: ASP.280403.49760">
+                     </div>
+
+                    <div id="smartCardFotoAspWrapper" class="form-group-custom" style="display: none; margin-top: 10px; margin-bottom: 0;">
+                        <label for="smartCardFotoAspInput" style="font-size: 0.8rem; font-weight: 700; display: block; margin-bottom: 4px;">
+                            Foto Kartu ASP Terbaru (Opsional, JPG/JPEG/PNG, maks. 1 MB)
                         </label>
-                        <input type="text" id="smartCardNoAspInput" class="form-control-custom" placeholder="Contoh: ASP.280403.49760">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <img id="previewSmartCardFotoAsp" src="" alt="Preview Foto ASP" style="width: 52px; height: 52px; border-radius: 6px; object-fit: cover; border: 1px solid #cbd5e1; background: #e2e8f0; display: none; flex-shrink: 0;">
+                            <div style="flex: 1; min-width: 0;">
+                                <input type="file" id="smartCardFotoAspInput" class="form-control-custom" accept="image/jpeg,image/png">
+                                <small id="hintSmartCardFotoAsp" style="display: block; font-size: 0.7rem; color: #64748b; margin-top: 4px;">Belum ada foto dipilih.</small>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -477,7 +506,42 @@
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#039;");
         }
+        const MAX_PHOTO_BYTES = 1 * 1024 * 1024; // 1 MB
 
+        function validateFotoAspFile(file) {
+            if (!file) return null;
+            const extFromName = String(file.name || '').split('.').pop().toLowerCase();
+            const ext = ['jpg', 'jpeg', 'png'].includes(extFromName)
+                ? extFromName
+                : (file.type === 'image/png' ? 'png' : file.type === 'image/jpeg' ? 'jpg' : null);
+
+            if (!ext || !['image/jpeg', 'image/png'].includes(file.type)) {
+                throw new Error('Foto ASP harus berformat JPG, JPEG, atau PNG.');
+            }
+            if (file.size > MAX_PHOTO_BYTES) {
+                throw new Error('Ukuran Foto ASP melebihi batas maksimal 1 MB.');
+            }
+            return ext;
+        }
+
+        async function uploadFotoAspToBucket(nipp, file) {
+            const ext = validateFotoAspFile(file);
+            const filePath = `${nipp}.${ext}`;
+
+            const { error: uploadErr } = await window.db.storage
+                .from('foto-asp')
+                .upload(filePath, file, {
+                    upsert: true,
+                    contentType: file.type
+                });
+            if (uploadErr) throw uploadErr;
+
+            const { data: pub } = window.db.storage
+                .from('foto-asp')
+                .getPublicUrl(filePath);
+
+            return `${pub.publicUrl}?t=${Date.now()}`;
+        }
         async function sendLogToSupabase(nipp, nama, actionText) {
             try {
                 if (!window.db) return;
@@ -523,10 +587,11 @@
         }
 
         // 2. Muat progress dari Supabase + otomatis masukkan ke database jika sisa berlaku < 2 tahun (< 730 hari)
-        async function fetchProgressSheetData() {
-            if (!window.db) return;
-            const { data, error } = await window.db
-                .from('progress_pengajuan_asp')
+         async function fetchProgressSheetData() {
+             if (!window.db) return;
+           await fetchMasterPegawai();
+             const { data, error } = await window.db
+                 .from('progress_pengajuan_asp')
                 .select(`
                     id,
                     nipp,
@@ -730,17 +795,19 @@
         }
 
         function toggleNoAspField() {
-            var expInput = document.getElementById('smartCardExpInput');
-            var noAspWrapper = document.getElementById('smartCardNoAspWrapper');
-            var noAspInput = document.getElementById('smartCardNoAspInput');
-            if (!expInput || !noAspWrapper || !noAspInput) return;
-
-            var isoVal = parseToISODate(expInput.value);
-            var hasExpDate = Boolean(isoVal);
-            var showNoAsp = hasExpDate && activeTab === 'BARU';
-            noAspWrapper.style.display = showNoAsp ? 'block' : 'none';
-            if (!showNoAsp) noAspInput.value = '';
-        }
+             var expInput = document.getElementById('smartCardExpInput');
+             var noAspWrapper = document.getElementById('smartCardNoAspWrapper');
+             var noAspInput = document.getElementById('smartCardNoAspInput');
+            var fotoAspWrapper = document.getElementById('smartCardFotoAspWrapper');
+             if (!expInput || !noAspWrapper || !noAspInput) return;
+ 
+             var isoVal = parseToISODate(expInput.value);
+             var hasExpDate = Boolean(isoVal);
+             var showNoAsp = hasExpDate && activeTab === 'BARU';
+             noAspWrapper.style.display = showNoAsp ? 'block' : 'none';
+             if (!showNoAsp) noAspInput.value = '';
+            if (fotoAspWrapper) fotoAspWrapper.style.display = hasExpDate ? 'block' : 'none';
+         }
 
         function validateStepSequence() {
             var previousChecked = true;
@@ -825,9 +892,17 @@
             document.getElementById('updateModal').style.display = 'none';
             if (expDatePicker) expDatePicker.clear();
             document.getElementById('smartCardExpInput').value = '';
-            document.getElementById('smartCardNoAspInput').value = '';
-            var noAspWrapper = document.getElementById('smartCardNoAspWrapper');
-            if (noAspWrapper) noAspWrapper.style.display = 'none';
+             document.getElementById('smartCardNoAspInput').value = '';
+             var noAspWrapper = document.getElementById('smartCardNoAspWrapper');
+             if (noAspWrapper) noAspWrapper.style.display = 'none';
+            var fotoAspInput = document.getElementById('smartCardFotoAspInput');
+            var fotoAspPreview = document.getElementById('previewSmartCardFotoAsp');
+            var fotoAspHint = document.getElementById('hintSmartCardFotoAsp');
+            var fotoAspWrapper = document.getElementById('smartCardFotoAspWrapper');
+            if (fotoAspInput) fotoAspInput.value = '';
+            if (fotoAspPreview) { fotoAspPreview.src = ''; fotoAspPreview.style.display = 'none'; }
+            if (fotoAspHint) fotoAspHint.textContent = 'Belum ada foto dipilih.';
+            if (fotoAspWrapper) fotoAspWrapper.style.display = 'none';
         }
 
         function closeAddModal() {
@@ -1002,6 +1077,27 @@
                     });
                 });
             }
+            document.getElementById('smartCardFotoAspInput')?.addEventListener('change', function(e) {
+                var file = e.target.files?.[0];
+                var preview = document.getElementById('previewSmartCardFotoAsp');
+                var hint = document.getElementById('hintSmartCardFotoAsp');
+                if (!file) {
+                    if (preview) { preview.src = ''; preview.style.display = 'none'; }
+                    if (hint) hint.textContent = 'Belum ada foto dipilih.';
+                    return;
+                }
+                try {
+                    validateFotoAspFile(file);
+                    if (preview) {
+                        preview.src = URL.createObjectURL(file);
+                        preview.style.display = 'block';
+                    }
+                    if (hint) hint.textContent = 'File dipilih: ' + file.name + ' (' + (file.size / 1024).toFixed(0) + ' KB)';
+                } catch (err) {
+                    e.target.value = '';
+                    Swal.fire('File Tidak Valid', err.message, 'warning');
+                }
+            });
 
             document.getElementById('btnOpenAddModal')?.addEventListener('click', function() {
                 document.getElementById('addModal').style.display = 'flex';
@@ -1215,43 +1311,54 @@
 
                 try {
                     if (isAllStepsCompleted) {
-                        // 1. Update / Upsert ke sertifikasi_asp dengan format ISO yyyy-mm-dd
-                        const upsertPayload = {
-                            nipp: item.nipp,
-                            jenis_sertifikat: 'ASP',
-                            tingkat: formatTingkatTitleCase(item.tingkat),
-                            tanggal_berlaku_sd: expDateISO,
-                            updated_at: new Date().toISOString()
-                        };
-                        if (noAspVal) upsertPayload.no_asp = noAspVal;
-
-                        const { error: certErr } = await window.db
-                            .from('sertifikasi_asp')
-                            .upsert(upsertPayload, { onConflict: 'nipp' });
-                        if (certErr) throw certErr;
-
-                        // 2. Hapus dari tabel antrean progress_pengajuan_asp
-                        if (item.id) {
-                            const { error: delErr } = await window.db
-                                .from('progress_pengajuan_asp')
-                                .delete()
-                                .eq('id', item.id);
-                            if (delErr) throw delErr;
+                    var fotoAspFile = document.getElementById('smartCardFotoAspInput')?.files?.[0] || null;
+                        var fotoAspUrl = null;
+                        if (fotoAspFile) {
+                            btnSubmit.innerText = 'Mengunggah foto ASP...';
+                            fotoAspUrl = await uploadFotoAspToBucket(item.nipp, fotoAspFile);
+                            btnSubmit.innerText = 'Memproses...';
                         }
 
-                        await sendLogToSupabase(
-                            item.nipp,
-                            item.nama,
-                            'Menyelesaikan & Menghapus Progress ' + activeTab + ' Sertifikasi (Exp Baru: ' + rawExpDisplay + (noAspVal ? ', No ASP: ' + noAspVal : '') + ')'
-                        );
+                         // 1. Update / Upsert ke sertifikasi_asp dengan format ISO yyyy-mm-dd
+                         const upsertPayload = {
+                             nipp: item.nipp,
+                             jenis_sertifikat: 'ASP',
+                             tingkat: formatTingkatTitleCase(item.tingkat),
+                             tanggal_berlaku_sd: expDateISO,
+                             updated_at: new Date().toISOString()
+                         };
+                         if (noAspVal) upsertPayload.no_asp = noAspVal;
+                        if (fotoAspUrl) upsertPayload.foto_asp_url = fotoAspUrl;
+ 
+                         const { error: certErr } = await window.db
+                             .from('sertifikasi_asp')
+                             .upsert(upsertPayload, { onConflict: 'nipp' });
+                         if (certErr) throw certErr;
 
-                        Swal.fire({
-                            title: 'Selesai!',
-                            text: 'Sertifikasi selesai (Smart Card diterima), database sertifikasi diperbarui, dan data dihapus dari antrean pengajuan.',
-                            icon: 'success',
-                            confirmButtonColor: '#f06400'
-                        });
-                    } else {
+                         // 2. Hapus dari tabel antrean progress_pengajuan_asp
+                         if (item.id) {
+                             const { error: delErr } = await window.db
+                                 .from('progress_pengajuan_asp')
+                                 .delete()
+                                 .eq('id', item.id);
+                             if (delErr) throw delErr;
+                         }
+
+                         await sendLogToSupabase(
+                             item.nipp,
+                             item.nama,
+                             'Menyelesaikan & Menghapus Progress ' + activeTab + ' Sertifikasi (Exp Baru: ' + rawExpDisplay + (noAspVal ? ', No ASP: ' + noAspVal : '') + ')'
+                         );
+
+                         Swal.fire({
+                             title: 'Selesai!',
+                             text: 'Sertifikasi selesai (Smart Card diterima), database sertifikasi diperbarui, dan data dihapus dari antrean pengajuan.',
+                             icon: 'success',
+                             confirmButtonColor: '#f06400'
+                         });
+
+                        await fetchMasterPegawai();
+                     } else {
                         const progressPayload = {
                             refresh: item.refresh,
                             diajukan: item.diajukan,
@@ -1297,6 +1404,7 @@
                     }
 
                     closeModal();
+                    if (isAllStepsCompleted) await fetchMasterPegawai();
                     await fetchProgressSheetData();
                 } catch (error) {
                     console.error("Gagal update:", error);

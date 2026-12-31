@@ -614,9 +614,14 @@
                     .ilike("kedudukan", "%KIS%");
 
                 if (error) throw error;
+                const [fotoPersonelMap, fotoAspMap] = await Promise.all([
+                    buildBucketPhotoMap("foto-personel"),
+                    buildBucketPhotoMap("foto-asp")
+                ]);
 
                 combinedData = (data || []).map(item => {
                     const cert = Array.isArray(item.sertifikasi_asp) ? item.sertifikasi_asp[0] : (item.sertifikasi_asp || {});
+                    const nippKey = cleanNipp(item.nipp);
                     return {
                         nama: item.nama || "",
                         nipp: String(item.nipp || ""),
@@ -634,6 +639,8 @@
                         mulaiBekerjaIso: item.mulai_bekerja || "",
                         fotoUrl: item.foto_url || "",
                         fotoAspUrl: cert?.foto_asp_url || "",
+                        fotoUrl: item.foto_url || fotoPersonelMap.get(nippKey) || "",
+                        fotoAspUrl: cert?.foto_asp_url || fotoAspMap.get(nippKey) || "",
                         mulaiBekerja: formatDateSlash(item.mulai_bekerja)
                     };
                 }).filter(i => cleanNipp(i.nipp) !== "");
@@ -642,9 +649,8 @@
                     const rankA = JABATAN_RANK[String(a.jabatan).toUpperCase().trim()] || 99;
                     const rankB = JABATAN_RANK[String(b.jabatan).toUpperCase().trim()] || 99;
                     if (rankA !== rankB) return rankA - rankB;
-                    return a.nama.localeCompare(b.nama);
+                    return Number(cleanNipp(a.nipp)) - Number(cleanNipp(b.nipp));
                 });
-
                 const badgeEl = document.getElementById("totalPersonelBadge");
                 if (badgeEl) badgeEl.textContent = `Kedudukan: KIS (${combinedData.length} Personel)`;
 
@@ -653,6 +659,21 @@
             } catch (error) {
                 Swal.fire("Error Koneksi Database", error.message, "error");
             }
+        }
+        async function buildBucketPhotoMap(bucketName) {
+            const map = new Map();
+            const { data: files, error } = await window.db.storage
+                .from(bucketName)
+                .list("", { limit: 1000 });
+            if (error || !files) return map;
+
+            files.forEach(f => {
+                const match = String(f.name || "").match(/^(\d+)\.(jpg|jpeg|png)$/i);
+                if (!match) return;
+                const { data: pub } = window.db.storage.from(bucketName).getPublicUrl(f.name);
+                if (pub?.publicUrl) map.set(match[1], pub.publicUrl);
+            });
+            return map;
         }
 
         window.initPageData = async function() {
