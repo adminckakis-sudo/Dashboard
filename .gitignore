@@ -33,8 +33,6 @@ build/
 /playwright/.cache/
 /playwright/.auth/
 /tests/
-package.json
-package-lock.json
 playwright.config.js
 
 # Catatan Internal
