@@ -1,0 +1,9 @@
+{
+  "appId": "id.kai.kisaran.pengingatdinasan",
+  "appName": "Pengingat Dinasan",
+  "webDir": "www",
+  "server": {
+    "url": "https://adminckakis-sudo.github.io/Dashboard/jadwal-dinasan/jadwal-dinas-viewer.html",
+    "cleartext": false
+  }
+}
