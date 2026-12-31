@@ -127,6 +127,34 @@
             margin-left: 8px;
             vertical-align: middle;
         }
+    .photo-upload-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 6px;
+            background: #f8fafc;
+        }
+        .photo-upload-preview {
+            width: 56px;
+            height: 56px;
+            border-radius: 6px;
+            object-fit: cover;
+            border: 1px solid #cbd5e1;
+            background: #e2e8f0;
+            flex-shrink: 0;
+        }
+        .photo-upload-meta {
+            flex: 1;
+            min-width: 0;
+        }
+        .photo-upload-hint {
+            display: block;
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
     </style>
 </head>
 <body>
@@ -375,6 +403,26 @@
                             <label>MULAI BEKERJA</label>
                             <input type="date" id="inputMulaiBekerja">
                         </div>
+                        <div class="form-group-full">
+                            <label>FOTO PERSONEL (Opsional, JPG/JPEG/PNG, maks. 1 MB)</label>
+                            <div class="photo-upload-box">
+                                <img id="previewFotoPersonel" src="" alt="Preview Foto Personel" class="photo-upload-preview">
+                                <div class="photo-upload-meta">
+                                    <input type="file" id="inputFotoPersonel" accept="image/jpeg,image/png">
+                                    <span class="photo-upload-hint" id="hintFotoPersonel">Belum ada foto tersimpan.</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group-full">
+                            <label>FOTO KARTU ASP (Opsional, JPG/JPEG/PNG, maks. 1 MB)</label>
+                            <div class="photo-upload-box">
+                                <img id="previewFotoAsp" src="" alt="Preview Foto ASP" class="photo-upload-preview">
+                                <div class="photo-upload-meta">
+                                    <input type="file" id="inputFotoAsp" accept="image/jpeg,image/png">
+                                    <span class="photo-upload-hint" id="hintFotoAsp">Belum ada foto ASP tersimpan.</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px;">
@@ -435,6 +483,67 @@
         function cleanNipp(val) {
             if (!val) return "";
             return String(val).replace(/\D/g, "").trim();
+        }
+        const MAX_PHOTO_BYTES = 1 * 1024 * 1024; // 1 MB
+        const ALLOWED_PHOTO_TYPES = {
+            "image/jpeg": "jpg",
+            "image/png": "png"
+        };
+
+        function getPhotoExtension(file) {
+            if (!file) return null;
+            const extFromName = String(file.name || "").split(".").pop().toLowerCase();
+            if (["jpg", "jpeg", "png"].includes(extFromName)) return extFromName;
+            return ALLOWED_PHOTO_TYPES[file.type] || null;
+        }
+
+        function validatePhotoFile(file, label) {
+            if (!file) return null;
+            const ext = getPhotoExtension(file);
+            if (!ext || !["image/jpeg", "image/png"].includes(file.type)) {
+                throw new Error(`${label} harus berformat JPG, JPEG, atau PNG.`);
+            }
+            if (file.size > MAX_PHOTO_BYTES) {
+                throw new Error(`Ukuran ${label} melebihi batas maksimal 1 MB.`);
+            }
+            return ext;
+        }
+
+        async function uploadPhotoToBucket(bucketName, nipp, file, label) {
+            const ext = validatePhotoFile(file, label);
+            const filePath = `${nipp}.${ext}`;
+
+            const { error: uploadErr } = await window.db.storage
+                .from(bucketName)
+                .upload(filePath, file, {
+                    upsert: true,
+                    contentType: file.type
+                });
+            if (uploadErr) throw uploadErr;
+
+            const { data: pub } = window.db.storage
+                .from(bucketName)
+                .getPublicUrl(filePath);
+
+            return `${pub.publicUrl}?t=${Date.now()}`;
+        }
+
+        function bindPhotoPreview(inputId, previewId, hintId) {
+            document.getElementById(inputId)?.addEventListener("change", (e) => {
+                const file = e.target.files?.[0];
+                const preview = document.getElementById(previewId);
+                const hint = document.getElementById(hintId);
+                if (!file) return;
+
+                try {
+                    validatePhotoFile(file, inputId === "inputFotoAsp" ? "Foto ASP" : "Foto Personel");
+                    if (preview) preview.src = URL.createObjectURL(file);
+                    if (hint) hint.textContent = `File dipilih: ${file.name} (${(file.size / 1024).toFixed(0)} KB)`;
+                } catch (err) {
+                    e.target.value = "";
+                    Swal.fire("File Tidak Valid", err.message, "warning");
+                }
+            });
         }
 
         function generateInitialsAvatarSvg(nama) {
@@ -498,7 +607,8 @@
                         binaan,
                         mulai_bekerja,
                         status_aktif,
-                        sertifikasi_asp (no_asp, tingkat, tanggal_berlaku_sd)
+                        foto_url,
+                        sertifikasi_asp (no_asp, tingkat, tanggal_berlaku_sd,foto_asp_url)
                     `)
                     .eq("status_aktif", true)
                     .ilike("kedudukan", "%KIS%");
@@ -522,6 +632,8 @@
                         expAsp: formatDateSlash(cert?.tanggal_berlaku_sd),
                         binaan: item.binaan || "-",
                         mulaiBekerjaIso: item.mulai_bekerja || "",
+                        fotoUrl: item.foto_url || "",
+                        fotoAspUrl: cert?.foto_asp_url || "",
                         mulaiBekerja: formatDateSlash(item.mulai_bekerja)
                     };
                 }).filter(i => cleanNipp(i.nipp) !== "");
@@ -628,8 +740,19 @@
             document.getElementById("inputExpAsp").value = item.expAspIso || "";
             document.getElementById("inputBinaan").value = item.binaan && item.binaan !== "-" ? item.binaan : "-";
             document.getElementById("inputMulaiBekerja").value = item.mulaiBekerjaIso || "";
-
             document.getElementById("personnelModal").style.display = "flex";
+            document.getElementById("inputFotoPersonel").value = "";
+            document.getElementById("inputFotoAsp").value = "";
+
+            const prevFoto = document.getElementById("previewFotoPersonel");
+            const hintFoto = document.getElementById("hintFotoPersonel");
+            prevFoto.src = item.fotoUrl || generateInitialsAvatarSvg(item.nama);
+            hintFoto.textContent = item.fotoUrl ? "Foto personel sudah tersimpan. Pilih file baru untuk mengganti." : "Belum ada foto tersimpan.";
+
+            const prevAsp = document.getElementById("previewFotoAsp");
+            const hintAsp = document.getElementById("hintFotoAsp");
+            prevAsp.src = item.fotoAspUrl || generateInitialsAvatarSvg("ASP");
+            hintAsp.textContent = item.fotoAspUrl ? "Foto ASP sudah tersimpan. Pilih file baru untuk mengganti." : "Belum ada foto ASP tersimpan.";
         }
 
         function openAddModal() {
@@ -638,6 +761,10 @@
             document.getElementById("personnelForm").reset();
             document.getElementById("inputNipp").readOnly = false;
             document.getElementById("personnelModal").style.display = "flex";
+            document.getElementById("previewFotoPersonel").src = generateInitialsAvatarSvg("Pegawai");
+            document.getElementById("hintFotoPersonel").textContent = "Belum ada foto tersimpan.";
+            document.getElementById("previewFotoAsp").src = generateInitialsAvatarSvg("ASP");
+            document.getElementById("hintFotoAsp").textContent = "Belum ada foto ASP tersimpan.";
         }
 
         function closeModal() {
@@ -662,16 +789,16 @@
             const matchPersonel = combinedData.find(item => cleanNipp(item.nipp) === nippClean);
             if (matchPersonel) {
                 const initialSvg = generateInitialsAvatarSvg(matchPersonel.nama);
-                const pngPath = `../assets/struktur-organisasi/${nippClean}.png`;
-                prevFotoEotm.onerror = function() { this.onerror = null; this.src = initialSvg; };
-                prevFotoEotm.src = pngPath;
+             const fotoSrc = matchPersonel.fotoUrl || initialSvg;
+             prevFotoEotm.onerror = function() { this.onerror = null; this.src = initialSvg; };
+             prevFotoEotm.src = fotoSrc;
 
-                eotmSelectedData = {
-                    nipp: matchPersonel.nipp,
-                    nama: matchPersonel.nama,
-                    jabatan: matchPersonel.jabatan || "Masinis",
-                    foto: pngPath
-                };
+             eotmSelectedData = {
+                 nipp: matchPersonel.nipp,
+                 nama: matchPersonel.nama,
+                 jabatan: matchPersonel.jabatan || "Masinis",
+                 foto: fotoSrc
+             };
                 prevNamaEotm.innerText = matchPersonel.nama;
                 prevJabatanEotm.innerText = `NIPP. ${matchPersonel.nipp} • ${matchPersonel.jabatan || 'Masinis'}`;
             } else {
@@ -696,8 +823,9 @@
             const { data, error } = await window.db
                 .from("pegawai_terbaik")
                 .select("nipp")
-                .order("periode_tahun", { ascending: false })
-                .order("periode_bulan", { ascending: false })
+                .order("periode_tahun", { ascending: false, nullsFirst: false })
+                .order("periode_bulan", { ascending: false, nullsFirst: false })
+                .order("updated_at", { ascending: false })
                 .limit(1)
                 .maybeSingle();
 
@@ -729,6 +857,12 @@
                     .delete()
                     .eq("periode_bulan", bulan)
                     .eq("periode_tahun", tahun);
+
+                const { error: delErr } = await window.db
+                    .from("pegawai_terbaik")
+                    .delete()
+                    .gt("id", 0);
+                if (delErr) throw delErr;
 
                 const { error } = await window.db
                     .from("pegawai_terbaik")
@@ -773,17 +907,36 @@
             btnSave.textContent = "Menyimpan...";
 
             try {
+                const existing = combinedData.find(i => cleanNipp(i.nipp) === inputNipp);
+                const fotoPersonelFile = document.getElementById("inputFotoPersonel")?.files?.[0] || null;
+                const fotoAspFile = document.getElementById("inputFotoAsp")?.files?.[0] || null;
+
+                let fotoUrl = existing?.fotoUrl || null;
+                let fotoAspUrl = existing?.fotoAspUrl || null;
+
+                if (fotoPersonelFile) {
+                    btnSave.textContent = "Mengunggah foto personel...";
+                    fotoUrl = await uploadPhotoToBucket("foto-personel", inputNipp, fotoPersonelFile, "Foto Personel");
+                }
+                if (fotoAspFile) {
+                    btnSave.textContent = "Mengunggah foto ASP...";
+                    fotoAspUrl = await uploadPhotoToBucket("foto-asp", inputNipp, fotoAspFile, "Foto ASP");
+                }
+
+                btnSave.textContent = "Menyimpan data...";
+
                 const pegawaiRecord = {
                     nipp: inputNipp,
                     nama: inputNama,
                     jabatan: inputJabatan,
-                    kelompok: getKelompokFromJabatan(inputJabatan), // <-- Letakkan di dalam objek ini
+                    kelompok: getKelompokFromJabatan(inputJabatan),
                     kedudukan: "KIS",
                     tempat_lahir: inputTempatLahir || null,
                     tanggal_lahir: inputTanggalLahir,
                     pendidikan: inputPendidikan || null,
                     binaan: inputBinaan,
                     mulai_bekerja: inputMulaiBekerja,
+                    foto_url: fotoUrl,
                     status_aktif: true,
                     updated_at: new Date().toISOString()
                 };
@@ -793,7 +946,7 @@
                     .upsert(pegawaiRecord, { onConflict: "nipp" });
                 if (pegErr) throw pegErr;
 
-                if (inputNoAsp || inputTingkat || inputExpAsp) {
+                if (inputNoAsp || inputTingkat || inputExpAsp || fotoAspFile) {
                     const { error: certErr } = await window.db
                         .from("sertifikasi_asp")
                         .upsert({
@@ -802,6 +955,7 @@
                             no_asp: inputNoAsp || null,
                             tingkat: inputTingkat || null,
                             tanggal_berlaku_sd: inputExpAsp,
+                            foto_asp_url: fotoAspUrl,
                             updated_at: new Date().toISOString()
                         }, { onConflict: "nipp" });
 
@@ -893,6 +1047,8 @@
         document.getElementById('btn-toggle-menu')?.addEventListener('click', () => {
             document.getElementById('app-sidebar').classList.toggle('collapsed');
         });
+    bindPhotoPreview("inputFotoPersonel", "previewFotoPersonel", "hintFotoPersonel");
+        bindPhotoPreview("inputFotoAsp", "previewFotoAsp", "hintFotoAsp");
     </script>
 </body>
 </html>
