@@ -1,4 +1,3 @@
-// js/system-config.js
 window.SYSTEM_CONFIG = {};
 
 window.loadDynamicConfig = async function () {

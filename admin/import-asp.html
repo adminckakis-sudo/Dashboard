@@ -144,6 +144,8 @@
             font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
         }
         .btn-secondary-kai:hover { background: #f8fafc; }
+        .stat-badge.danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .data-table tbody tr.row-will-deactivate td { background: #fef2f2; color: #991b1b; }
     </style>
 </head>
 <body>
@@ -192,6 +194,9 @@
                         </a>
                         <a href="./edit-pengajuan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Sertifikasi</span>
+                        </a>
+                        <a href="../cuti/input-cuti.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                            <span class="sidebar-text">Input Status Cuti</span>
                         </a>
                         <a href="./import-asp.html" class="sidebar-sub-item active" style="color: #ffffff; background: rgba(240, 100, 0, 0.2); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Update Database ASP</span>
@@ -285,6 +290,7 @@
                             <span id="badgeTotalRows" class="stat-badge ok tabular-nums">0 Baris Valid</span>
                             <span id="badgeUpdatedRows" class="stat-badge info tabular-nums" style="display: none;">0 Perubahan Data</span>
                             <span id="badgeWarnJabatan" class="stat-badge warn tabular-nums" style="display: none;">0 Jabatan Tidak Standar</span>
+                            <span id="badgeDeactivateRows" class="stat-badge danger tabular-nums" style="display: none;">0 Tidak Ada di Excel</span>
                         </div>
                     </div>
 
@@ -329,12 +335,16 @@
             "MASINIS MUDA",
             "MASINIS PERTAMA"
         ]);
+        function isProtectedKupt(jabatan) {
+            return String(jabatan ?? "").toUpperCase().includes("KUPT CREW");
+        }
 
         let parsedCleanRows = [];
         let invalidJabatanRows = [];
         let existingPegawaiMap = new Map();
         let changedCount = 0;
         let newCount = 0;
+        let missingActiveRows = [];
 
         const btnToggle = document.getElementById("btn-toggle-menu");
         const sidebar = document.getElementById("app-sidebar");
@@ -389,6 +399,7 @@
         document.getElementById("btnCancelPreview")?.addEventListener("click", () => {
             parsedCleanRows = [];
             invalidJabatanRows = [];
+            missingActiveRows = [];
             existingPegawaiMap.clear();
             changedCount = 0;
             newCount = 0;
@@ -475,16 +486,23 @@
 
                 // Ambil data eksisting dari tabel pegawai untuk membandingkan perbedaan Nama, Jabatan, atau Kedudukan
                 existingPegawaiMap.clear();
-                if (window.db) {
-                    const nippList = parsedCleanRows.map(r => r[2]);
-                    const { data: existingRows, error: fetchErr } = await window.db
-                        .from("pegawai")
-                        .select("nipp, nama, jabatan, kedudukan")
-                        .in("nipp", nippList);
+                missingActiveRows = [];
 
-                    if (!fetchErr && existingRows) {
-                        existingRows.forEach(p => {
-                            existingPegawaiMap.set(String(p.nipp).trim(), p);
+                if (window.db) {
+                    const excelNippSet = new Set(parsedCleanRows.map(r => r[2]));
+                    const { data: allPegawai, error: fetchErr } = await window.db
+                        .from("pegawai")
+                        .select("nipp, nama, jabatan, kedudukan, status_aktif");
+
+                    if (!fetchErr && allPegawai) {
+                        allPegawai.forEach(p => {
+                            const nippKey = String(p.nipp).trim();
+                            existingPegawaiMap.set(nippKey, p);
+
+                            // Deteksi pegawai yang masih aktif di DB tetapi tidak ada di file Excel
+                            if (p.status_aktif === true && !excelNippSet.has(nippKey) && !isProtectedKupt(p.jabatan)) {
+                                missingActiveRows.push(p);
+                            }
                         });
                     }
                 }
@@ -578,6 +596,26 @@
             } else {
                 badgeUpdated.style.display = "none";
             }
+            const badgeDeactivate = document.getElementById("badgeDeactivateRows");
+            if (missingActiveRows.length > 0) {
+                badgeDeactivate.style.display = "inline-block";
+                badgeDeactivate.textContent = `${missingActiveRows.length} Tidak Ada di Excel`;
+
+                const deactivateRowsHtml = missingActiveRows.map(p => `
+                    <tr class="row-will-deactivate">
+                        <td class="tabular-nums">-</td>
+                        <td>${escapeHtml(p.nama)}</td>
+                        <td class="tabular-nums">${escapeHtml(p.nipp)}</td>
+                        <td>${escapeHtml(p.jabatan)}</td>
+                        <td>${escapeHtml(p.kedudukan)}</td>
+                        <td><span style="color:#b91c1c; font-weight:700;">Tidak Ada di Excel</span><br><span style="font-size:0.72rem;">Opsi: ubah <code>status_aktif</code> &rarr; <strong>false</strong></span></td>
+                    </tr>
+                `).join("");
+
+                tbody.insertAdjacentHTML("beforeend", deactivateRowsHtml);
+            } else {
+                badgeDeactivate.style.display = "none";
+            }
 
             document.getElementById("previewCard").classList.add("visible");
         }
@@ -624,6 +662,30 @@
                      <strong>Perhatian:</strong> Terdapat <strong>${invalidJabatanRows.length} baris</strong> dengan jabatan di luar standar.
                    </div>`
                 : "";
+            const hasMissing = missingActiveRows.length > 0;
+            const missingPreviewList = hasMissing
+                ? missingActiveRows
+                    .slice(0, 6)
+                    .map(p => `&bull; <strong>${escapeHtml(p.nama)}</strong> (<code>${escapeHtml(p.nipp)}</code>)`)
+                    .join("<br>") + (missingActiveRows.length > 6 ? `<br><em>...dan ${missingActiveRows.length - 6} pegawai lainnya.</em>` : "")
+                : "";
+
+            const missingChoiceBox = hasMissing
+                ? `<div style="background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:10px 12px; border-radius:6px; margin-top:10px; font-size:0.8rem; line-height:1.5;">
+                     <strong>Ditemukan ${missingActiveRows.length} pegawai aktif yang tidak ada di file Excel:</strong>
+                     <div style="margin:6px 0 8px 0;">${missingPreviewList}</div>
+                     <div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+                         <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                             <input type="radio" name="missingAction" value="keep" checked />
+                             <span><strong>Pertahankan</strong> (biarkan tetap aktif di database)</span>
+                         </label>
+                         <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                             <input type="radio" name="missingAction" value="deactivate" />
+                             <span><strong>Hapus dari daftar aktif</strong> (ubah <code>status_aktif = false</code>)</span>
+                         </label>
+                     </div>
+                   </div>`
+                : "";
 
             const confirm = await Swal.fire({
                 title: "Konfirmasi Sinkronisasi Database ASP?",
@@ -633,14 +695,19 @@
                         &bull; Personel Baru: <strong>${newCount}</strong><br>
                         &bull; Pembaruan Jabatan / Kedudukan / Nama: <strong>${changedCount}</strong>
                         ${warningExtra}
+                        ${missingChoiceBox}
                     </div>
                 `,
-                icon: "warning",
+                icon: hasMissing ? "warning" : "question",
                 showCancelButton: true,
                 confirmButtonColor: "#1C2A5F",
                 cancelButtonColor: "#64748b",
                 confirmButtonText: "Ya, Sinkronkan Data",
-                cancelButtonText: "Batal"
+                cancelButtonText: "Batal",
+                preConfirm: () => {
+                    const selected = document.querySelector('input[name="missingAction"]:checked')?.value || "keep";
+                    return { deactivateMissing: selected === "deactivate" };
+                }
             });
 
             if (!confirm.isConfirmed) return;
@@ -654,7 +721,12 @@
                 if (!user || !window.db) throw new Error("Sesi login tidak ditemukan. Silakan login ulang.");
 
                 // Sinkronkan hanya ke tabel master personel ASP (pegawai), tidak mengubah tabel sertifikasi_asp
-                const pegawaiPayload = parsedCleanRows.map((r, idx) => {
+                const pegawaiPayload = parsedCleanRows
+                .filter((r) => {
+                    const existing = existingPegawaiMap.get(r[2]);
+                    return !existing || !isProtectedKupt(existing.jabatan);
+                })
+                .map((r, idx) => {
                     const isExisting = existingPegawaiMap.has(r[2]);
                     const item = {
                         nipp: r[2],
@@ -678,17 +750,29 @@
 
                 if (pegErr) throw pegErr;
 
+                let deactivatedCount = 0;
+                if (confirm.value?.deactivateMissing && missingActiveRows.length > 0) {
+                    const missingNipps = missingActiveRows.map(p => String(p.nipp).trim());
+                    const { error: deactErr } = await window.db
+                        .from("pegawai")
+                        .update({ status_aktif: false, updated_at: new Date().toISOString() })
+                        .in("nipp", missingNipps);
+
+                    if (deactErr) throw deactErr;
+                    deactivatedCount = missingNipps.length;
+                }
+
                 // Catat aktivitas ke Datalogger
                 await window.db.from("datalogger").insert([{
                     admin_email: user.email || "Admin",
                     nipp: "-",
                     nama_pegawai: "IMPORT EXCEL ASP",
-                    aktivitas: `Sinkronisasi massal personel ASP (${parsedCleanRows.length} baris: ${newCount} baru, ${changedCount} diperbarui)`
+                    aktivitas: `Sinkronisasi massal personel ASP (${parsedCleanRows.length} baris: ${newCount} baru, ${changedCount} diperbarui, ${deactivatedCount} dinonaktifkan)`
                 }]);
 
                 await Swal.fire({
                     title: "Sinkronisasi Berhasil!",
-                    text: `Berhasil menyinkronkan ${parsedCleanRows.length} data personel ASP (${newCount} baru, ${changedCount} diperbarui).`,
+                    text: `Berhasil menyinkronkan ${parsedCleanRows.length} data personel ASP (${newCount} baru, ${changedCount} diperbarui, ${deactivatedCount} dinonaktifkan).`,
                     icon: "success",
                     confirmButtonColor: "#1C2A5F"
                 });

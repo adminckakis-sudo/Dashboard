@@ -276,34 +276,24 @@
                 updateLastActiveTimestamp();
 
                 const initUI = async () => {
-                const adminEmailEl = document.getElementById("admin-email");
-                if (adminEmailEl) adminEmailEl.textContent = user.email;
+                    const adminEmailEl = document.getElementById("admin-email");
+                    if (adminEmailEl) adminEmailEl.textContent = user.email;
 
-                currentUserIsSuperAdmin = String(userData.role || "").trim().toLowerCase() === "superadmin";
+                    currentUserIsSuperAdmin = await checkIsSuperAdmin(user);
 
-                const monitoringWidget = document.getElementById("widget-system-monitoring");
-                if (monitoringWidget) {
-                    monitoringWidget.style.display = currentUserIsSuperAdmin ? "flex" : "none";
-                }
+                    const kelolaUserWidget = document.getElementById("widget-kelola-user");
+                    if (kelolaUserWidget) {
+                        kelolaUserWidget.style.display = currentUserIsSuperAdmin ? "flex" : "none";
+                    }
 
-                const kelolaUserWidget = document.getElementById("widget-kelola-user");
-                if (kelolaUserWidget) {
-                    kelolaUserWidget.style.display = currentUserIsSuperAdmin ? "flex" : "none";
-                }
-
-                const sidebarKelolaUser = document.getElementById("sidebar-kelola-user");
-                if (sidebarKelolaUser) {
-                    sidebarKelolaUser.style.display = currentUserIsSuperAdmin ? "block" : "none";
-                }
-
-                const approvalSection = document.querySelector(".approval-panel");
-                if (currentUserIsSuperAdmin) {
-                    if (approvalSection) approvalSection.style.display = "block";
-                    listenPendingUsers();
-                } else {
-                    if (approvalSection) approvalSection.style.display = "none";
-                }
-            };
+                    const approvalSection = document.querySelector(".approval-panel");
+                    if (currentUserIsSuperAdmin) {
+                        if (approvalSection) approvalSection.style.display = "block";
+                        listenPendingUsers();
+                    } else {
+                        if (approvalSection) approvalSection.style.display = "none";
+                    }
+                };
 
                 if (document.readyState === "loading") {
                     document.addEventListener("DOMContentLoaded", initUI, { once: true });
@@ -865,6 +855,9 @@
                         <a href="./edit-pengajuan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Sertifikasi</span>
                         </a>
+                        <a href="../cuti/input-cuti.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                            <span class="sidebar-text">Input Status Cuti</span>
+                        </a>
                         <a href="./import-asp.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Update Database ASP</span>
                         </a>
@@ -1013,6 +1006,31 @@
                         </div>
                         <div class="admin-card-footer">
                             <span>Upload File XLSX</span>
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </div>
+                    </a>
+                    <a href="../cuti/input-cuti.html" class="admin-menu-card">
+                        <div>
+                            <div class="admin-card-top">
+                                <div class="admin-card-icon-box">
+                                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                                        <path d="M9 16l2 2 4-4"></path>
+                                    </svg>
+                                </div>
+                                <span class="admin-card-tag">Buku Cuti</span>
+                            </div>
+                            <h2 class="admin-card-title">Input Status Cuti</h2>
+                            <p class="admin-card-desc">Kelola dan perbarui status cuti harian personel (CT, ITMB, CSK, TMS, M) langsung ke spreadsheet.</p>
+                        </div>
+                        <div class="admin-card-footer">
+                            <span>Kelola Status Cuti</span>
                             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                                 <polyline points="12 5 19 12 12 19"></polyline>

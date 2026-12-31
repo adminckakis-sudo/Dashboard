@@ -883,6 +883,8 @@ body.is-dragging *,
             if (!img.dataset.caseAttempt) {
                 img.dataset.caseAttempt = 'upper';
                 img.src = base + nippBersih + '.PNG';
+                img.src = base + nippBersih + '.JPG';
+                img.src = base + nippBersih + '.JPEG';
             } else if (img.dataset.caseAttempt === 'upper') {
                 img.dataset.caseAttempt = 'jpg';
                 img.src = base + nippBersih + '.jpg';
@@ -916,6 +918,7 @@ function escapeHtml(str) {
             const safeNamaJs = escapeJsSingleQuote(nama || '');
             const safeExtraClass = escapeHtml(extraClass);
             const directPngSrc = escapeHtml(getBaseAssetsFolder() + cleanNipp + '.png');
+            
 
             return '<div class="so-avatar-wrapper">' +
                 '<img src="' + directPngSrc + '" alt="' + safeNamaAttr + '" class="so-avatar ' + safeExtraClass + '" ' +

@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Input Status Cuti</title>
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="shortcut icon" href="../favicon.ico" />
+    <link rel="apple-touch-icon" href="../favicon.ico" />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.14.5/dist/sweetalert2.all.min.js"
+            integrity="sha384-YB/DdIkloKoRpclWB8bNcYXWakt57USgtQPDzvnIDHYU0lasD5eWlXVo1S4ODukY"
+            crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/supabase-config.js"></script>
+    <script src="../js/system-config.js"></script>
+    <script src="../js/edit-sheet.js" defer></script>
+
+    <!-- FIREBASE AUTHENTICATION & GATEKEEPER -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import {
+            getAuth,
+            onAuthStateChanged,
+            signOut,
+            setPersistence,
+            browserLocalPersistence
+        } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAej1I-XTtLTrOBC-qx_omRByTkmQroBZE",
+            authDomain: "login-page-dashboard.firebaseapp.com",
+            projectId: "login-page-dashboard",
+            storageBucket: "login-page-dashboard.firebasestorage.app",
+            messagingSenderId: "817524864615",
+            appId: "1:817524864615:web:fc27233cbf881e726e06c2",
+            measurementId: "G-CLG98RXRNT"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        window.auth = auth;
+
+        const TIMEOUT_LIMIT = 15 * 60 * 1000;
+
+        function updateLastActiveTimestamp() {
+            localStorage.setItem("lastActiveTime", Date.now().toString());
+        }
+
+        window.addEventListener("beforeunload", updateLastActiveTimestamp);
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") updateLastActiveTimestamp();
+        });
+
+        (async () => {
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+            } catch (e) {
+                console.warn("Persistence error:", e);
+            }
+
+            onAuthStateChanged(auth, async (user) => {
+                const redirectTarget = encodeURIComponent(window.location.href);
+
+                if (!user) {
+                    window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
+                    return;
+                }
+
+                const lastActive = localStorage.getItem("lastActiveTime");
+                const now = Date.now();
+
+                if (lastActive && (now - parseInt(lastActive, 10) > TIMEOUT_LIMIT)) {
+                    localStorage.removeItem("lastActiveTime");
+                    await signOut(auth);
+                    window.location.href = `../login-admin.html?redirect=${redirectTarget}`;
+                    return;
+                }
+
+                updateLastActiveTimestamp();
+
+                const initUI = () => {
+                    const emailEl = document.getElementById("admin-email");
+                    if (emailEl) emailEl.textContent = user.email || "Admin";
+                    if (typeof window.initInputCutiPage === "function") {
+                        window.initInputCutiPage();
+                    }
+                };
+
+                if (document.readyState === "loading") {
+                    document.addEventListener("DOMContentLoaded", initUI, { once: true });
+                } else {
+                    initUI();
+                }
+            });
+        })();
+
+        window.handleLogout = function () {
+            Swal.fire({
+                title: "Konfirmasi Logout",
+                text: "Apakah Anda yakin ingin keluar dari sistem?",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonColor: "#ef4444",
+                cancelButtonColor: "#64748b",
+                confirmButtonText: "Ya, Logout",
+                cancelButtonText: "Batal"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    localStorage.removeItem("lastActiveTime");
+                    signOut(auth).then(() => {
+                        window.location.href = "../login-admin.html";
+                    });
+                }
+            });
+        };
+    </script>
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            font-family: 'Montserrat', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            max-width: 100%;
+        }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+
+        .btn-menu-toggle {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            min-width: 36px;
+            min-height: 36px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-menu-toggle:hover { background: rgba(255, 255, 255, 0.16); }
+
+        .app-main-content,
+        .dashboard-content {
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        .portal-banner {
+            padding: 20px 24px;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .portal-title {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--kai-blue, #1C2A5F);
+            margin: 0 0 4px 0;
+        }
+        .session-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #94a3b8;
+        }
+        .session-dot.ok { background-color: #16a34a; }
+        .session-dot.err { background-color: #dc2626; }
+
+        .panel-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            overflow: hidden;
+        }
+        .panel-card-header {
+            padding: 13px 18px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .panel-card-title {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--kai-blue, #1C2A5F);
+            margin: 0;
+        }
+        .panel-card-body { padding: 18px; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .field.span-2 { grid-column: span 2; }
+        @media (max-width: 720px) { .field.span-2 { grid-column: span 1; } }
+
+        .field label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #334155;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .form-input {
+            width: 100%;
+            min-height: 40px;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            color: #0f172a;
+            background: #ffffff;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: var(--kai-orange, #f06400);
+            box-shadow: 0 0 0 3px rgba(240, 100, 0, 0.12);
+        }
+
+        .btn-kai {
+            min-height: 40px;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background-color 0.15s ease, opacity 0.15s ease;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .btn-kai:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-navy { background: var(--kai-blue, #1C2A5F); color: #ffffff; }
+        .btn-navy:hover:not(:disabled) { background: #141f47; }
+        .btn-orange { background: var(--kai-orange, #f06400); color: #ffffff; }
+        .btn-orange:hover:not(:disabled) { background: #d95800; }
+        .btn-danger { background: #dc2626; color: #ffffff; }
+        .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+
+        .meta-text {
+            font-size: 0.76rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .status-bar {
+            display: none;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        .status-bar.show { display: block; }
+        .status-bar.info { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+        .status-bar.ok { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+        .status-bar.err { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+        .hidden { display: none !important; }
+
+        /* SATU-SATUNYA HORIZONTAL SCROLLER */
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: visible;
+            -webkit-overflow-scrolling: touch;
+        }
+        table.matrix-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.72rem;
+            table-layout: auto;
+        }
+        table.matrix-table th,
+        table.matrix-table td {
+            padding: 5px 2px;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: center;
+            white-space: nowrap;
+        }
+        table.matrix-table thead th {
+            background: #e2e8f0;
+            color: #0f172a;
+            font-weight: 800;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+        table.matrix-table th.col-nama,
+        table.matrix-table td.col-nama {
+            text-align: left;
+            padding: 5px 8px;
+            min-width: 150px;
+            max-width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            background: #ffffff;
+            border-right: 2px solid #cbd5e1;
+        }
+        table.matrix-table thead th.col-nama {
+            background: #e2e8f0;
+            z-index: 3;
+        }
+        table.matrix-table td.col-no { min-width: 28px; color: #64748b; font-weight: 700; }
+        table.matrix-table td.col-nipp { min-width: 54px; font-weight: 600; }
+        table.matrix-table td.col-jabatan {
+            text-align: left;
+            padding: 5px 6px;
+            min-width: 100px;
+            color: #334155;
+        }
+        table.matrix-table td.cell-day {
+            min-width: 22px;
+            cursor: pointer;
+            font-weight: 800;
+        }
+        table.matrix-table td.cell-day:hover {
+            outline: 2px solid var(--kai-orange, #f06400);
+            outline-offset: -2px;
+        }
+        table.matrix-table tbody tr:hover td.col-nama { background: #f8fafc; }
+
+        .code-CT { background: #00b050; color: #ffffff; }
+        .code-ITMB { background: #ffff00; color: #0f172a; }
+        .code-CSK { background: #ffc000; color: #0f172a; }
+        .code-TMS { background: #b85c5c; color: #ffffff; }
+        .code-M { background: #ff0000; color: #ffffff; }
+        .code-OTHER { background: #2563eb; color: #ffffff; }
+
+        .empty-state {
+            padding: 36px 16px;
+            text-align: center;
+            color: #64748b;
+            font-weight: 600;
+        }
+        .btn-logout {
+            background-color: #dc2626;
+            color: #ffffff;
+            border: none;
+            min-height: 36px;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+        .btn-logout:hover { background-color: #b91c1c; }
+        .btn-logout:active { transform: translateY(1px); }
+        .btn-logout:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+        .portal-title { font-size: 1.3rem; letter-spacing: -0.01em; }
+        .portal-subtitle { font-size: 0.85rem; }
+        .session-pill { font-size: 0.78rem; }
+    </style>
+</head>
+<body>
+
+    <header class="top-header" role="banner">
+        <div class="top-header-inner">
+            <div class="header-left-group">
+                <button id="btn-toggle-menu" type="button" class="btn-menu-toggle" title="Buka/Tutup Menu" aria-label="Buka atau tutup menu navigasi">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+                <div class="brand-affiliation">
+                    <span class="brand-text" data-config="instansi-divre">DIVRE &bull; UPT CREW KA</span>
+                </div>
+            </div>
+            <div class="header-right-group">
+                <button type="button" class="btn-logout" onclick="handleLogout()">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    Logout
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="app-layout-wrapper">
+        <aside class="app-sidebar collapsed" id="app-sidebar" aria-label="Sidebar Navigasi">
+            <div>
+                <div class="sidebar-section-title" style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--kai-orange); letter-spacing: 1px; margin-bottom: 14px; padding-left: 4px;">MENU UTAMA</div>
+                <nav style="display: flex; flex-direction: column; gap: 6px;">
+                    <a href="../index.html" class="sidebar-item" title="Homepage">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                        <span class="sidebar-text">Homepage</span>
+                    </a>
+                    <a href="../admin/homepage-admin.html" class="sidebar-item active" title="Administrator">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 14h-2v-2h2zm0-4h-2V7h2z"></path>
+                        </svg>
+                        <span class="sidebar-text">Administrator</span>
+                    </a>
+                    <div class="sidebar-sub-menu" style="display: flex; flex-direction: column; gap: 2px; padding-left: 16px; margin-top: 2px; border-left: 2px solid rgba(240, 100, 0, 0.3);">
+                        <a href="../penyelia-dinas/master-dinasan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                            <span class="sidebar-text">Master Dinasan G43</span>
+                        </a>
+                        <a href="../admin/kelola-personel.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                            <span class="sidebar-text">Pengelolaan Personel</span>
+                        </a>
+                        <a href="../jadwal-dinasan/pola-dinasan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                            <span class="sidebar-text">Pola Dinasan</span>
+                        </a>
+                        <a href="../admin/edit-pengajuan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                            <span class="sidebar-text">Sertifikasi</span>
+                        </a>
+                        <a href="./input-cuti.html" class="sidebar-sub-item active" style="color: var(--kai-orange, #f06400); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                            <span class="sidebar-text">Input Status Cuti</span>
+                        </a>
+                        <a href="../admin/import-asp.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                            <span class="sidebar-text">Update Database ASP</span>
+                        </a>
+                    </div>
+                </nav>
+            </div>
+        </aside>
+        <main class="app-main-content">
+            <div class="dashboard-content">
+
+                <div class="portal-banner">
+                    <div>
+                        <h1 class="portal-title" id="pageTitle">Input Cuti</h1>
+                        <p class="portal-subtitle">Login sebagai <strong id="admin-email" style="color: var(--kai-orange, #f06400);">Admin</strong></p>
+                    </div>
+                    <div class="session-pill">
+                        <span class="session-dot" id="configDot"></span>
+                        <span id="configStatus">Memeriksa konfigurasi...</span>
+                    </div>
+                </div>
+
+                <!-- KONEKSI -->
+                <section class="panel-card">
+                    <div class="panel-card-body">
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="monthSelect">Bulan</label>
+                                <select id="monthSelect" class="form-input"></select>
+                            </div>
+                            <div class="field">
+                                <label>&nbsp;</label>
+                                <button type="button" class="btn-kai btn-navy" id="btnLoad">Muat Data Bulan</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <div id="statusBar" class="status-bar" role="status"></div>
+
+                <!-- FORM INPUT -->
+                <section class="panel-card hidden" id="inputCard">
+                    <div class="panel-card-header">
+                        <h2 class="panel-card-title">Form Input Status Cuti</h2>
+                        <span class="meta-text">Klik sel tanggal di tabel bawah untuk memilih pegawai &amp; tanggal otomatis</span>
+                    </div>
+                    <div class="panel-card-body">
+                        <form id="cutiForm">
+                            <div class="form-grid">
+                                <div class="field span-2">
+                                    <label for="crewSelect">Pegawai (Nama &bull; NIPP)</label>
+                                    <select id="crewSelect" class="form-input" required></select>
+                                </div>
+                                <div class="field">
+                                    <label for="dayStart">Dari Tanggal</label>
+                                    <input type="number" id="dayStart" class="form-input tabular-nums" min="1" max="31" value="1" required />
+                                </div>
+                                <div class="field">
+                                    <label for="dayEnd">Sampai Tanggal</label>
+                                    <input type="number" id="dayEnd" class="form-input tabular-nums" min="1" max="31" value="1" required />
+                                </div>
+                                <div class="field">
+                                    <label for="codeSelect">Status Cuti</label>
+                                    <select id="codeSelect" class="form-input"></select>
+                                </div>
+                                <div class="field">
+                                    <label>&nbsp;</label>
+                                    <button type="submit" class="btn-kai btn-orange" id="btnSave">Simpan</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- MATRIKS BULANAN -->
+                <section class="panel-card">
+                    <div class="panel-card-header">
+                        <div>
+                            <h2 class="panel-card-title"><span id="activeMonthLabel">-</span></h2>
+                            <span class="meta-text tabular-nums" id="metaCount">0 pegawai</span>
+                        </div>
+                        <div style="min-width:220px;">
+                            <input type="text" id="searchInput" class="form-input" style="min-height:36px;" placeholder="Cari nama, NIPP, jabatan..." />
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="matrix-table">
+                            <thead id="tableHead"></thead>
+                            <tbody id="tableBody">
+                                <tr><td class="empty-state">Pilih bulan, lalu klik <strong>Muat Data Bulan</strong>.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+</body>
+</html>

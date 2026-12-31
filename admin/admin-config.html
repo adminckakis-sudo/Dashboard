@@ -267,15 +267,6 @@
             grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
             gap: 20px;
         }
-        .form-group {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            padding: 14px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-        }
         .form-group.full-width { grid-column: 1 / -1; }
 
         .form-label {
@@ -346,20 +337,6 @@
             border-radius: 3px;
             font-size: 0.69rem;
         }
-
-        .settings-action-bar {
-            margin-top: 22px;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 16px 24px;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-        }
         .btn-primary-kai {
             min-height: 40px;
             padding: 9px 20px;
@@ -395,6 +372,128 @@
             gap: 6px;
         }
         .btn-secondary-kai:hover { background: #f1f5f9; }
+        /* TOOLBAR PENCARIAN & STATUS */
+        .settings-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .settings-search-wrap {
+            position: relative;
+            flex: 1 1 260px;
+            max-width: 380px;
+        }
+        .settings-search-wrap svg {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #64748b;
+            pointer-events: none;
+        }
+        .settings-search-input {
+            width: 100%;
+            min-height: 40px;
+            padding: 8px 12px 8px 36px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            color: #0f172a;
+            background: #ffffff;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .settings-search-input:focus {
+            outline: none;
+            border-color: var(--kai-orange, #f06400);
+            box-shadow: 0 0 0 3px rgba(240, 100, 0, 0.12);
+        }
+
+        /* SUB-SECTION DI DALAM PANEL */
+        .section-divider-title {
+            grid-column: 1 / -1;
+            font-size: 0.74rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--kai-blue, #1C2A5F);
+            padding: 6px 0 6px 10px;
+            margin-top: 8px;
+            border-left: 3px solid var(--kai-orange, #f06400);
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .section-divider-title:first-child { margin-top: 0; }
+
+        .form-group {
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .form-group:focus-within {
+            border-color: #94a3b8;
+            background: #ffffff;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        }
+        .form-group.is-hidden { display: none !important; }
+
+        .btn-menu-toggle:focus-visible,
+        .btn-logout:focus-visible,
+        .settings-tab-btn:focus-visible,
+        .btn-primary-kai:focus-visible,
+        .btn-secondary-kai:focus-visible {
+            outline: 2px solid var(--kai-orange, #f06400);
+            outline-offset: 2px;
+        }
+
+        /* STICKY ACTION BAR + DIRTY INDICATOR */
+        .settings-action-bar {
+            position: sticky;
+            bottom: 12px;
+            z-index: 20;
+            box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.14);
+        }
+        .action-bar-left {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+        .dirty-badge {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 9999px;
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+        .dirty-badge.show { display: inline-flex; }
+        .dirty-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #d97706;
+        }
+        .empty-filter-msg {
+            display: none;
+            padding: 28px 16px;
+            text-align: center;
+            color: #475569;
+            font-size: 0.84rem;
+            font-weight: 600;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            margin-top: 12px;
+        }
+        .empty-filter-msg.show { display: block; }
+
+        /* Beri ruang bawah agar sticky bar tidak menutupi field terakhir */
+        #systemSettingsForm { padding-bottom: 16px; }
     </style>
 </head>
 <body>
@@ -452,6 +551,9 @@
                         <a href="./edit-pengajuan.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Sertifikasi</span>
                         </a>
+                        <a href="../cuti/input-cuti.html" class="sidebar-sub-item" style="color: #cbd5e1; text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
+                            <span class="sidebar-text">Input Status Cuti</span>
+                        </a>
                         <a href="./admin-config.html" class="sidebar-sub-item active" style="color: #ffffff; background: rgba(240, 100, 0, 0.2); text-decoration: none; padding: 6px 10px; font-size: 0.8rem; font-weight: 700; border-radius: 4px;">
                             <span class="sidebar-text">Pengaturan Sistem</span>
                         </a>
@@ -478,13 +580,23 @@
                     </div>
                 </div>
 
-                <!-- TAB NAVIGASI -->
-                <div class="settings-tabs" role="tablist">
-                    <button type="button" class="settings-tab-btn active" data-tab="tab-identitas">1. Identitas &amp; Beranda</button>
-                    <button type="button" class="settings-tab-btn" data-tab="tab-spreadsheet">2. Sumber Spreadsheet &amp; Sheet</button>
-                    <button type="button" class="settings-tab-btn" data-tab="tab-operasional">3. Aturan Dinasan &amp; Premi KA</button>
-                    <button type="button" class="settings-tab-btn" data-tab="tab-shift">4. Shift Penyelia &amp; Hak Akses</button>
+                <!-- TOOLBAR & TAB NAVIGASI -->
+                <div class="settings-toolbar">
+                    <div class="settings-tabs" role="tablist" style="margin-bottom:0;">
+                        <button type="button" class="settings-tab-btn active" role="tab" aria-selected="true" data-tab="tab-identitas">1. Identitas &amp; Beranda</button>
+                        <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="tab-spreadsheet">2. Spreadsheet &amp; GAS</button>
+                        <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="tab-operasional">3. Dinasan &amp; Premi</button>
+                        <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-tab="tab-shift">4. Shift &amp; Hak Akses</button>
+                    </div>
+                    <div class="settings-search-wrap">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="search" id="settingsSearchInput" class="settings-search-input" placeholder="Cari parameter atau key..." aria-label="Cari parameter pengaturan sistem" />
+                    </div>
                 </div>
+                <div id="emptyFilterMsg" class="empty-filter-msg">Tidak ada parameter yang cocok dengan kata kunci pencarian.</div>
 
                 <form id="systemSettingsForm" autocomplete="off" novalidate>
                     <!-- TAB 1: SUMBER SPREADSHEET -->
@@ -507,6 +619,11 @@
                                 <label class="form-label" for="URL_BUKU_CUTI">Link URL Buku Cuti (Sidebar) <span class="key-tag">URL_BUKU_CUTI</span></label>
                                 <input type="url" id="URL_BUKU_CUTI" name="URL_BUKU_CUTI" class="form-input mono" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
                                 <span class="form-help">URL lengkap Google Sheets (termasuk <code>?gid=...</code>) untuk tautan menu <strong>Buku Cuti</strong> di sidebar halaman Cuti.</span>
+                            </div>
+                            <div class="form-group full-width">
+                                <label class="form-label" for="GAS_WEBAPP_URL">URL Web App Apps Script <span class="key-tag">GAS_WEBAPP_URL</span></label>
+                                <input type="url" id="GAS_WEBAPP_URL" name="GAS_WEBAPP_URL" class="form-input mono" placeholder="https://script.google.com/macros/s/.../exec" />
+                                <span class="form-help">URL hasil deploy Web App dari <code>Code.gs</code> untuk koneksi <code>input-cuti.html</code>.</span>
                             </div>
                             <div class="form-group">
                                 <label class="form-label" for="SPREADSHEET_CUTI_ID">Buku Cuti Awak KA <span class="key-tag">SPREADSHEET_CUTI_ID</span></label>
@@ -802,9 +919,15 @@
                         </div>
                     </section>
 
-                    <!-- ACTION BAR -->
+                    <!-- STICKY ACTION BAR -->
                     <div class="settings-action-bar">
-                        <button type="button" id="btnResetDefault" class="btn-secondary-kai">Reset ke Nilai Bawaan</button>
+                        <div class="action-bar-left">
+                            <button type="button" id="btnResetDefault" class="btn-secondary-kai">Reset ke Nilai Bawaan</button>
+                            <span id="dirtyBadge" class="dirty-badge" role="status">
+                                <span class="dirty-dot"></span>
+                                Perubahan belum disimpan
+                            </span>
+                        </div>
                         <button type="submit" id="btnSaveSettings" class="btn-primary-kai">
                             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
@@ -864,7 +987,8 @@
             SITE_MAP_QUERY: "UPT Crew KA Kisaran",
             URL_BUKU_CUTI: "https://docs.google.com/spreadsheets/d/1MG0IcvbKuIy2t7JIOp3FgShbjy5tLRxD/edit?gid=1442494186#gid=1442494186",
             DAFTAR_BINAAN: "Budiman, Alwi Ratomi",
-            DAFTAR_LINTAS_TASPAT: "KIS-MDN, KIS-RAP, KIS-TNB"
+            DAFTAR_LINTAS_TASPAT: "KIS-MDN, KIS-RAP, KIS-TNB",
+            GAS_WEBAPP_URL: ""
         });
         const SHEET_ID_PATTERN = /^[a-zA-Z0-9_-]{15,}$/;
         const SHIFT_KEYS = ["SHIFT_PAGI_MULAI", "SHIFT_SIANG_MULAI", "SHIFT_MALAM_MULAI"];
@@ -1002,6 +1126,60 @@
             }
         });
     });
+    // Update aria-selected saat ganti tab & bersihkan filter pencarian bila perlu
+        const tabButtons = document.querySelectorAll(".settings-tab-btn");
+        const panels = document.querySelectorAll(".settings-panel");
+        const searchInput = document.getElementById("settingsSearchInput");
+        const emptyFilterMsg = document.getElementById("emptyFilterMsg");
+        const dirtyBadge = document.getElementById("dirtyBadge");
+        const settingsForm = document.getElementById("systemSettingsForm");
+
+        function setDirty(isDirty) {
+            if (dirtyBadge) dirtyBadge.classList.toggle("show", isDirty);
+        }
+
+        tabButtons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                tabButtons.forEach((b) => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
+                if (searchInput && searchInput.value.trim()) {
+                    searchInput.value = "";
+                    applySearchFilter("");
+                }
+            });
+        });
+
+        function applySearchFilter(rawQuery) {
+            const q = rawQuery.trim().toLowerCase();
+            if (!q) {
+                document.querySelectorAll(".form-group").forEach((g) => g.classList.remove("is-hidden"));
+                emptyFilterMsg?.classList.remove("show");
+                const activeBtn = document.querySelector(".settings-tab-btn.active");
+                panels.forEach((p) => p.classList.toggle("active", activeBtn && p.id === activeBtn.dataset.tab));
+                return;
+            }
+
+            let totalMatches = 0;
+            panels.forEach((panel) => {
+                let panelMatches = 0;
+                panel.querySelectorAll(".form-group").forEach((group) => {
+                    const text = group.textContent.toLowerCase();
+                    const hit = text.includes(q);
+                    group.classList.toggle("is-hidden", !hit);
+                    if (hit) panelMatches++;
+                });
+                panel.classList.toggle("active", panelMatches > 0);
+                totalMatches += panelMatches;
+            });
+
+            emptyFilterMsg?.classList.toggle("show", totalMatches === 0);
+        }
+
+        searchInput?.addEventListener("input", (e) => applySearchFilter(e.target.value));
+
+        // Tandai dirty saat ada perubahan input
+        settingsForm?.addEventListener("input", (e) => {
+            if (e.target.id !== "settingsSearchInput") setDirty(true);
+        });
 
         document.getElementById("systemSettingsForm")?.addEventListener("submit", async (e) => {
             e.preventDefault();

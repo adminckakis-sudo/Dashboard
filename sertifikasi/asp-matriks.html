@@ -685,10 +685,15 @@
     }
 
 
+    const ASP_EXTS = ['png', 'jpg', 'jpeg', 'PNG', 'JPG', 'JPEG'];
+
     function handleCardImageError(img, nipp, nama) {
-        if (!img.dataset.triedJpg) {
-            img.dataset.triedJpg = 'true';
-            img.src = `../assets/asp/${encodeURIComponent(nipp)}.jpg`;
+        const currentIdx = parseInt(img.dataset.extIdx || '0', 10);
+        const nextIdx = currentIdx + 1;
+
+        if (nextIdx < ASP_EXTS.length) {
+            img.dataset.extIdx = nextIdx;
+            img.src = `../assets/asp/${encodeURIComponent(nipp)}.${ASP_EXTS[nextIdx]}`;
         } else {
             const safeNipp = escapeHtml(nipp);
             const safeNama = escapeHtml(nama);
@@ -839,30 +844,31 @@
         certLoader.style.display = 'flex';
         certModal.style.display = 'flex';
 
-        const pngUrl = `../assets/asp/${encodeURIComponent(item.nipp)}.png`;
-        const jpgUrl = `../assets/asp/${encodeURIComponent(item.nipp)}.jpg`;
+        const baseUrl = `../assets/asp/${encodeURIComponent(item.nipp)}`;
 
-        const imgTester = new Image();
-        imgTester.onload = function() {
-            certImage.src = pngUrl;
-            certLoader.style.display = 'none';
-            certImage.style.display = 'block';
-        };
-        imgTester.onerror = function() {
-            const imgTesterJpg = new Image();
-            imgTesterJpg.onload = function() {
-                certImage.src = jpgUrl;
+        function tryLoadExt(i) {
+            if (i >= ASP_EXTS.length) {
+                certLoader.style.display = 'none';
+                document.getElementById('certErrorText').innerHTML =
+                    `Foto sertifikat <code>${escapeHtml(item.nipp)}</code> (.png / .jpg / .jpeg) tidak ditemukan di <code>../assets/asp/</code>`;
+                certError.style.display = 'block';
+                return;
+            }
+
+            const url = `${baseUrl}.${ASP_EXTS[i]}`;
+            const tester = new Image();
+            tester.onload = function () {
+                certImage.src = url;
                 certLoader.style.display = 'none';
                 certImage.style.display = 'block';
             };
-            imgTesterJpg.onerror = function() {
-                certLoader.style.display = 'none';
-            document.getElementById('certErrorText').innerHTML =
-                `Foto sertifikat <code>${escapeHtml(item.nipp)}.png</code> atau <code>${escapeHtml(item.nipp)}.jpg</code> tidak ditemukan di <code>../assets/asp/</code>`;                certError.style.display = 'block';
+            tester.onerror = function () {
+                tryLoadExt(i + 1);
             };
-            imgTesterJpg.src = jpgUrl;
-        };
-        imgTester.src = pngUrl;
+            tester.src = url;
+        }
+
+        tryLoadExt(0);
     }
 
     function closeCertModal() {
