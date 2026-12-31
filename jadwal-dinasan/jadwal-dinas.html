@@ -2556,23 +2556,25 @@
       return meta.slotTtd || normalizePenyeliaSlot(r.slot_ttd || r.shift || r.kategori, r.nomor_ka || r.kode_dinasan);
     }
 
-    function buildMasterKodeGroups(dateIso = "") {
+function buildMasterKodeGroups(dateIso = "") {
       const { list, orderMap } = dateIso
         ? getMasterMapsForDate(dateIso)
         : { list: masterItems, orderMap: masterKodeOrder };
 
       const sortedList = [...(Array.isArray(list) ? list : [])].sort((a, b) => {
-        const kA = String(a.kode_dinasan || "").trim().toUpperCase();
-        const kB = String(b.kode_dinasan || "").trim().toUpperCase();
-        if (kA !== kB) return (orderMap.get(kA) ?? 9999) - (orderMap.get(kB) ?? 9999);
+        const ua = Number(a.urutan_tampil) || 999999;
+        const ub = Number(b.urutan_tampil) || 999999;
+        if (ua !== ub) return ua - ub;
         return (Number(a.urutan_leg) || 1) - (Number(b.urutan_leg) || 1);
       });
 
       const map = new Map();
       sortedList.forEach((item, idx) => {
-        const kode = String(item.kode_dinasan || "").trim().toUpperCase();
+        const kode = String(item.kode_dinasan || item.kode || "").trim().toUpperCase();
         if (!kode || kode === "LIBUR" || kode.startsWith("LIBUR")) return;
-        if (masterPenyeliaMap.has(kode)) return;
+
+        const kat = String(item.kategori || "").trim().toUpperCase();
+        if (kat.includes("PENYELIA")) return;
 
         if (!map.has(kode)) {
           map.set(kode, {
@@ -2593,7 +2595,6 @@
       });
       return map;
     }
-
     function pairLiburRows(rawLiburRows) {
       if (!Array.isArray(rawLiburRows) || rawLiburRows.length === 0) return [];
 
@@ -5119,17 +5120,37 @@
     async function fetchMasterForSingleDate(dateIso) {
       const norm = normalizeIsoDate(dateIso);
       if (!norm) return [];
-      if (masterByDateMap.has(norm)) return masterByDateMap.get(norm);
+
+      // Gunakan cache hanya jika sebelumnya berhasil dan berisi data
+      if (masterByDateMap.has(norm) && masterByDateMap.get(norm).length > 0) {
+        return masterByDateMap.get(norm);
+      }
+
+      const svc = window.JadwalSupabaseService;
+      if (!svc) return [];
+
       try {
-        const data = await window.JadwalSupabaseService.fetchPolaMasterByDate(norm);
-        if (Array.isArray(data)) {
-          masterByDateMap.set(norm, data);
-          return data;
+        if (typeof svc.fetchPolaMasterByDate === "function") {
+          const res = await svc.fetchPolaMasterByDate(norm);
+          const list = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+          if (list.length > 0) {
+            masterByDateMap.set(norm, list);
+            return list;
+          }
+        }
+        // Fallback seperti jadwal-dinas-viewer: jika per-tanggal kosong, ambil seluruh pola master
+        if (typeof svc.fetchPolaMasterAll === "function") {
+          const res = await svc.fetchPolaMasterAll();
+          const list = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+          if (list.length > 0) {
+            masterByDateMap.set(norm, list);
+            return list;
+          }
         }
       } catch (_) {}
+
       return [];
     }
-
     async function loadMasterOrder(targetDateIso = "") {
       const baseIso = normalizeIsoDate(targetDateIso || selectedStartDate || activeDays?.[0]?.tanggalIso || "");
       if (!baseIso) return;
