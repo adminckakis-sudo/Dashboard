@@ -1,9 +1,0 @@
-{
-  "appId": "id.co.kai.uptcrewkis.jadwal",
-  "appName": "Jadwal Dinasan",
-  "webDir": ".",
-  "server": {
-    "androidScheme": "https"
-  },
-  "bundledWebRuntime": false
-}
