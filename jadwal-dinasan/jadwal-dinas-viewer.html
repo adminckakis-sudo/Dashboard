@@ -14,6 +14,7 @@
   <script src="../js/supabase-config.js"></script>
   <script src="../js/jadwal-supabase-service.js"></script>
   <script src="../js/system-config.js"></script>
+  <script src="../js/mobile-alarm.js"></script>
   <style>
     :root {
       --kai-navy: #121d42;
@@ -1001,6 +1002,97 @@
         page-break-inside: avoid;
       }
     }
+    .alarm-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .alarm-modal-backdrop.open { display: flex; }
+    .alarm-modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: #ffffff;
+      color: var(--text-primary);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .alarm-modal-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--kai-navy);
+      margin: 0;
+    }
+    .alarm-modal-desc {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin: 0;
+      line-height: 1.4;
+    }
+    .alarm-input {
+      width: 100%;
+      min-height: 40px;
+      padding: 0 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: var(--radius-sm);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .alarm-input:focus {
+      outline: none;
+      border-color: var(--kai-orange);
+    }
+    .alarm-status-msg {
+      font-size: 11.5px;
+      font-weight: 600;
+      min-height: 16px;
+      color: var(--kai-navy);
+    }
+    .alarm-status-msg.err { color: #dc2626; }
+    .alarm-status-msg.ok { color: #16a34a; }
+    .alarm-modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-alarm-primary {
+      min-height: 38px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--kai-orange);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-alarm-secondary {
+      min-height: 38px;
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius-sm);
+      background: #f8fafc;
+      color: var(--kai-navy);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-alarm-full {
+      grid-column: 1 / -1;
+    }
+    @media (max-width: 850px) {
+      .actions-cluster {
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+    }
+    @media print {
+      .alarm-modal-backdrop { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -1058,6 +1150,10 @@
           </svg>
           <span id="btnRefreshLabel">Muat Ulang</span>
         </button>
+        <button type="button" class="btn-action" id="btnAlarmNipp" onclick="openAlarmModal()" title="Atur Alarm Dinas H-2 Jam">
+          <i class="fa-solid fa-bell" aria-hidden="true"></i>
+          <span id="btnAlarmNippLabel">Alarm</span>
+        </button>
       </div>
     </header>
 
@@ -1076,6 +1172,31 @@
       </div>
     </div>
   </div>
+  <div id="alarmModal" class="alarm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="alarmModalTitle">
+      <div class="alarm-modal-card">
+        <h2 id="alarmModalTitle" class="alarm-modal-title">Pengingat Dinas H-2 Jam</h2>
+        <p class="alarm-modal-desc">
+          Masukkan NIPP Anda untuk mengaktifkan alarm lokal otomatis 2 jam sebelum jam mulai dinas (berlaku di aplikasi Android).
+        </p>
+        <input
+          type="text"
+          id="inputAlarmNipp"
+          class="alarm-input"
+          inputmode="numeric"
+          maxlength="18"
+          placeholder="Contoh: 72288"
+          autocomplete="off"
+        />
+        <div id="alarmModalStatus" class="alarm-status-msg" aria-live="polite"></div>
+        <div class="alarm-modal-actions">
+          <button type="button" class="btn-alarm-primary" onclick="saveAlarmNipp()">Simpan NIPP</button>
+          <button type="button" class="btn-alarm-secondary" onclick="closeAlarmModal()">Tutup</button>
+          <button type="button" class="btn-alarm-secondary btn-alarm-full" onclick="runTestAlarm()">
+            Test Notifikasi (10 Detik)
+          </button>
+        </div>
+      </div>
+    </div>
 
   <script>
     const FETCH_TIMEOUT_MS = 20000;
@@ -2406,6 +2527,16 @@
           .map(r => ({ ...r, tanggal: normalizeIsoDate(r.tanggal) }));
 
         setSyncStatus("online", `Tersinkronisasi • ${formatClockWIB()}`);
+        if (window.MobileAlarm) {
+          window.MobileAlarm.syncMobileAlarmFromSchedule(terkirimRecordsCache)
+            .then((res) => {
+              if (res && res.ok && res.scheduled > 0) {
+                const lbl = document.getElementById("btnAlarmNippLabel");
+                if (lbl) lbl.textContent = `Alarm (${res.scheduled})`;
+              }
+            })
+            .catch(() => {});
+        }
       } catch (err) {
         const errMsg = err && err.name === "AbortError"
           ? "Waktu koneksi habis (timeout)"
@@ -2435,6 +2566,79 @@
       }
       refreshAllData();
     });
+    function openAlarmModal() {
+      const modal = document.getElementById("alarmModal");
+      const input = document.getElementById("inputAlarmNipp");
+      const status = document.getElementById("alarmModalStatus");
+      if (!modal || !input || !status) return;
+
+      input.value = window.MobileAlarm ? window.MobileAlarm.getSavedNipp() : "";
+      status.className = "alarm-status-msg";
+      status.textContent = input.value ? `NIPP aktif: ${input.value}` : "Belum ada NIPP yang diatur.";
+      modal.classList.add("open");
+    }
+
+    function closeAlarmModal() {
+      const modal = document.getElementById("alarmModal");
+      if (modal) modal.classList.remove("open");
+    }
+
+    async function saveAlarmNipp() {
+      const input = document.getElementById("inputAlarmNipp");
+      const status = document.getElementById("alarmModalStatus");
+      if (!input || !status || !window.MobileAlarm) return;
+
+      try {
+        const saved = window.MobileAlarm.setSavedNipp(input.value);
+        if (!saved) {
+          status.className = "alarm-status-msg ok";
+          status.textContent = "NIPP dihapus. Alarm dinonaktifkan.";
+          const lbl = document.getElementById("btnAlarmNippLabel");
+          if (lbl) lbl.textContent = "Alarm";
+          return;
+        }
+        const res = await window.MobileAlarm.syncMobileAlarmFromSchedule(terkirimRecordsCache);
+        if (res && res.ok) {
+          status.className = "alarm-status-msg ok";
+          status.textContent = `Tersimpan! ${res.scheduled} alarm H-2 jam dijadwalkan.`;
+          const lbl = document.getElementById("btnAlarmNippLabel");
+          if (lbl) lbl.textContent = res.scheduled > 0 ? `Alarm (${res.scheduled})` : "Alarm";
+        } else if (res && res.reason === "not-native") {
+          status.className = "alarm-status-msg ok";
+          status.textContent = "NIPP tersimpan (alarm aktif di aplikasi Android).";
+        } else if (res && res.reason === "permission-denied") {
+          status.className = "alarm-status-msg err";
+          status.textContent = "Izin notifikasi ditolak di pengaturan HP.";
+        } else {
+          status.className = "alarm-status-msg";
+          status.textContent = "NIPP tersimpan.";
+        }
+      } catch (err) {
+        status.className = "alarm-status-msg err";
+        status.textContent = err && err.message ? err.message : "Format NIPP tidak valid.";
+      }
+    }
+
+    async function runTestAlarm() {
+      const status = document.getElementById("alarmModalStatus");
+      if (!status || !window.MobileAlarm) return;
+      try {
+        const res = await window.MobileAlarm.testAlarm10Seconds();
+        if (res && res.ok) {
+          status.className = "alarm-status-msg ok";
+          status.textContent = "Test dijadwalkan! Kunci/tutup layar dan tunggu 10 detik.";
+        } else if (res && res.reason === "not-native") {
+          status.className = "alarm-status-msg err";
+          status.textContent = "Test notifikasi hanya berjalan di aplikasi Android (.apk).";
+        } else {
+          status.className = "alarm-status-msg err";
+          status.textContent = "Izin notifikasi belum diberikan.";
+        }
+      } catch (_) {
+        status.className = "alarm-status-msg err";
+        status.textContent = "Gagal menjadwalkan test notifikasi.";
+      }
+    }
   </script>
 </body>
 </html>
