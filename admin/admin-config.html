@@ -621,6 +621,11 @@
                                 <span class="form-help">URL lengkap Google Sheets (termasuk <code>?gid=...</code>) untuk tautan menu <strong>Buku Cuti</strong> di sidebar halaman Cuti.</span>
                             </div>
                             <div class="form-group full-width">
+                                <label class="form-label" for="URL_BUKU_CUTI_MANAGEMENT">Link URL Buku Cuti Management (Sidebar) <span class="key-tag">URL_BUKU_CUTI_MANAGEMENT</span></label>
+                                <input type="url" id="URL_BUKU_CUTI_MANAGEMENT" name="URL_BUKU_CUTI_MANAGEMENT" class="form-input mono" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
+                                <span class="form-help">URL lengkap Google Sheets (termasuk <code>?gid=...</code>) untuk tautan Buku Cuti Management di sidebar.</span>
+                            </div>
+                            <div class="form-group full-width">
                                 <label class="form-label" for="GAS_WEBAPP_URL">URL Web App Apps Script <span class="key-tag">GAS_WEBAPP_URL</span></label>
                                 <input type="url" id="GAS_WEBAPP_URL" name="GAS_WEBAPP_URL" class="form-input mono" placeholder="https://script.google.com/macros/s/.../exec" />
                                 <span class="form-help">URL hasil deploy Web App dari <code>Code.gs</code> untuk koneksi <code>input-cuti.html</code>.</span>
@@ -633,6 +638,11 @@
                                     <span><strong>Nama tab per bulan:</strong> Otomatis mencocokkan alias bulan (misal <code>JAN</code>/<code>JANUARI</code>, <code>AGST</code>/<code>AGUSTUS</code>).</span>
                                     <span><strong>Dipakai di:</strong> Proses sinkronisasi jadwal bulanan.</span>
                                 </div>
+                                <div class="form-group">
+                                <label class="form-label" for="SPREADSHEET_CUTI_MANAGEMENT_ID">Buku Cuti Management <span class="key-tag">SPREADSHEET_CUTI_MANAGEMENT_ID</span></label>
+                                <input type="text" id="SPREADSHEET_CUTI_MANAGEMENT_ID" name="SPREADSHEET_CUTI_MANAGEMENT_ID" class="form-input mono" />
+                                <span class="form-help">ID Spreadsheet (string di antara <code>/d/</code> dan <code>/edit</code>) untuk file Buku Cuti Management.</span>
+                            </div>
                             </div>
 
                             <div class="form-group full-width">
@@ -988,7 +998,9 @@
             URL_BUKU_CUTI: "https://docs.google.com/spreadsheets/d/1MG0IcvbKuIy2t7JIOp3FgShbjy5tLRxD/edit?gid=1442494186#gid=1442494186",
             DAFTAR_BINAAN: "Budiman, Alwi Ratomi",
             DAFTAR_LINTAS_TASPAT: "KIS-MDN, KIS-RAP, KIS-TNB",
-            GAS_WEBAPP_URL: ""
+            GAS_WEBAPP_URL: "",
+            URL_BUKU_CUTI_MANAGEMENT: "",
+            SPREADSHEET_CUTI_MANAGEMENT_ID: ""
         });
         const SHEET_ID_PATTERN = /^[a-zA-Z0-9_-]{15,}$/;
         const SHIFT_KEYS = ["SHIFT_PAGI_MULAI", "SHIFT_SIANG_MULAI", "SHIFT_MALAM_MULAI"];
@@ -1020,6 +1032,9 @@
                 if (!SHEET_ID_PATTERN.test(payload[idKey])) {
                     return `Format ${idKey} tidak valid. Masukkan hanya ID Spreadsheet (bukan URL lengkap).`;
                 }
+            }
+            if (payload.SPREADSHEET_CUTI_MANAGEMENT_ID && !SHEET_ID_PATTERN.test(payload.SPREADSHEET_CUTI_MANAGEMENT_ID)) {
+                return "Format SPREADSHEET_CUTI_MANAGEMENT_ID tidak valid. Masukkan hanya ID Spreadsheet (bukan URL lengkap).";
             }
 
             const overrideRaw = payload.SOURCE_SHEET_OVERRIDES;
@@ -1116,12 +1131,14 @@
             cancelButtonText: "Batal"
         }).then((r) => {
             if (r.isConfirmed) {
+                const keepCutiMgmt = document.getElementById("SPREADSHEET_CUTI_MANAGEMENT_ID")?.value || "";
                 const keepJadwal = document.getElementById("SPREADSHEET_JADWAL_SRC_ID")?.value || "";
                 const keepCuti = document.getElementById("SPREADSHEET_CUTI_ID")?.value || "";
                 populateForm({
                     ...FALLBACK_CONFIG,
                     SPREADSHEET_JADWAL_SRC_ID: keepJadwal,
-                    SPREADSHEET_CUTI_ID: keepCuti
+                    SPREADSHEET_CUTI_ID: keepCuti,
+                    SPREADSHEET_CUTI_MANAGEMENT_ID: keepCutiMgmt
                 });
             }
         });

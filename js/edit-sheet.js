@@ -39,6 +39,16 @@
         const found = MONTHS.find((m) => m.value === sheetVal);
         return found ? found.label : sheetVal;
     }
+    function getSheetType() {
+        const el = getEl('sheetTypeSelect');
+        return el ? String(el.value || 'ASP').toUpperCase() : 'ASP';
+    }
+
+    function getSheetTypeLabel(type) {
+        return String(type || getSheetType()).toUpperCase() === 'MANAGEMENT'
+            ? 'Cuti Management'
+            : 'Cuti ASP';
+    }
 
     function escapeHtml(str) {
         return String(str ?? '')
@@ -183,25 +193,29 @@
         const activeMonthLabel = getEl('activeMonthLabel');
         if (!monthSelect) return;
 
+        const sheetType = getSheetType();
+        const sheetTypeLabel = getSheetTypeLabel(sheetType);
         const sheetName = monthSelect.value;
         const monthLabel = getMonthLabel(sheetName);
+
+        sessionStorage.setItem('cuti_sheet_type', sheetType);
         sessionStorage.setItem('cuti_sheet_name', sheetName);
         if (tokenInput && tokenInput.value.trim()) {
             sessionStorage.setItem('cuti_gas_token', tokenInput.value.trim());
         }
 
         if (btnLoad) btnLoad.disabled = true;
-        showStatus(`Memuat data bulan ${monthLabel}...`, 'info');
+        showStatus(`Memuat data ${sheetTypeLabel} bulan ${monthLabel}...`, 'info');
 
         try {
-            const json = await callSheetApi({ action: 'read', sheetName });
+            const json = await callSheetApi({ action: 'read', sheetType, sheetName });
             const raw = Array.isArray(json.data) ? json.data : [];
 
             if (raw.length < DATA_START_ROW) {
                 crewRows = [];
                 inputCard?.classList.add('hidden');
                 renderTable();
-                showStatus(`Tab bulan ${monthLabel} belum memiliki data pegawai.`, 'info');
+                showStatus(`Tab ${sheetTypeLabel} bulan ${monthLabel} belum memiliki data pegawai.`, 'info');
                 return;
             }
 
@@ -226,20 +240,21 @@
                 });
             }
 
-            if (activeMonthLabel) activeMonthLabel.textContent = monthLabel;
+            if (activeMonthLabel) activeMonthLabel.textContent = `${sheetTypeLabel} — ${monthLabel}`;
             populateCrewSelect();
             renderTable();
             inputCard?.classList.remove('hidden');
-            showStatus(`Berhasil memuat ${crewRows.length} pegawai untuk bulan ${monthLabel}.`, 'ok');
+            showStatus(`Berhasil memuat ${crewRows.length} pegawai ${sheetTypeLabel} (${monthLabel}).`, 'ok');
         } catch (err) {
             showStatus(err.message, 'err');
         } finally {
             if (btnLoad) btnLoad.disabled = false;
         }
     }
-
     async function handleSaveCuti(e) {
         e.preventDefault();
+        const sheetType = getSheetType();
+        const sheetTypeLabel = getSheetTypeLabel(sheetType);
         const sheetName = getEl('monthSelect').value;
         const monthLabel = getMonthLabel(sheetName);
         const sheetRow = parseInt(getEl('crewSelect').value, 10);
@@ -258,9 +273,10 @@
 
         if (btnSave) btnSave.disabled = true;
         try {
-            showStatus(`Menyimpan status "${value || 'KOSONG'}" (${startDay}–${endDay} ${monthLabel})...`, 'info');
+            showStatus(`Menyimpan status "${value || 'KOSONG'}" ${sheetTypeLabel} (${startDay}–${endDay} ${monthLabel})...`, 'info');
             await callSheetApi({
                 action: 'updateCell',
+                sheetType,
                 sheetName,
                 row: sheetRow,
                 startCol,
@@ -286,6 +302,19 @@
         getEl('btnLoad')?.addEventListener('click', loadMonth);
         getEl('searchInput')?.addEventListener('input', renderTable);
         getEl('cutiForm')?.addEventListener('submit', handleSaveCuti);
+        getEl('sheetTypeSelect')?.addEventListener('change', () => {
+            const typeLabel = getSheetTypeLabel();
+            const cfg = window.SYSTEM_CONFIG || {};
+            const upt = cfg.SITE_NAMA_UPT || cfg.instansi_upt || 'UPT Crew KA';
+            const pageTitle = getEl('pageTitle');
+            if (pageTitle) pageTitle.textContent = `Input ${typeLabel} • ${upt}`;
+            document.title = `Input ${typeLabel} • ${upt}`;
+
+            // Muat ulang otomatis sesuai jenis cuti & bulan yang sedang dipilih
+            if (crewRows.length > 0 || getEl('activeMonthLabel')?.textContent !== '-') {
+                loadMonth();
+            }
+        });
 
         getEl('tableBody')?.addEventListener('click', (e) => {
             const cell = e.target.closest('td.cell-day');
@@ -311,6 +340,10 @@
         populateCutiCodes();
 
         const savedSheet = sessionStorage.getItem('cuti_sheet_name');
+        const savedType = sessionStorage.getItem('cuti_sheet_type');
+        if (savedType && ['ASP', 'MANAGEMENT'].includes(savedType) && getEl('sheetTypeSelect')) {
+            getEl('sheetTypeSelect').value = savedType;
+        }
         const savedToken = sessionStorage.getItem('cuti_gas_token');
         if (savedSheet && MONTHS.some((m) => m.value === savedSheet)) {
             getEl('monthSelect').value = savedSheet;

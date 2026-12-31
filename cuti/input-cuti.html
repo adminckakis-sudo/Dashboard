@@ -383,6 +383,30 @@
         .portal-title { font-size: 1.3rem; letter-spacing: -0.01em; }
         .portal-subtitle { font-size: 0.85rem; }
         .session-pill { font-size: 0.78rem; }
+    .sheet-tabs {
+            display: inline-flex;
+            gap: 4px;
+            background: #e2e8f0;
+            padding: 4px;
+            border-radius: 8px;
+        }
+        .sheet-tab-btn {
+            min-height: 32px;
+            padding: 6px 14px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: #334155;
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .sheet-tab-btn.active {
+            background: var(--kai-blue, #1C2A5F);
+            color: #ffffff;
+        }
     </style>
 </head>
 <body>
@@ -467,9 +491,17 @@
                 </div>
 
                 <!-- KONEKSI -->
+                <!-- KONEKSI -->
                 <section class="panel-card">
                     <div class="panel-card-body">
                         <div class="form-grid">
+                            <div class="field">
+                                <label for="sheetTypeSelect">Jenis Cuti</label>
+                                <select id="sheetTypeSelect" class="form-input">
+                                    <option value="ASP">Cuti ASP</option>
+                                    <option value="MANAGEMENT">Cuti Management</option>
+                                </select>
+                            </div>
                             <div class="field">
                                 <label for="monthSelect">Bulan</label>
                                 <select id="monthSelect" class="form-input"></select>
