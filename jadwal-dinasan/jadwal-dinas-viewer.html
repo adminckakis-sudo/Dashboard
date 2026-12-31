@@ -14,6 +14,7 @@
   <script src="../js/supabase-config.js"></script>
   <script src="../js/jadwal-supabase-service.js"></script>
   <script src="../js/system-config.js"></script>
+  <script src="../js/mobile-alarm.js"></script>
   <style>
     :root {
       --kai-navy: #121d42;
@@ -1132,6 +1133,10 @@
       </div>
 
       <div class="actions-cluster">
+        <button type="button" class="btn-action" id="btnAlarmNipp" onclick="openAlarmModal()" title="Pengingat Dinasan H-1 Jam">
+          <i class="fa-regular fa-bell" aria-hidden="true"></i>
+          <span id="btnAlarmNippLabel">Pengingat</span>
+        </button>
         <button type="button" class="btn-action" id="btnPrint" onclick="window.print()" title="Cetak Jadwal Dinasan">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="6 9 6 2 18 2 18 9"></polyline>
@@ -1164,6 +1169,23 @@
     <div class="sheet-scroll" id="sheetScrollContainer">
       <div class="sheet-scaler" id="sheetScalerBox">
         <main id="viewerSheetContainer" aria-busy="true"></main>
+      </div>
+    </div>
+  </div>
+  <div class="alarm-modal-backdrop" id="alarmModal" onclick="if(event.target===this) closeAlarmModal()">
+    <div class="alarm-modal-card">
+      <h3 class="alarm-modal-title">Pengingat Dinasan (H-1 Jam)</h3>
+      <p class="alarm-modal-desc">
+        Masukkan NIPP Anda (disimpan di browser/HP) untuk mencocokkan jam masuk dinas dan menyimpannya ke kalender dengan alarm 1 jam sebelum masuk.
+      </p>
+      <input type="text" inputmode="numeric" id="alarmNippInput" class="alarm-input" placeholder="Contoh: 75197" />
+      <div id="alarmStatusMsg" class="alarm-status-msg"></div>
+      <div class="alarm-modal-actions">
+        <button type="button" class="btn-alarm-primary" onclick="simpanNippDanCek()">Simpan & Cek</button>
+        <button type="button" class="btn-alarm-secondary" onclick="closeAlarmModal()">Tutup</button>
+        <button type="button" class="btn-alarm-primary btn-alarm-full" id="btnSimpanKalender" style="display:none; background:#121d42;" onclick="unduhKalenderDariModal()">
+          Simpan ke Kalender (H-1 Jam)
+        </button>
       </div>
     </div>
   </div>
@@ -2496,6 +2518,8 @@
           .map(r => ({ ...r, tanggal: normalizeIsoDate(r.tanggal) }));
 
         setSyncStatus("online", `Tersinkronisasi • ${formatClockWIB()}`);
+        const savedNipp = getSavedAlarmNipp();
+        if (savedNipp) cekDinasUntukNipp(savedNipp, false);
         if (window.MobileAlarm) {
           window.MobileAlarm.syncMobileAlarmFromSchedule(terkirimRecordsCache)
             .then((res) => {
@@ -2535,7 +2559,165 @@
       }
       refreshAllData();
     });
+    // === PENGINGAT DINASAN H-1 JAM (LOCALSTORAGE NIPP + KALENDER .ICS) ===
+    const STORAGE_NIPP_KEY = "user_nipp_pengingat";
+    let matchedDinasForCalendar = null;
 
+    function cleanNippOnly(val) {
+      return String(val || "").replace(/\D/g, "").trim();
+    }
+
+    function getSavedAlarmNipp() {
+      return cleanNippOnly(localStorage.getItem(STORAGE_NIPP_KEY));
+    }
+
+    function openAlarmModal() {
+      const modal = document.getElementById("alarmModal");
+      const input = document.getElementById("alarmNippInput");
+      if (!modal || !input) return;
+      input.value = getSavedAlarmNipp();
+      modal.classList.add("open");
+      cekDinasUntukNipp(input.value, false);
+    }
+
+    function closeAlarmModal() {
+      const modal = document.getElementById("alarmModal");
+      if (modal) modal.classList.remove("open");
+    }
+
+    function simpanNippDanCek() {
+      const input = document.getElementById("alarmNippInput");
+      const statusEl = document.getElementById("alarmStatusMsg");
+      const nipp = cleanNippOnly(input?.value);
+      if (!nipp) {
+        statusEl.className = "alarm-status-msg err";
+        statusEl.textContent = "NIPP harus berupa angka.";
+        return;
+      }
+      localStorage.setItem(STORAGE_NIPP_KEY, nipp);
+      cekDinasUntukNipp(nipp, true);
+      if (window.MobileAlarm) {
+        window.MobileAlarm.syncMobileAlarmFromSchedule(terkirimRecordsCache).catch(() => {});
+      }
+    }
+
+    function cekDinasUntukNipp(nippRaw, showPromptIfMissing) {
+      const nipp = cleanNippOnly(nippRaw);
+      const statusEl = document.getElementById("alarmStatusMsg");
+      const btnKalender = document.getElementById("btnSimpanKalender");
+      const btnLabel = document.getElementById("btnAlarmNippLabel");
+      if (!statusEl || !btnKalender) return;
+
+      matchedDinasForCalendar = null;
+      btnKalender.style.display = "none";
+
+      if (!nipp) {
+        statusEl.className = "alarm-status-msg";
+        statusEl.textContent = showPromptIfMissing ? "Masukkan NIPP terlebih dahulu." : "";
+        return;
+      }
+
+      const matches = (terkirimRecordsCache || []).filter(r => {
+        const mNipp = cleanNippOnly(r.masinis_nipp);
+        const aNipp = cleanNippOnly(r.asisten_nipp);
+        const isLibur = String(r.kode_dinasan || "").toUpperCase().includes("LIBUR");
+        const kat = String(r.kategori || "").toUpperCase();
+        const isNonDinas = kat.includes("CUTI") || kat.includes("DIKLAT") || kat.includes("CSK");
+        return !isLibur && !isNonDinas && (mNipp === nipp || aNipp === nipp) && r.mulai_dinas;
+      });
+
+      if (matches.length === 0) {
+        statusEl.className = "alarm-status-msg err";
+        statusEl.textContent = `Tidak ada jadwal dinas aktif (Hari Ini/Esok) untuk NIPP ${nipp}.`;
+        if (btnLabel) btnLabel.textContent = "Pengingat";
+        return;
+      }
+
+      matches.sort((a, b) => {
+        const tA = `${a.tanggal} ${formatJamDisplay(a.mulai_dinas)}`;
+        const tB = `${b.tanggal} ${formatJamDisplay(b.mulai_dinas)}`;
+        return tA.localeCompare(tB);
+      });
+
+      const d = matches[0];
+      const jamMasuk = formatJamDisplay(d.mulai_dinas).replace(".", ":");
+      const nama = cleanNippOnly(d.masinis_nipp) === nipp ? d.masinis_nama : d.asisten_nama;
+
+      matchedDinasForCalendar = {
+        nipp,
+        nama: nama || nipp,
+        tanggal: d.tanggal,
+        jamMasuk,
+        kodeDinas: d.kode_dinasan || d.nomor_ka || "Awak KA",
+        lintas: d.lintas || ""
+      };
+
+      statusEl.className = "alarm-status-msg ok";
+      statusEl.textContent = `Ditemukan: ${d.tanggal} • ${matchedDinasForCalendar.kodeDinas} masuk ${jamMasuk} WIB`;
+      btnKalender.style.display = "block";
+      if (btnLabel) btnLabel.textContent = `Pengingat (${jamMasuk})`;
+    }
+
+    function parseIsoTanggalJam(tanggalStr, jamStr) {
+      const [y, m, d] = tanggalStr.split("-").map(Number);
+      const [hh, mm] = (jamStr || "00:00").replace(".", ":").split(":").map(Number);
+      return new Date(y, m - 1, d, hh, mm, 0);
+    }
+
+    function formatIcsLocal(date) {
+      const pad = (n) => String(n).padStart(2, "0");
+      return (
+        date.getFullYear() +
+        pad(date.getMonth() + 1) +
+        pad(date.getDate()) +
+        "T" +
+        pad(date.getHours()) +
+        pad(date.getMinutes()) +
+        "00"
+      );
+    }
+
+    function unduhKalenderDariModal() {
+      if (!matchedDinasForCalendar) return;
+      const { nipp, nama, tanggal, jamMasuk, kodeDinas, lintas } = matchedDinasForCalendar;
+      const start = parseIsoTanggalJam(tanggal, jamMasuk);
+      const end = new Date(start.getTime() + 8 * 60 * 60 * 1000);
+      const now = formatIcsLocal(new Date());
+      const uid = `${nipp}-${tanggal}-${jamMasuk.replace(/\D/g, "")}@upt-crew-ka`;
+
+      const ics = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//UPT Crew KA Kisaran//Pengingat Dinasan//ID",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "BEGIN:VEVENT",
+        `UID:${uid}`,
+        `DTSTAMP:${now}`,
+        `DTSTART:${formatIcsLocal(start)}`,
+        `DTEND:${formatIcsLocal(end)}`,
+        `SUMMARY:Dinas ${kodeDinas} (${jamMasuk} WIB)`,
+        `DESCRIPTION:${nama} (NIPP ${nipp}). Lintas: ${lintas || "-"}. Pengingat otomatis H-1 jam sebelum dinas.`,
+        "BEGIN:VALARM",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:H-1 Jam Masuk Dinas ${kodeDinas} (${jamMasuk} WIB)`,
+        "TRIGGER:-PT60M",
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `dinas-${nipp}-${tanggal}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+    
   </script>
 </body>
 </html>
