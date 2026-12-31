@@ -683,9 +683,14 @@
         if (lower.includes('madya')) return 'Madya';
         return tingkatStr;
     }
+    const ASP_EXTS = ['jpg', 'jpeg', 'png', 'JPG', 'JPEG', 'PNG'];
 
-
-    const ASP_EXTS = ['png', 'jpg', 'jpeg', 'PNG', 'JPG', 'JPEG'];
+    function getAspBucketUrl(nipp, ext) {
+        if (!window.supabaseClient?.storage || !nipp) return '';
+        return window.supabaseClient.storage
+            .from('foto-asp')
+            .getPublicUrl(`${nipp}.${ext}`).data.publicUrl;
+    }
 
     function handleCardImageError(img, nipp, nama) {
         const currentIdx = parseInt(img.dataset.extIdx || '0', 10);
@@ -693,7 +698,7 @@
 
         if (nextIdx < ASP_EXTS.length) {
             img.dataset.extIdx = nextIdx;
-            img.src = `../assets/asp/${encodeURIComponent(nipp)}.${ASP_EXTS[nextIdx]}`;
+            img.src = getAspBucketUrl(nipp, ASP_EXTS[nextIdx]);
         } else {
             const safeNipp = escapeHtml(nipp);
             const safeNama = escapeHtml(nama);
@@ -784,8 +789,9 @@
                                         onclick="openCertByIndex(${Number(item._idx)})"
                                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCertByIndex(${Number(item._idx)});}"
                                         title="${escapeHtml(item.nama)} (${escapeHtml(item.nipp)}) - Expired: ${escapeHtml(item.tanggalExpired)}">
-                                        <img src="../assets/asp/${encodeURIComponent(item.nipp)}.png"
+                                        <img src="${escapeHtml(getAspBucketUrl(item.nipp, ASP_EXTS[0]))}"
                                             alt="${escapeHtml(item.nipp)}"
+                                            data-ext-idx="0"
                                             data-nipp="${escapeHtml(item.nipp)}"
                                             data-nama="${escapeHtml(item.nama)}"
                                             onerror="handleCardImageError(this, this.dataset.nipp, this.dataset.nama)">
@@ -844,18 +850,16 @@
         certLoader.style.display = 'flex';
         certModal.style.display = 'flex';
 
-        const baseUrl = `../assets/asp/${encodeURIComponent(item.nipp)}`;
-
         function tryLoadExt(i) {
             if (i >= ASP_EXTS.length) {
                 certLoader.style.display = 'none';
                 document.getElementById('certErrorText').innerHTML =
-                    `Foto sertifikat <code>${escapeHtml(item.nipp)}</code> (.png / .jpg / .jpeg) tidak ditemukan di <code>../assets/asp/</code>`;
+                    `Foto sertifikat <code>${escapeHtml(item.nipp)}</code> (.jpg / .jpeg / .png) tidak ditemukan di bucket <code>foto-asp</code>.`;
                 certError.style.display = 'block';
                 return;
             }
 
-            const url = `${baseUrl}.${ASP_EXTS[i]}`;
+            const url = getAspBucketUrl(item.nipp, ASP_EXTS[i]);
             const tester = new Image();
             tester.onload = function () {
                 certImage.src = url;

@@ -527,6 +527,15 @@
 
         
 
+        const ASP_EXTS = ['jpg', 'jpeg', 'png', 'JPG', 'JPEG', 'PNG'];
+
+        function getAspBucketUrl(nipp, ext) {
+            if (!window.supabaseClient?.storage || !nipp) return '';
+            return window.supabaseClient.storage
+                .from('foto-asp')
+                .getPublicUrl(`${nipp}.${ext}`).data.publicUrl;
+        }
+
         function viewCertificate(nipp, nama) {
             const certModal = document.getElementById('certModal');
             const certImage = document.getElementById('certImage');
@@ -535,36 +544,37 @@
 
             document.getElementById('certModalTitle').innerText = `Sertifikat: ${nama}`;
             document.getElementById('certModalMeta').innerText = `NIPP: ${nipp}`;
-            
+
             certImage.style.display = 'none';
             certError.style.display = 'none';
             certLoader.style.display = 'block';
             certModal.style.display = 'flex';
 
-            const pngUrl = `../assets/asp/${nipp}.png`;
-            const jpgUrl = `../assets/asp/${nipp}.jpg`;
+            const cleanNipp = String(nipp || '').replace(/\D/g, '');
 
-            const imgTester = new Image();
-            imgTester.onload = function() {
-                certImage.src = pngUrl;
-                certLoader.style.display = 'none';
-                certImage.style.display = 'block';
-            };
-            imgTester.onerror = function() {
-                const imgTesterJpg = new Image();
-                imgTesterJpg.onload = function() {
-                    certImage.src = jpgUrl;
+            function tryLoadExt(i) {
+                if (i >= ASP_EXTS.length) {
+                    certLoader.style.display = 'none';
+                    document.getElementById('certErrorText').innerHTML =
+                        `Foto sertifikat <code>${escapeHtml(cleanNipp)}</code> (.jpg / .jpeg / .png) tidak ditemukan di bucket <code>foto-asp</code>.`;
+                    certError.style.display = 'block';
+                    return;
+                }
+
+                const url = getAspBucketUrl(cleanNipp, ASP_EXTS[i]);
+                const tester = new Image();
+                tester.onload = function () {
+                    certImage.src = url;
                     certLoader.style.display = 'none';
                     certImage.style.display = 'block';
                 };
-                imgTesterJpg.onerror = function() {
-                    certLoader.style.display = 'none';
-                    document.getElementById('certErrorText').innerHTML = `Berkas <code>${nipp}.png</code> atau <code>${nipp}.jpg</code> tidak ditemukan di folder <code>assets/asp/</code>`;
-                    certError.style.display = 'block';
+                tester.onerror = function () {
+                    tryLoadExt(i + 1);
                 };
-                imgTesterJpg.src = jpgUrl;
-            };
-            imgTester.src = pngUrl;
+                tester.src = url;
+            }
+
+            tryLoadExt(0);
         }
 
         function closeCertModal() {

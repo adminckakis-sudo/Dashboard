@@ -1109,17 +1109,8 @@
         allowInput: false
       });
 
-      const imgEl = document.getElementById("penyeliaFoto");
       if (loggedInNipp) {
-        const cleanNipp = String(loggedInNipp).trim();
-        imgEl.src = `../assets/struktur-organisasi/${cleanNipp}.jpg`;
-        imgEl.onerror = function() {
-          if (this.src.endsWith(".jpg")) {
-            this.src = `../assets/struktur-organisasi/${cleanNipp}.png`;
-          } else {
-            this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(loggedInNama)}&background=1C2A5F&color=fff`;
-          }
-        };
+        window.setPenyeliaFotoFromBucket("penyeliaFoto", loggedInNipp, loggedInNama);
       }
 
       loadDataByDate();

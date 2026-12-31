@@ -1032,38 +1032,37 @@
         }
 
         function renderPersonelAvatar(nipp, nama) {
-        const initial = escapeHtmlMain(nama ? nama.charAt(0).toUpperCase() : "P");
-        if (!nipp) {
-            return `<div class="user-avatar-placeholder">${initial}</div>`;
-        }
-        const basePath = `../assets/struktur-organisasi/${nipp}`;
-        const candidates = [
-            `${basePath}.png`,
-            `${basePath}.jpg`,
-            `${basePath}.PNG`,
-            `${basePath}.JPG`,
-            `${basePath}.jpeg`
-        ];
+            const initial = escapeHtmlMain(nama ? nama.charAt(0).toUpperCase() : "P");
+            if (!nipp || !window.supabaseClient?.storage) {
+                return `<div class="user-avatar-placeholder">${initial}</div>`;
+            }
 
-        return `
-            <img src="${candidates[0]}" alt="${escapeHtmlMain(nama)}" class="user-avatar" data-idx="0"
-                data-initial="${initial}"
-                onerror="
-                    const list = ${JSON.stringify(candidates).replace(/"/g, '&quot;')};
-                    let nextIdx = parseInt(this.dataset.idx, 10) + 1;
-                    if (nextIdx < list.length) {
-                        this.dataset.idx = nextIdx;
-                        this.src = list[nextIdx];
-                    } else {
-                        this.onerror = null;
-                        const div = document.createElement('div');
-                        div.className = 'user-avatar-placeholder';
-                        div.textContent = this.dataset.initial || 'P';
-                        this.replaceWith(div);
-                    }
-                ">
-        `;
-    }
+            const exts = ["jpg", "jpeg", "png"];
+            const candidates = exts.map(ext =>
+                window.supabaseClient.storage
+                    .from("foto-personel")
+                    .getPublicUrl(`${nipp}.${ext}`).data.publicUrl
+            );
+
+            return `
+                <img src="${candidates[0]}" alt="${escapeHtmlMain(nama)}" class="user-avatar" data-idx="0"
+                    data-initial="${initial}"
+                    onerror="
+                        const list = ${JSON.stringify(candidates).replace(/"/g, '&quot;')};
+                        const nextIdx = parseInt(this.dataset.idx, 10) + 1;
+                        if (nextIdx < list.length) {
+                            this.dataset.idx = nextIdx;
+                            this.src = list[nextIdx];
+                        } else {
+                            this.onerror = null;
+                            const div = document.createElement('div');
+                            div.className = 'user-avatar-placeholder';
+                            div.textContent = this.dataset.initial || 'P';
+                            this.replaceWith(div);
+                        }
+                    ">
+            `;
+        }
 
         async function fetchPersonelFromSupabase() {
             if (cachedSupabasePersonel) return cachedSupabasePersonel;

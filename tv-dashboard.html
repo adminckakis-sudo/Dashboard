@@ -1343,6 +1343,46 @@
         function cleanNipp(val) {
             return String(val || '').replace(/\D/g, '').trim();
         }
+        const FOTO_PERSONEL_EXTS = ['jpg', 'jpeg', 'png', 'JPG', 'JPEG', 'PNG'];
+
+        function getFotoPersonelUrl(nipp, ext) {
+            const db = getDb();
+            const clean = cleanNipp(nipp);
+            if (!db?.storage || !clean) return '';
+            return db.storage.from('foto-personel').getPublicUrl(`${clean}.${ext}`).data.publicUrl;
+        }
+
+        function applyPersonelAvatar(imgEl, nipp, fallbackUrl) {
+            if (!imgEl) return;
+            const firstUrl = getFotoPersonelUrl(nipp, FOTO_PERSONEL_EXTS[0]);
+            if (!firstUrl) {
+                imgEl.src = fallbackUrl;
+                return;
+            }
+            imgEl.dataset.extIdx = '0';
+            imgEl.onerror = function () {
+                const nextIdx = parseInt(this.dataset.extIdx || '0', 10) + 1;
+                if (nextIdx < FOTO_PERSONEL_EXTS.length) {
+                    this.dataset.extIdx = String(nextIdx);
+                    this.src = getFotoPersonelUrl(nipp, FOTO_PERSONEL_EXTS[nextIdx]);
+                } else {
+                    this.onerror = null;
+                    this.src = fallbackUrl;
+                }
+            };
+            imgEl.src = firstUrl;
+        }
+
+        window.handlePersonelAvatarError = function (imgEl, nipp, fallbackUrl) {
+            const nextIdx = parseInt(imgEl.dataset.extIdx || '0', 10) + 1;
+            if (nextIdx < FOTO_PERSONEL_EXTS.length) {
+                imgEl.dataset.extIdx = String(nextIdx);
+                imgEl.src = getFotoPersonelUrl(nipp, FOTO_PERSONEL_EXTS[nextIdx]);
+            } else {
+                imgEl.onerror = null;
+                imgEl.src = fallbackUrl;
+            }
+        };
 
         function generateInitialsAvatarSvg(nama) {
             const words = (nama || 'P').trim().split(/\s+/);
@@ -1423,8 +1463,10 @@
         function renderJabatanHeroAvatar(nipp, nama) {
             const initial = escapeHtml((nama || 'P').charAt(0).toUpperCase());
             if (!nipp) return `<div class="jabatan-hero-placeholder">${initial}</div>`;
-            const base = `./assets/struktur-organisasi/${encodeURIComponent(nipp)}`;
-            return `<img src="${base}.png" alt="${escapeHtml(nama)}" class="jabatan-hero-avatar" onerror="this.onerror=null;this.src='${generateInitialsAvatarSvg(nama)}';">`;
+            const firstUrl = getFotoPersonelUrl(nipp, FOTO_PERSONEL_EXTS[0]);
+            const fallbackUrl = generateInitialsAvatarSvg(nama);
+            if (!firstUrl) return `<img src="${fallbackUrl}" alt="${escapeHtml(nama)}" class="jabatan-hero-avatar">`;
+            return `<img src="${firstUrl}" data-ext-idx="0" alt="${escapeHtml(nama)}" class="jabatan-hero-avatar" onerror="handlePersonelAvatarError(this,'${escapeHtml(nipp)}','${fallbackUrl}')">`;
         }
 
         window.openJabatanModal = function(roleKey) {
@@ -1591,10 +1633,10 @@
 
                 const match = eotmNipp ? cachedPegawai.find(p => cleanNipp(p.nipp) === eotmNipp) : null;
                 if (match) {
+                    const matchNipp = cleanNipp(match.nipp);
                     eotmName.textContent = match.nama;
-                    eotmRole.textContent = `NIPP. ${cleanNipp(match.nipp)} \u2022 ${match.jabatan}`;
-                    eotmAvatar.onerror = () => { eotmAvatar.onerror = null; eotmAvatar.src = generateInitialsAvatarSvg(match.nama); };
-                    eotmAvatar.src = `./assets/struktur-organisasi/${encodeURIComponent(cleanNipp(match.nipp))}.png`;
+                    eotmRole.textContent = `NIPP. ${matchNipp} \u2022 ${match.jabatan}`;
+                    applyPersonelAvatar(eotmAvatar, matchNipp, generateInitialsAvatarSvg(match.nama));
                 } else {
                     eotmName.textContent = 'Belum Ditetapkan';
                     eotmRole.textContent = 'Penetapan Bulan Ini';

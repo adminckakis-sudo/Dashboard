@@ -676,6 +676,35 @@
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
     }
+    const FOTO_PERSONEL_EXTS = ["jpg", "jpeg", "png", "JPG", "JPEG", "PNG"];
+
+    function getFotoPersonelUrl(nipp, ext) {
+      const sb = window.supabaseClient || window.db;
+      const clean = String(nipp || "").replace(/\D/g, "").trim();
+      if (!sb?.storage || !clean) return "";
+      return sb.storage.from("foto-personel").getPublicUrl(`${clean}.${ext}`).data.publicUrl;
+    }
+
+    function applyPersonelAvatar(imgEl, nipp, fallbackUrl) {
+      if (!imgEl) return;
+      const firstUrl = getFotoPersonelUrl(nipp, FOTO_PERSONEL_EXTS[0]);
+      if (!firstUrl) {
+        imgEl.src = fallbackUrl;
+        return;
+      }
+      imgEl.dataset.extIdx = "0";
+      imgEl.onerror = function () {
+        const nextIdx = parseInt(this.dataset.extIdx || "0", 10) + 1;
+        if (nextIdx < FOTO_PERSONEL_EXTS.length) {
+          this.dataset.extIdx = String(nextIdx);
+          this.src = getFotoPersonelUrl(nipp, FOTO_PERSONEL_EXTS[nextIdx]);
+        } else {
+          this.onerror = null;
+          this.src = fallbackUrl;
+        }
+      };
+      imgEl.src = firstUrl;
+    }
 
     function initUserProfileHeader() {
       const namaEl = document.getElementById("penyeliaNama");
@@ -688,15 +717,8 @@
       if (jabEl) jabEl.textContent = loggedInJabatan || "PENYELIA";
 
       if (imgEl && loggedInNipp) {
-        const cleanNipp = String(loggedInNipp).trim();
-        imgEl.src = `../assets/struktur-organisasi/${encodeURIComponent(cleanNipp)}.jpg`;
-        imgEl.onerror = function () {
-          if (this.src.endsWith(".jpg")) {
-            this.src = `../assets/struktur-organisasi/${encodeURIComponent(cleanNipp)}.png`;
-          } else {
-            this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(loggedInNama || "User")}&background=1C2A5F&color=fff`;
-          }
-        };
+        const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(loggedInNama || "User")}&background=1C2A5F&color=fff`;
+        applyPersonelAvatar(imgEl, loggedInNipp, fallback);
       }
     }
 

@@ -657,6 +657,35 @@
             if (!val) return "";
             return String(val).replace(/\D/g, "").trim();
         }
+        const FOTO_PERSONEL_EXTS = ["jpg", "jpeg", "png", "JPG", "JPEG", "PNG"];
+
+        function getFotoPersonelUrl(nipp, ext) {
+            const client = window.supabaseClient || window.sb || window.supabase;
+            const clean = cleanNipp(nipp);
+            if (!client?.storage || !clean) return "";
+            return client.storage.from("foto-personel").getPublicUrl(`${clean}.${ext}`).data.publicUrl;
+        }
+
+        function applyPersonelAvatar(imgEl, nipp, fallbackUrl) {
+            if (!imgEl) return;
+            const firstUrl = getFotoPersonelUrl(nipp, FOTO_PERSONEL_EXTS[0]);
+            if (!firstUrl) {
+                imgEl.src = fallbackUrl;
+                return;
+            }
+            imgEl.dataset.extIdx = "0";
+            imgEl.onerror = function () {
+                const nextIdx = parseInt(this.dataset.extIdx || "0", 10) + 1;
+                if (nextIdx < FOTO_PERSONEL_EXTS.length) {
+                    this.dataset.extIdx = String(nextIdx);
+                    this.src = getFotoPersonelUrl(nipp, FOTO_PERSONEL_EXTS[nextIdx]);
+                } else {
+                    this.onerror = null;
+                    this.src = fallbackUrl;
+                }
+            };
+            imgEl.src = firstUrl;
+        }
 
         function generateInitialsAvatarSvg(nama) {
             const words = (nama || 'Pegawai').trim().split(/\s+/);
@@ -723,20 +752,84 @@
                 if (eotmRole) eotmRole.innerText = `NIPP. ${nippClean} • ${jabatanFound}`;
 
                 if (eotmAvatar) {
-                    const pngPath = `./assets/struktur-organisasi/${nippClean}.png`;
-                    const jpgPath = `./assets/struktur-organisasi/${nippClean}.jpg`;
                     const svgFallback = generateInitialsAvatarSvg(namaFound);
+                    applyPersonelAvatar(eotmAvatar, nippClean, svgFallback);
+                }
 
-                    eotmAvatar.onerror = function() {
-                        if (!this.dataset.triedJpg) {
-                            this.dataset.triedJpg = "true";
-                            this.src = jpgPath;
-                        } else {
-                            this.onerror = null;
-                            this.src = svgFallback;
-                        }
-                    };
-                    eotmAvatar.src = pngPath;
+            } catch (err) {
+                console.error("Gagal memuat EOTM Homepage dari Supabase:", err);
+                if (eotmName) eotmName.innerText = "Gagal Memuat Data";
+                if (eotmRole) eotmRole.innerText = "-";
+                if (eotmAvatar) eotmAvatar.src = generateInitialsAvatarSvg("Pegawai");
+            }
+        }
+        function generateInitialsAvatarSvg(nama) {
+            const words = (nama || 'Pegawai').trim().split(/\s+/);
+            const initials = words.length >= 2 
+                ? (words[0][0] + words[1][0]).toUpperCase() 
+                : (words[0].substring(0, 2)).toUpperCase();
+            
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="130" height="130" viewBox="0 0 130 130">
+                <rect width="130" height="130" fill="#1c2a5f"/>
+                <circle cx="65" cy="65" r="58" fill="none" stroke="#f06400" stroke-width="3"/>
+                <text x="65" y="74" font-family="'Montserrat', sans-serif" font-size="38" font-weight="800" fill="#ffffff" text-anchor="middle">${initials}</text>
+            </svg>`;
+            return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        }
+
+        async function loadEotmHomepage() {
+            const eotmAvatar = document.getElementById("eotmAvatar");
+            const eotmName = document.getElementById("eotmName");
+            const eotmRole = document.getElementById("eotmRole");
+            if (eotmAvatar) {
+                eotmAvatar.classList.remove("skeleton-shimmer", "skeleton-circle");
+            }
+
+            try {
+                // Ambil instance client dari supabase-config.js (mendukung window.supabaseClient atau sb)
+                const client = window.supabaseClient || window.sb || window.supabase;
+                if (!client || typeof client.from !== "function") {
+                    throw new Error("Supabase client belum terinisialisasi.");
+                }
+
+                // Ambil 1 data terbaru dari pegawai_terbaik beserta relasi nama & jabatan dari tabel pegawai
+                const { data: eotmResult, error } = await client
+                    .from("pegawai_terbaik")
+                    .select(`
+                        nipp,
+                        periode_bulan,
+                        periode_tahun,
+                        keterangan,
+                        pegawai (
+                            nama,
+                            jabatan
+                        )
+                    `)
+                    .order("periode_tahun", { ascending: false })
+                    .order("periode_bulan", { ascending: false })
+                    .order("updated_at", { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+
+                if (error) throw error;
+
+                if (!eotmResult || !eotmResult.nipp) {
+                    if (eotmName) eotmName.innerText = "Belum Ada Data";
+                    if (eotmRole) eotmRole.innerText = "-";
+                    if (eotmAvatar) eotmAvatar.src = generateInitialsAvatarSvg("Pegawai");
+                    return;
+                }
+
+                const nippClean = cleanNipp(eotmResult.nipp);
+                const namaFound = eotmResult.pegawai?.nama || "Pegawai Terbaik";
+                const jabatanFound = (eotmResult.pegawai?.jabatan || "Masinis").trim();
+
+                if (eotmName) eotmName.innerText = namaFound;
+                if (eotmRole) eotmRole.innerText = `NIPP. ${nippClean} • ${jabatanFound}`;
+
+                if (eotmAvatar) {
+                    const svgFallback = generateInitialsAvatarSvg(namaFound);
+                    applyPersonelAvatar(eotmAvatar, nippClean, svgFallback);
                 }
 
             } catch (err) {

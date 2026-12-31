@@ -884,17 +884,8 @@
       document.getElementById("penyeliaNipp").textContent = "NIPP. " + (loggedInNipp || "--");
       document.getElementById("penyeliaJabatan").textContent = loggedInJabatan || "PENYELIA";
 
-      const imgEl = document.getElementById("penyeliaFoto");
       if (loggedInNipp) {
-        const cleanNipp = String(loggedInNipp).trim();
-        imgEl.src = `../assets/struktur-organisasi/${cleanNipp}.jpg`;
-        imgEl.onerror = function() {
-          if (this.src.endsWith(".jpg")) {
-            this.src = `../assets/struktur-organisasi/${cleanNipp}.png`;
-          } else {
-            this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(loggedInNama || "User")}&background=1C2A5F&color=fff`;
-          }
-        };
+        window.setPenyeliaFotoFromBucket("penyeliaFoto", loggedInNipp, loggedInNama);
       }
 
       document.getElementById("inputTahun").addEventListener("input", (e) => {

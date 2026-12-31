@@ -850,14 +850,6 @@ body.is-dragging *,
         }
     (function() {
 
-        function getBaseAssetsFolder() {
-            const path = window.location.pathname;
-            if (path.includes('/personel/') || path.includes('/cuti/') || path.includes('/sertifikasi/')) {
-                return '../assets/struktur-organisasi/';
-            }
-            return 'assets/struktur-organisasi/';
-        }
-
         function generateInitialsAvatarSvg(nama) {
             const words = (nama || 'Pegawai').trim().split(/\s+/);
             const initials = (words.length >= 2
@@ -876,25 +868,8 @@ body.is-dragging *,
             return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
         }
 
-        window.handleAvatarLoadError = function(img, nama, cleanNipp) {
-            const base = getBaseAssetsFolder();
-            const nippBersih = String(cleanNipp).replace(/\D/g, '').trim();
 
-            if (!img.dataset.caseAttempt) {
-                img.dataset.caseAttempt = 'upper';
-                img.src = base + nippBersih + '.PNG';
-                img.src = base + nippBersih + '.JPG';
-                img.src = base + nippBersih + '.JPEG';
-            } else if (img.dataset.caseAttempt === 'upper') {
-                img.dataset.caseAttempt = 'jpg';
-                img.src = base + nippBersih + '.jpg';
-            } else if (img.dataset.caseAttempt === 'jpg') {
-                img.dataset.caseAttempt = 'done';
-                img.src = generateInitialsAvatarSvg(nama);
-            }
-        };
-
-function escapeHtml(str) {
+        function escapeHtml(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
@@ -910,18 +885,37 @@ function escapeHtml(str) {
                 .replace(/\r/g, '\\r')
                 .replace(/\n/g, '\\n');
         }
+        function getBucketPhotoUrl(nippBersih, ext) {
+            if (!window.supabaseClient?.storage || !nippBersih) return '';
+            return window.supabaseClient.storage
+                .from('foto-personel')
+                .getPublicUrl(`${nippBersih}.${ext}`).data.publicUrl;
+        }
 
+        window.handleAvatarLoadError = function(img, nama, cleanNipp) {
+        const nippBersih = String(cleanNipp).replace(/\D/g, '').trim();
+        const list = ['jpg', 'jpeg', 'png', 'JPG', 'JPEG', 'PNG'];
+        const idx = parseInt(img.dataset.extIdx || '0', 10) + 1;
+
+        if (idx < list.length) {
+            img.dataset.extIdx = idx;
+            img.src = getBucketPhotoUrl(nippBersih, list[idx]);
+        } else {
+            img.onerror = null;
+            img.src = generateInitialsAvatarSvg(nama);
+        }
+        };
         function createAvatarHtml(nama, nipp, extraClass) {
             extraClass = extraClass || '';
-            const cleanNipp = nipp ? String(nipp).replace(/\D/g, '').trim() : '00000';
+            const cleanNipp = nipp ? String(nipp).replace(/\D/g, '').trim() : '';
             const safeNamaAttr = escapeHtml(nama || '');
             const safeNamaJs = escapeJsSingleQuote(nama || '');
             const safeExtraClass = escapeHtml(extraClass);
-            const directPngSrc = escapeHtml(getBaseAssetsFolder() + cleanNipp + '.png');
-            
+            const firstSrc = cleanNipp ? escapeHtml(getBucketPhotoUrl(cleanNipp, 'jpg')) : generateInitialsAvatarSvg(nama);
 
             return '<div class="so-avatar-wrapper">' +
-                '<img src="' + directPngSrc + '" alt="' + safeNamaAttr + '" class="so-avatar ' + safeExtraClass + '" ' +
+                '<img src="' + firstSrc + '" alt="' + safeNamaAttr + '" class="so-avatar ' + safeExtraClass + '" ' +
+                'data-ext-step="jpg" ' +
                 'onerror="handleAvatarLoadError(this, \'' + safeNamaJs + '\', \'' + cleanNipp + '\')">' +
                 '</div>';
         }

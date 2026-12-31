@@ -98,3 +98,34 @@ window.getPenyeliaSlotFallback = function () {
         KUPT: window.SYSTEM_CONFIG.penyelia_slot_kupt || "KUPT"
     };
 };
+window.setPenyeliaFotoFromBucket = function (imgId, nipp, nama) {
+  const imgEl = document.getElementById(imgId);
+  if (!imgEl || !nipp) return;
+
+  const cleanNipp = String(nipp).trim();
+  const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(nama || "User")}&background=1C2A5F&color=fff`;
+
+  if (!window.supabaseClient || !window.supabaseClient.storage) {
+    imgEl.src = fallbackAvatar;
+    return;
+  }
+
+  const exts = ["jpg", "jpeg", "png", "JPG", "JPEG", "PNG"];
+  let attempt = 0;
+
+  const tryLoad = () => {
+    if (attempt >= exts.length) {
+      imgEl.onerror = null;
+      imgEl.src = fallbackAvatar;
+      return;
+    }
+    const { data } = window.supabaseClient.storage
+      .from("foto-personel")
+      .getPublicUrl(`${cleanNipp}.${exts[attempt]}`);
+    attempt++;
+    imgEl.src = data.publicUrl;
+  };
+
+  imgEl.onerror = tryLoad;
+  tryLoad();
+};
