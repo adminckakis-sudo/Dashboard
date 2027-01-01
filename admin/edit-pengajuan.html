@@ -223,7 +223,7 @@
         .table-responsive-wrapper {
             width: 100%;
             overflow-x: auto;
-            overflow-y: hidden;
+            overflow-y: auto;
             -webkit-overflow-scrolling: touch;
         }
     </style>
@@ -680,8 +680,9 @@
                 }
             });
 
-            // Deteksi otomatis pegawai Kisaran dengan masa berlaku < 2 tahun (< 730 hari)
             var kandidatBaruDatabase = [];
+            var rollbackTasks = [];
+            var deleteOutdatedIds = [];
 
             rawData.forEach(function(peg) {
                 if (!peg.tanggal_berlaku_sd) return;
@@ -690,22 +691,97 @@
                 if (isNaN(expDateObj.getTime())) return;
 
                 var diffDays = Math.ceil((expDateObj.getTime() - today.getTime()) / (1000 * 3600 * 24));
+                var existing = perpMap.get(peg.nipp);
 
-                if (diffDays < 730 && !perpMap.has(peg.nipp)) {
-                    kandidatBaruDatabase.push({
-                        nipp: peg.nipp,
-                        tingkat: String(peg.tingkat || 'PERTAMA').trim().toUpperCase(),
-                        jenis: 'PERPANJANGAN',
-                        habis_masa_berlaku: peg.tanggal_berlaku_sd,
-                        refresh: false,
-                        diajukan: false,
-                        disetujui_mt: false,
-                        uji_sertifikasi: false,
-                        hasil: 'PROSES',
-                        terima_smartcard: false
-                    });
+                if (!existing) {
+                    if (diffDays < 730) {
+                        kandidatBaruDatabase.push({
+                            nipp: peg.nipp,
+                            tingkat: String(peg.tingkat || 'PERTAMA').trim().toUpperCase(),
+                            jenis: 'PERPANJANGAN',
+                            habis_masa_berlaku: peg.tanggal_berlaku_sd,
+                            refresh: false,
+                            diajukan: false,
+                            disetujui_mt: false,
+                            uji_sertifikasi: false,
+                            hasil: 'PROSES',
+                            terima_smartcard: false
+                        });
+                    }
+                    return;
+                }
+
+                // Cek apakah tanggal kadaluwarsa di sertifikasi_asp berbeda dengan habis_masa_berlaku di progress_pengajuan_asp
+                var dbExpRaw = existing.expDateRaw ? String(existing.expDateRaw).slice(0, 10) : '';
+                var masterExpRaw = String(peg.tanggal_berlaku_sd).slice(0, 10);
+
+                if (dbExpRaw !== masterExpRaw) {
+                    if (diffDays < 730) {
+                        // Rollback proses ke 0/5 dan pakai tanggal kadaluwarsa baru
+                        rollbackTasks.push(
+                            window.db
+                                .from('progress_pengajuan_asp')
+                                .update({
+                                    habis_masa_berlaku: masterExpRaw,
+                                    tingkat: String(peg.tingkat || existing.tingkat || 'PERTAMA').trim().toUpperCase(),
+                                    refresh: false,
+                                    diajukan: false,
+                                    disetujui_mt: false,
+                                    uji_sertifikasi: false,
+                                    terima_smartcard: false,
+                                    hasil: 'PROSES',
+                                    tgl_refresh: null,
+                                    tgl_diajukan: null,
+                                    tgl_disetujui_mt: null,
+                                    tgl_uji_sertifikasi: null,
+                                    tgl_terima_smartcard: null,
+                                    updated_at: new Date().toISOString()
+                                })
+                                .eq('id', existing.id)
+                                .then(function(res) {
+                                    if (res.error) throw res.error;
+                                    existing.expDateRaw = masterExpRaw;
+                                    existing.expDateObj = expDateObj;
+                                    existing.expDateStr = formatDateDDMMYYYY(expDateObj);
+                                    existing.diffDays = diffDays;
+                                    existing.refresh = false;
+                                    existing.refreshDate = '';
+                                    existing.diajukan = false;
+                                    existing.diajukanDate = '';
+                                    existing.disetujuiMT = false;
+                                    existing.disetujuiMTDate = '';
+                                    existing.ujiSertifikasi = false;
+                                    existing.ujiSertifikasiDate = '';
+                                    existing.terimaSmartCard = false;
+                                    existing.terimaSmartCardDate = '';
+                                    existing.hasil = 'PROSES';
+                                })
+                        );
+                    } else {
+                        // Masa berlaku baru sudah >= 2 tahun, keluarkan dari antrean perpanjangan
+                        deleteOutdatedIds.push(existing.id);
+                        perpMap.delete(peg.nipp);
+                    }
                 }
             });
+
+            if (rollbackTasks.length > 0) {
+                try {
+                    await Promise.all(rollbackTasks);
+                } catch (rollbackErr) {
+                    console.error("Gagal rollback progress perpanjangan:", rollbackErr);
+                }
+            }
+
+            if (deleteOutdatedIds.length > 0) {
+                const { error: delOutErr } = await window.db
+                    .from('progress_pengajuan_asp')
+                    .delete()
+                    .in('id', deleteOutdatedIds);
+                if (delOutErr) {
+                    console.error("Gagal menghapus antrean yang sudah >= 2 tahun:", delOutErr);
+                }
+            }
 
             // Simpan otomatis ke tabel progress_pengajuan_asp jika ditemukan kandidat baru (< 2 tahun)
             if (kandidatBaruDatabase.length > 0) {
