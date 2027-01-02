@@ -1686,6 +1686,14 @@
                   </svg>
                   <span>Sinkron</span>
                 </button>
+                <button type="button" class="btn btn-secondary" id="btnPullSheet" onclick="tarikUlangDariSheet()" title="Tarik ulang data bulan aktif langsung dari Google Sheet (tidak menimpa Draft/TERKIRIM)">
+                <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>Tarik Ulang Sheet</span>
+              </button>
               </div>
             </div>
           </header>
@@ -4872,6 +4880,15 @@ function buildMasterKodeGroups(dateIso = "") {
       `).join("");
 
       const stateClass = day.docStatus === "TERKIRIM" ? "terkirim" : "draft";
+      const sumberLabel =
+        day.docStatus === "TERKIRIM"
+          ? "TERKIRIM (Final)"
+          : day.docStatus === "DRAFT"
+            ? "Draft Lokal (Belum Dikirim)"
+            : "Sumber: Google Sheet (SYNC)";
+      const resetDraftBtn = day.docStatus === "DRAFT"
+        ? `<button type="button" class="btn-del-mini" style="width:auto;padding:0 7px;margin-left:4px;font-size:9.5px;" title="Hapus draft tanggal ini & kembali ke data Google Sheet" onclick="hapusDraftKembaliKeSheet('${day.tanggalIso}')">Hapus Draft</button>`
+        : "";
       const brand = getSiteBranding(); // <-- tambahkan baris ini
       return `
         <div class="day-column">
@@ -4879,7 +4896,8 @@ function buildMasterKodeGroups(dateIso = "") {
             <div class="day-tag">
               <span class="day-tag-badge">${panelBadge}</span>
               <span>${escapeHtml(isoToHariTanggalBulanTahun(day.tanggalIso))}</span>
-              <span class="doc-state-pill ${stateClass}">${escapeHtml(day.docStatus)}</span>
+              <span class="doc-state-pill ${stateClass}">${escapeHtml(sumberLabel)}</span>
+              ${resetDraftBtn}
             </div>
             <div class="day-stats-group">
               <span class="stat-chip">Dinas: <strong>${activeDinasCount}</strong></span>
@@ -5527,6 +5545,75 @@ function buildMasterKodeGroups(dateIso = "") {
         const safeName = encodeURIComponent(displayNama);
         const fallback = `https://ui-avatars.com/api/?name=${safeName}&background=1C2A5F&color=fff`;
         applyPersonelAvatar(fotoEl, displayNipp, fallback);
+      }
+    }
+    async function tarikUlangDariSheet() {
+      const targetIso =
+        selectedStartDate ||
+        activeDays?.[0]?.tanggalIso ||
+        normalizeIsoDate(new Date());
+      const [tahun, bulanIdx] = targetIso.split("-").map(Number);
+      const namaBulan = BULAN_PARAM[bulanIdx - 1];
+
+      const konfirmasi = await notifyConfirm(
+        "Tarik Ulang dari Google Sheet?",
+        `Sistem akan menarik ulang jadwal bulan ${namaBulan} ${tahun} dari Google Sheet (data Draft dan TERKIRIM tidak akan tertimpa). Lanjutkan?`,
+        "Ya, Tarik Ulang",
+        "question"
+      );
+      if (!konfirmasi) return;
+
+      const btn = document.getElementById("btnPullSheet");
+      if (btn) btn.disabled = true;
+      setStatus(`Menarik ulang ${namaBulan} ${tahun} dari Google Sheet...`, "loading");
+
+      try {
+        const res = await window.JadwalSupabaseService.syncJadwalDariSumber({
+          tanggal: targetIso,
+          bulan: namaBulan,
+          tahun,
+          force: true
+        });
+        clearMasterAndScheduleCache();
+        await loadJadwalFromApi(true);
+        setStatus(`Berhasil tarik ulang ${namaBulan} ${tahun} (${res?.total ?? 0} baris)`, "ok");
+      } catch (err) {
+        setStatus("Gagal tarik ulang sheet: " + err.message, "err");
+        notifyAlert("Gagal Tarik Ulang Sheet", err.message, "error");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function hapusDraftKembaliKeSheet(tanggalIso) {
+      const konfirmasi = await notifyConfirm(
+        "Hapus Draft Tanggal Ini?",
+        `Draft lokal untuk tanggal ${tanggalIso} akan dihapus agar tampilan kembali mengikuti data Google Sheet (SYNC). Lanjutkan?`,
+        "Ya, Hapus Draft",
+        "warning"
+      );
+      if (!konfirmasi) return;
+
+      const sb = window.supabaseClient || window.db;
+      if (!sb) {
+        notifyAlert("Error", "Koneksi Supabase tidak ditemukan.", "error");
+        return;
+      }
+
+      setStatus(`Menghapus draft ${tanggalIso}...`, "loading");
+      try {
+        const { error } = await sb
+          .from("draft_jadwal_dinasan_harian")
+          .delete()
+          .eq("tanggal", tanggalIso);
+        if (error) throw error;
+
+        clearMasterAndScheduleCache();
+        await loadJadwalFromApi(true);
+        setStatus(`Draft ${tanggalIso} dihapus — kembali ke Google Sheet`, "ok");
+      } catch (err) {
+        setStatus("Gagal hapus draft: " + err.message, "err");
+        notifyAlert("Gagal Hapus Draft", err.message, "error");
       }
     }
 
