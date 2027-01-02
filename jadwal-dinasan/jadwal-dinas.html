@@ -5474,15 +5474,50 @@ function buildMasterKodeGroups(dateIso = "") {
       localStorage.getItem("loggedInJabatan") ||
       "";
 
-    function loadHeaderProfile() {
+    async function loadHeaderProfile() {
       const namaEl = document.getElementById("penyeliaNama");
       const nippEl = document.getElementById("penyeliaNipp");
       const jabatanEl = document.getElementById("penyeliaJabatan");
       const fotoEl = document.getElementById("penyeliaFoto");
 
-      const displayNama = loggedInNama || "PETUGAS DINAS";
-      const displayNipp = loggedInNipp || "-";
-      const displayJabatan = loggedInJabatan || "PENYELIA DINAS";
+      let displayNama = loggedInNama;
+      let displayNipp = loggedInNipp;
+      let displayJabatan = loggedInJabatan;
+
+      // Fallback: jika sessionStorage/localStorage kosong, coba ambil dari sesi Supabase Auth
+      if (!displayNama || !displayNipp) {
+        const sb = window.supabaseClient || window.db;
+        if (sb?.auth) {
+          try {
+            const { data: { session } } = await sb.auth.getSession();
+            const user = session?.user;
+            if (user) {
+              const meta = user.user_metadata || {};
+              displayNama = displayNama || meta.nama || meta.full_name || user.email || "";
+              displayNipp = displayNipp || meta.nipp || "";
+              displayJabatan = displayJabatan || meta.jabatan || "";
+
+              // Jika masih ada email/nipp, lengkapi nama & jabatan dari tabel pegawai
+              if (displayNipp && (!displayNama || !displayJabatan)) {
+                const { data: peg } = await sb
+                  .from("pegawai")
+                  .select("nama, nipp, jabatan")
+                  .eq("nipp", String(displayNipp).trim())
+                  .maybeSingle();
+                if (peg) {
+                  displayNama = peg.nama || displayNama;
+                  displayNipp = peg.nipp || displayNipp;
+                  displayJabatan = peg.jabatan || displayJabatan;
+                }
+              }
+            }
+          } catch (_) {}
+        }
+      }
+
+      displayNama = displayNama || "PETUGAS DINAS";
+      displayNipp = displayNipp || "-";
+      displayJabatan = displayJabatan || "PENYELIA DINAS";
 
       if (namaEl) namaEl.textContent = displayNama;
       if (nippEl) nippEl.textContent = `NIPP. ${displayNipp}`;
