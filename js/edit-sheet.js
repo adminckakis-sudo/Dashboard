@@ -78,6 +78,11 @@
     }
 
     async function callSheetApi(payload) {
+        // Tunggu config jika belum selesai dimuat
+        if (!window.SYSTEM_CONFIG?.GAS_WEBAPP_URL && typeof window.loadDynamicConfig === 'function') {
+            await window.loadDynamicConfig();
+        }
+
         const url = window.SYSTEM_CONFIG?.GAS_WEBAPP_URL;
         if (!url) throw new Error('GAS_WEBAPP_URL belum diatur di system_settings.');
 
@@ -362,4 +367,5 @@
             if (configStatus) configStatus.textContent = 'GAS_WEBAPP_URL belum diatur';
         }
     };
+    
 })();
