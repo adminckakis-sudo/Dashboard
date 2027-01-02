@@ -609,7 +609,7 @@
                         </div>
                         <div class="form-grid">
                             <div class="form-group">
-                                <label class="form-label" for="SPREADSHEET_JADWAL_SRC_ID">Sumber Jadwal Bulanan <span class="key-tag">SPREADSHEET_JADWAL_SRC_ID</span></label>
+                                <label class="form-label" for="SPREADSHEET_JADWAL_SRC_ID">Sumber Program Dinasan Bulanan <span class="key-tag">SPREADSHEET_JADWAL_SRC_ID</span></label>
                                 <input type="text" id="SPREADSHEET_JADWAL_SRC_ID" name="SPREADSHEET_JADWAL_SRC_ID" class="form-input mono" required />
                                 <span class="form-help">File matriks jadwal bulanan awak KA (kolom tanggal 1–31 dengan baris <code>PROG</code> dan <code>REAL</code>).</span>
                                 <div class="form-help-meta">
@@ -618,35 +618,39 @@
                                 </div>
                             </div>
                             <div class="form-group full-width">
-                                <label class="form-label" for="URL_BUKU_CUTI">Link URL Buku Cuti (Sidebar) <span class="key-tag">URL_BUKU_CUTI</span></label>
-                                <input type="url" id="URL_BUKU_CUTI" name="URL_BUKU_CUTI" class="form-input mono" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
-                                <span class="form-help">URL lengkap Google Sheets (termasuk <code>?gid=...</code>) untuk tautan menu <strong>Buku Cuti</strong> di sidebar halaman Cuti.</span>
-                            </div>
-                            <div class="form-group full-width">
-                                <label class="form-label" for="URL_BUKU_CUTI_MANAGEMENT">Link URL Buku Cuti Management (Sidebar) <span class="key-tag">URL_BUKU_CUTI_MANAGEMENT</span></label>
-                                <input type="url" id="URL_BUKU_CUTI_MANAGEMENT" name="URL_BUKU_CUTI_MANAGEMENT" class="form-input mono" placeholder="https://docs.google.com/spreadsheets/d/.../edit" />
-                                <span class="form-help">URL lengkap Google Sheets (termasuk <code>?gid=...</code>) untuk tautan Buku Cuti Management di sidebar.</span>
-                            </div>
-                            <div class="form-group full-width">
                                 <label class="form-label" for="GAS_WEBAPP_URL">URL Web App Apps Script <span class="key-tag">GAS_WEBAPP_URL</span></label>
                                 <input type="url" id="GAS_WEBAPP_URL" name="GAS_WEBAPP_URL" class="form-input mono" placeholder="https://script.google.com/macros/s/.../exec" />
                                 <span class="form-help">URL hasil deploy Web App dari <code>Code.gs</code> untuk koneksi <code>input-cuti.html</code>.</span>
                             </div>
                             <div class="form-group">
-                                <label class="form-label" for="SPREADSHEET_CUTI_ID">Buku Cuti Awak KA <span class="key-tag">SPREADSHEET_CUTI_ID</span></label>
-                                <input type="text" id="SPREADSHEET_CUTI_ID" name="SPREADSHEET_CUTI_ID" class="form-input mono" required />
-                                <span class="form-help">File rekapitulasi ketidakhadiran/cuti bulanan yang otomatis menggantikan dinasan awak saat sinkronisasi jadwal.</span>
-                                <div class="form-help-meta">
-                                    <span><strong>Nama tab per bulan:</strong> Otomatis mencocokkan alias bulan (misal <code>JAN</code>/<code>JANUARI</code>, <code>AGST</code>/<code>AGUSTUS</code>).</span>
-                                    <span><strong>Dipakai di:</strong> Proses sinkronisasi jadwal bulanan.</span>
-                                </div>
-                                <div class="form-group">
-                                <label class="form-label" for="SPREADSHEET_CUTI_MANAGEMENT_ID">Buku Cuti Management <span class="key-tag">SPREADSHEET_CUTI_MANAGEMENT_ID</span></label>
-                                <input type="text" id="SPREADSHEET_CUTI_MANAGEMENT_ID" name="SPREADSHEET_CUTI_MANAGEMENT_ID" class="form-input mono" />
-                                <span class="form-help">ID Spreadsheet (string di antara <code>/d/</code> dan <code>/edit</code>) untuk file Buku Cuti Management.</span>
+                            <label class="form-label" for="SPREADSHEET_CUTI_ID">Buku Cuti Awak KA <span class="key-tag">SPREADSHEET_CUTI_ID</span></label>
+                            <input type="text" id="SPREADSHEET_CUTI_ID" name="SPREADSHEET_CUTI_ID" class="form-input mono" required />
+                            <span class="form-help">File rekapitulasi ketidakhadiran/cuti bulanan yang otomatis menggantikan dinasan awak saat sinkronisasi jadwal.</span>
+                            <div class="form-help-meta">
+                                <span><strong>Nama tab per bulan:</strong> Otomatis mencocokkan alias bulan (misal <code>JAN</code>/<code>JANUARI</code>, <code>AGST</code>/<code>AGUSTUS</code>).</span>
+                                <span><strong>Dipakai di:</strong> Proses sinkronisasi jadwal bulanan.</span>
                             </div>
-                            </div>
+                        </div> <!-- <-- tutup di sini -->
 
+                        <div class="form-group">
+                            <label class="form-label" for="SPREADSHEET_CUTI_MANAGEMENT_ID">Buku Cuti Management <span class="key-tag">SPREADSHEET_CUTI_MANAGEMENT_ID</span></label>
+                            <input type="text" id="SPREADSHEET_CUTI_MANAGEMENT_ID" name="SPREADSHEET_CUTI_MANAGEMENT_ID" class="form-input mono" />
+                            <span class="form-help">ID Spreadsheet (string di antara <code>/d/</code> dan <code>/edit</code>) untuk file Buku Cuti Management.</span>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label class="form-label">
+                                GID Tab Bulan Buku Cuti
+                                <span class="key-tag">GID_BULAN_CUTI</span>
+                            </label>
+                            <input type="hidden" id="GID_BULAN_CUTI" name="GID_BULAN_CUTI" />
+                            <div id="gidBulanGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-top: 8px;">
+                                <!-- Diisi otomatis oleh JavaScript -->
+                            </div>
+                            <span class="form-help">
+                                Isi angka <code>gid</code> masing-masing tab bulan (Jan–Des), atau <strong>langsung tempel URL lengkap tabnya</strong>—angka <code>gid</code> akan otomatis diambil.
+                            </span>
+                        </div>
                             <div class="form-group full-width">
                                 <label class="form-label" for="SOURCE_SHEET_OVERRIDES">Override Nama Tab Bulan (JSON) <span class="key-tag">SOURCE_SHEET_OVERRIDES</span></label>
                                 <input type="text" id="SOURCE_SHEET_OVERRIDES" name="SOURCE_SHEET_OVERRIDES" class="form-input mono" placeholder='{"desember":"Desembernataru"}' />
@@ -964,6 +968,7 @@
             SOURCE_SHEET_OVERRIDES: '{"desember":"Desembernataru"}',
             KEDUDUKAN_FILTER: "UPT CREW KA KIS",
             CUTI_CODES: "CT, ITMB, TMS, M, CSK",
+            GID_BULAN_CUTI: "",
             DUAL_PREMI_CODES: "1 A/B, 1A/B, 4A/B, 4 A/B, 8A/B, 8 A/B, 11A/B, 11 A/B, 21, 22",
             SEREP_DINASAN_CODES: "15, 16, 18, 20, 21",
             IGNORED_NOTIF_KA: "LU1001, U55",
@@ -1020,12 +1025,76 @@
                 document.getElementById(btn.dataset.tab)?.classList.add("active");
             });
         });
+        const GID_MONTHS = [
+            [1, "Januari"], [2, "Februari"], [3, "Maret"], [4, "April"],
+            [5, "Mei"], [6, "Juni"], [7, "Juli"], [8, "Agustus"],
+            [9, "September"], [10, "Oktober"], [11, "November"], [12, "Desember"]
+        ];
 
+        function extractGidValue(raw) {
+            const str = String(raw || "").trim();
+            const match = str.match(/[?&#]gid=(\d+)/i);
+            if (match) return match[1];
+            return str.replace(/\D/g, "");
+        }
+
+        function buildGidBulanGrid() {
+            const grid = document.getElementById("gidBulanGrid");
+            if (!grid) return;
+
+            grid.innerHTML = GID_MONTHS.map(([num, label]) => `
+                <div style="display: flex; flex-direction: column; gap: 4px;">
+                    <label for="gid-month-${num}" style="font-size: 0.72rem; font-weight: 700; color: #334155;">${label}</label>
+                    <input type="text" id="gid-month-${num}" data-gid-month="${num}" class="form-input mono"
+                        placeholder="Angka GID / URL" style="min-height: 36px; padding: 6px 10px;" />
+                </div>
+            `).join("");
+
+            grid.querySelectorAll("input[data-gid-month]").forEach((input) => {
+                input.addEventListener("input", () => {
+                    syncGidGridToHidden();
+                    if (typeof setDirty === "function") setDirty(true);
+                });
+                input.addEventListener("blur", () => {
+                    const clean = extractGidValue(input.value);
+                    if (input.value !== clean) {
+                        input.value = clean;
+                        syncGidGridToHidden();
+                    }
+                });
+            });
+        }
+
+        function syncGidGridToHidden() {
+            const hidden = document.getElementById("GID_BULAN_CUTI");
+            if (!hidden) return;
+            const obj = {};
+            document.querySelectorAll("input[data-gid-month]").forEach((input) => {
+                const clean = extractGidValue(input.value);
+                if (clean) obj[input.dataset.gidMonth] = clean;
+            });
+            hidden.value = Object.keys(obj).length ? JSON.stringify(obj) : "";
+        }
+
+        function syncHiddenToGidGrid(jsonStr) {
+            let parsed = {};
+            try {
+                parsed = jsonStr ? JSON.parse(jsonStr) : {};
+            } catch {
+                parsed = {};
+            }
+            document.querySelectorAll("input[data-gid-month]").forEach((input) => {
+                const val = parsed?.[input.dataset.gidMonth] ?? "";
+                input.value = String(val);
+            });
+        }
+        buildGidBulanGrid();
         function populateForm(cfg) {
             Object.keys(FALLBACK_CONFIG).forEach((key) => {
                 const el = document.getElementById(key);
                 if (el) el.value = cfg[key] ?? FALLBACK_CONFIG[key];
             });
+            syncHiddenToGidGrid(cfg.GID_BULAN_CUTI ?? FALLBACK_CONFIG.GID_BULAN_CUTI);
         }
 
         function validateSettings(payload) {

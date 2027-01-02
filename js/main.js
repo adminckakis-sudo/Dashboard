@@ -1,5 +1,5 @@
 // ==========================================================================
-// DASHBOARD REKAPITULASI UPT CREW KA KELAS C KISARAN
+// DASHBOARD REKAPITULASI UPT CREW KA
 // Modul Logika Data & Interaktivitas Antarmuka (Terintegrasi Supabase)
 // ==========================================================================
 
@@ -44,7 +44,7 @@ function formatTanggalISO(dateObj) {
 // ==========================================================================
 // ATURAN PENGURUTAN JABATAN & NIPP TERKECIL
 // 1. KUPT Crew KA -> 2. Penyelia Instruktur -> 3. Penyelia Dinas
-// -> 4. Masinis Muda -> 5. Masinis Madya -> 6. Masinis Pertama (NIPP terkecil)
+// -> 4. Masinis Madya -> 5. Masinis Muda -> 6. Masinis Pertama (NIPP terkecil)
 // ==========================================================================
 function getBobotJabatan(jabatan) {
     const j = String(jabatan || '').toUpperCase().trim();
@@ -110,21 +110,8 @@ const NAMA_BULAN_LENGKAP = [
 
 const NAMA_BULAN_PENDEK = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-const DEFAULT_SPREADSHEET_CUTI_ID = '1X_NX9VxRqUX5jtBNjyQU3pHPaz6btw6Y';
-const DEFAULT_GID_BULAN_CUTI = {
-    1: '1431013582',  // JAN
-    2: '839387196',   // FEB
-    3: '1121946916',  // MAR
-    4: '1597067271',  // APR
-    5: '1092692501',  // MEI
-    6: '2067665246',  // JUNI
-    7: '617758769',   // JULI
-    8: '19464564',    // AGST
-    9: '1949858755',  // SEPT
-    10: '1190691987', // OKT
-    11: '1428406699', // NOV
-    12: '862241999'   // DES
-};
+const DEFAULT_SPREADSHEET_CUTI_ID = '';
+const DEFAULT_GID_BULAN_CUTI = {};
 
 function getSpreadsheetCutiId() {
     const cfg = window.SYSTEM_CONFIG || {};
@@ -142,13 +129,13 @@ function getGidBulanCuti() {
         const parsed = JSON.parse(raw);
         return (parsed && typeof parsed === 'object') ? parsed : DEFAULT_GID_BULAN_CUTI;
     } catch (e) {
-        console.warn('Format JSON GID_BULAN_CUTI tidak valid, pakai default:', e);
+        console.warn('Format JSON GID_BULAN_CUTI tidak valid:', e);
         return DEFAULT_GID_BULAN_CUTI;
     }
 }
 
 let cacheDataPegawai = [];
-let cacheNippBukuCutiPerBulan = {}; // Format: { "2026-1": Set(["45100", ...]), ... }
+let cacheNippBukuCutiPerBulan = {}; // Format: { "2027-1-<sheetId>-<gid>": Set([...]) }
 
 function parseCsvLine(line) {
     const result = [];
@@ -171,7 +158,12 @@ function parseCsvLine(line) {
 
 // Ambil daftar NIPP yang terdaftar pada sheet bulan tertentu di Buku Cuti (1..12)
 async function getDaftarNippBukuCutiBulan(bulanSql, tahun = new Date().getFullYear()) {
-    const key = `${tahun}-${bulanSql}`;
+    const spreadsheetId = getSpreadsheetCutiId();
+    const gidMap = getGidBulanCuti();
+    const gid = gidMap[bulanSql];
+    if (!spreadsheetId || !gid) return null;
+
+    const key = `${tahun}-${bulanSql}-${spreadsheetId}-${gid}`;
     if (cacheNippBukuCutiPerBulan[key]) {
         return cacheNippBukuCutiPerBulan[key];
     }
@@ -189,12 +181,9 @@ async function getDaftarNippBukuCutiBulan(bulanSql, tahun = new Date().getFullYe
         }
     }
 
-   const gidMap = getGidBulanCuti();
-  const gid = gidMap[bulanSql];
-  if (!gid) return null;
-
-  try {
-      const url = `https://docs.google.com/spreadsheets/d/${getSpreadsheetCutiId()}/export?format=csv&gid=${gid}&_t=${Date.now()}`;        const res = await fetch(url);
+    try {
+        const url = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv&gid=${gid}&_t=${Date.now()}`;
+        const res = await fetch(url);
         if (!res.ok) return null;
 
         const text = await res.text();
@@ -212,7 +201,6 @@ async function getDaftarNippBukuCutiBulan(bulanSql, tahun = new Date().getFullYe
             }
         }
 
-        // Hanya simpan jika sheet memang berisi daftar pegawai (menghindari sheet kosong total)
         if (nippSet.size > 0) {
             cacheNippBukuCutiPerBulan[key] = nippSet;
             sessionStorage.setItem(storageKey, JSON.stringify([...nippSet]));
@@ -269,7 +257,6 @@ async function muatDataDashboard() {
 
         cacheDataPegawai = [];
 
-        // Saring hanya pegawai yang NIPP-nya ada di Buku Cuti bulan berjalan
         const pegawaiTerfilter = (resPegawai.data || []).filter(p => {
             const nippClean = String(p.nipp || '').replace(/\D/g, '').trim();
             if (nippTerdaftarBulanIni && nippTerdaftarBulanIni.size > 0) {
@@ -286,7 +273,6 @@ async function muatDataDashboard() {
             const jabatan = String(p.jabatan || '').toUpperCase();
             const kelompok = String(p.kelompok || '').toUpperCase();
 
-            // Statistik KPI ASP hanya menghitung Masinis / Asisten Masinis
             const isAsp = kelompok === 'ASP' || jabatan.includes('MASINIS') || jabatan.includes('ASP');
             if (!isAsp) return;
 
@@ -393,7 +379,6 @@ async function muatRekapBulanan(bulanIdx, tahunParam = new Date().getFullYear())
 
         if (resRekap.error) throw resRekap.error;
 
-        // Jangan tampilkan apabila NIPP tidak ditemukan di Buku Cuti pada bulan yang dipilih
         const dataTerfilter = (resRekap.data || []).filter(row => {
             const nippClean = String(row.nipp || '').replace(/\D/g, '').trim();
             if (nippTerdaftarBulanIni && nippTerdaftarBulanIni.size > 0) {
@@ -813,7 +798,6 @@ async function muatDataSisaCuti(tahunParam = new Date().getFullYear()) {
             }
         });
 
-        // Saring hanya pegawai yang NIPP-nya terdaftar pada Buku Cuti bulan aktif
         const dataTerfilter = (resSisaCuti.data || []).filter(row => {
             const nippClean = String(row.nipp || '').replace(/\D/g, '').trim();
             if (nippTerdaftarBulanIni && nippTerdaftarBulanIni.size > 0) {
@@ -970,7 +954,6 @@ async function muatDataCetakPDF(bulanIdx, tahunParam = new Date().getFullYear())
             }
         }
 
-        // Jangan tampilkan apabila NIPP tidak ditemukan di Buku Cuti pada bulan yang dipilih
         const dataTerfilter = (resRekap.data || []).filter(row => {
             const nippClean = String(row.nipp || '').replace(/\D/g, '').trim();
             if (nippTerdaftarBulanIni && nippTerdaftarBulanIni.size > 0) {
@@ -1204,7 +1187,7 @@ function aktifkanPencarianDashboardCuti() {
 }
 
 
-// 10. SINKRONISASI OTOMATIS GOOGLE SHEETS (BUKU CUTI 2026) -> SUPABASE
+// 10. SINKRONISASI OTOMATIS GOOGLE SHEETS (BUKU CUTI) -> SUPABASE
 let isSyncingBukuCuti = false;
 
 async function sinkronkanBukuCutiKeSupabase(tahun = new Date().getFullYear(), paksa = false) {
@@ -1213,23 +1196,50 @@ async function sinkronkanBukuCutiKeSupabase(tahun = new Date().getFullYear(), pa
     const db = getSupabase();
     if (!db) return;
 
+    const spreadsheetId = getSpreadsheetCutiId();
+    const gidMap = getGidBulanCuti();
+    const gidEntries = Object.entries(gidMap).filter(([, gid]) => String(gid || '').trim() !== '');
+    const statusText = document.getElementById('status-sync-cuti');
+
+    if (!spreadsheetId || gidEntries.length === 0) {
+        if (statusText) {
+            statusText.textContent = 'SPREADSHEET_CUTI_ID / GID_BULAN_CUTI belum diatur di Pengaturan Sistem.';
+        }
+        return;
+    }
+
+    const configSignature = `${spreadsheetId}|${JSON.stringify(gidMap)}`;
     const storageKey = `last_sync_buku_cuti_${tahun}`;
-    const lastSync = parseInt(sessionStorage.getItem(storageKey) || '0', 10);
+    const signatureKey = `sig_buku_cuti_${tahun}`;
+
+    const lastSync = parseInt(localStorage.getItem(storageKey) || '0', 10);
+    const lastSignature = localStorage.getItem(signatureKey) || '';
+    const configBerubah = lastSignature !== configSignature;
     const jedaMs = 5 * 60 * 1000;
-    if (!paksa && Date.now() - lastSync < jedaMs) {
+
+    if (configBerubah) {
+        // Bersihkan cache NIPP lama di sessionStorage & memori
+        Object.keys(sessionStorage).forEach(k => {
+            if (k.startsWith('buku_cuti_nipp_')) sessionStorage.removeItem(k);
+        });
+        cacheNippBukuCutiPerBulan = {};
+    }
+
+    if (!paksa && !configBerubah && (Date.now() - lastSync < jedaMs)) {
         return;
     }
 
     isSyncingBukuCuti = true;
     const btnSync = document.getElementById('btn-sync-cuti');
-    const statusText = document.getElementById('status-sync-cuti');
 
     if (btnSync) {
         btnSync.disabled = true;
         btnSync.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyinkronkan...</span>';
     }
     if (statusText) {
-        statusText.textContent = 'Menyinkronkan data terbaru dari Google Sheets...';
+        statusText.textContent = configBerubah
+            ? 'Konfigurasi spreadsheet baru terdeteksi, menyesuaikan database...'
+            : 'Menyinkronkan data terbaru dari Google Sheets...';
     }
 
     try {
@@ -1242,11 +1252,12 @@ async function sinkronkanBukuCutiKeSupabase(tahun = new Date().getFullYear(), pa
         const validNippSet = new Set((pegawaiRows || []).map(p => String(p.nipp).trim()));
         const recordsToUpsert = [];
         const activeKeysSet = new Set();
-        const berhasilBulan = new Set(); // Tambahan: catat bulan yang berhasil di-fetch
+        const berhasilBulan = new Set();
 
-        const fetchPromises = Object.entries(getGidBulanCuti()).map(async ([bulanStr, gid]) => {
-        const bulan = parseInt(bulanStr, 10);
-        const url = `https://docs.google.com/spreadsheets/d/${getSpreadsheetCutiId()}/export?format=csv&gid=${gid}&_t=${Date.now()}`;            const res = await fetch(url);
+        const fetchPromises = gidEntries.map(async ([bulanStr, gid]) => {
+            const bulan = parseInt(bulanStr, 10);
+            const url = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv&gid=${gid}&_t=${Date.now()}`;
+            const res = await fetch(url);
             if (!res.ok) return;
 
             const text = await res.text();
@@ -1286,17 +1297,28 @@ async function sinkronkanBukuCutiKeSupabase(tahun = new Date().getFullYear(), pa
                 }
             }
 
-            // Tandai bulan ini berhasil di-fetch dan di-parse
             berhasilBulan.add(bulan);
 
             if (nippSheetBulanSet.size > 0) {
-                const key = `${tahun}-${bulan}`;
+                const key = `${tahun}-${bulan}-${spreadsheetId}-${gid}`;
                 cacheNippBukuCutiPerBulan[key] = nippSheetBulanSet;
                 sessionStorage.setItem(`buku_cuti_nipp_${key}`, JSON.stringify([...nippSheetBulanSet]));
             }
         });
 
         await Promise.all(fetchPromises);
+
+        // Jika URL/GID berubah dan sheet baru berhasil dibaca, hapus semua data sync lama tahun ini
+        if (configBerubah && berhasilBulan.size > 0) {
+            const { error: errDelOldConfig } = await db
+                .from('jadwal_harian')
+                .delete()
+                .eq('catatan', 'Sinkronisasi Buku Cuti Google Sheets')
+                .gte('tanggal', `${tahun}-01-01`)
+                .lte('tanggal', `${tahun}-12-31`);
+
+            if (errDelOldConfig) throw errDelOldConfig;
+        }
 
         for (let i = 0; i < recordsToUpsert.length; i += 500) {
             const batch = recordsToUpsert.slice(i, i + 500);
@@ -1315,7 +1337,6 @@ async function sinkronkanBukuCutiKeSupabase(tahun = new Date().getFullYear(), pa
             .lte('tanggal', `${tahun}-12-31`);
 
         if (!errFetchOld && existingSyncRows) {
-            // Hanya hapus baris lama pada bulan yang berhasil di-fetch
             const idsToDelete = existingSyncRows
                 .filter(row => {
                     const bln = parseInt(String(row.tanggal).split('-')[1], 10);
@@ -1328,7 +1349,8 @@ async function sinkronkanBukuCutiKeSupabase(tahun = new Date().getFullYear(), pa
                 await db.from('jadwal_harian').delete().in('id', batchIds);
             }
         }
-        sessionStorage.setItem(storageKey, String(Date.now()));
+        localStorage.setItem(storageKey, String(Date.now()));
+        localStorage.setItem(signatureKey, configSignature);
 
         if (statusText) {
             const waktu = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -1352,7 +1374,7 @@ async function sinkronkanBukuCutiKeSupabase(tahun = new Date().getFullYear(), pa
             await prosesFilterBulan();
         }
     } catch (err) {
-        console.error('Gagal sinkronisasi otomatis Buku Cuti:', err);
+        console.error('Gagal sinkronisasi otomatis Buku Cuti:', err?.message || err, err);
         if (statusText) {
             statusText.textContent = 'Sinkronisasi otomatis tertunda: ' + (err.message || 'Periksa akses sheet');
         }
@@ -1371,6 +1393,9 @@ window.addEventListener('DOMContentLoaded', async () => {
     if (typeof window.loadDynamicConfig === 'function') {
         await window.loadDynamicConfig();
     }
+
+    // Tambahkan baris ini agar selalu cek & sinkron otomatis saat halaman dibuka
+    await sinkronkanBukuCutiKeSupabase();
 
     if (document.getElementById('val-asp')) {
         muatDataDashboard();
