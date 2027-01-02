@@ -646,6 +646,24 @@
             padding: 0.35rem 0.5rem;
         }
 
+        .embed-wrapper-full {
+            width: 100%;
+            height: auto;
+            min-height: 1150px; /* sesuaikan jika tanda tangan masih terpotong, atau gunakan auto-resize JS */
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 1px solid var(--kai-border-strong);
+            background: #0f172a;
+        }
+
+        .embed-wrapper-full iframe {
+            width: 100%;
+            height: 100%;
+            min-height: 1150px;
+            border: 0;
+            display: block;
+        }
+
         .footer-link { color: var(--kai-orange-bright); font-weight: 700; text-decoration: none; }
         .footer-link:hover { color: #ffffff; }
 
@@ -747,6 +765,46 @@
 
         .tv-modal-footer { padding: 0.8rem 1.5rem; border-top: 1px solid var(--kai-border); display: flex; justify-content: space-between; align-items: center; }
         .tv-modal-count { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; }
+        
+        .schedule-dual-grid {
+            display: grid;
+            grid-template-columns: 1fr; /* Atas (Hari Ini) & Bawah (Esok Hari) */
+            gap: 2rem;
+            width: 100%;
+        }
+
+        .schedule-dual-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            min-width: 0;
+        }
+
+        .schedule-dual-label {
+            font-size: 1.25rem; /* Lebih besar & jelas untuk jarak pandang TV */
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--kai-orange-bright);
+            padding-left: 0.75rem;
+            border-left: 5px solid var(--kai-orange);
+        }
+
+        .schedule-empty-state {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 220px;
+            padding: 2.5rem;
+            border-radius: var(--radius-md);
+            border: 2px dashed var(--kai-border-strong);
+            background: rgba(15, 23, 42, 0.55);
+            color: var(--text-main);
+            font-size: 1.35rem; /* Efektif dibaca di TV */
+            font-weight: 700;
+            line-height: 1.5;
+        }
 
         /* 7. SKELETON & MATRIKS ASP */
         .tv-skeleton {
@@ -797,7 +855,7 @@
         @media (max-width: 1100px) {
             .tv-header { flex-direction: column; align-items: flex-start; }
             .header-controls { width: 100%; flex-wrap: wrap; justify-content: space-between; }
-            .tv-top-layout, .tv-kpi-grid, .cert-charts-grid, .jabatan-split-grid, .nav-row-3, .nav-row-4 { grid-template-columns: 1fr; }
+            .tv-top-layout, .tv-kpi-grid, .cert-charts-grid, .jabatan-split-grid, .nav-row-3, .nav-row-4, .schedule-dual-grid { grid-template-columns: 1fr; }
             .cert-status-strip { grid-template-columns: repeat(2, 1fr); }
         }
     </style>
@@ -1036,17 +1094,27 @@
         </div>
     </section>
 
-    <!-- 7. WIDGET JADWAL DINASAN (MENGGUNAKAN jadwal-dinas-viewer.html) -->
+    <!-- 7. WIDGET JADWAL DINASAN (HARI INI & ESOK HARI BERDAMPINGAN, TANPA TOMBOL) -->
     <section class="schedule-section">
         <div class="schedule-header">
             <h2 class="schedule-title"><span class="card-title-accent"></span><span id="tvJadwalTitle">Jadwal Dinasan Awak KA</span></h2>
-            <div class="schedule-actions">
-                <button type="button" id="btn-reload-frame" class="tv-action-btn">Refresh</button>
-                <a href="./jadwal-dinasan/jadwal-dinas-viewer.html" target="_blank" rel="noopener" class="tv-action-btn">Buka Penuh</a>
-            </div>
         </div>
-        <div class="embed-wrapper">
-            <iframe id="iframe-o241" src="./jadwal-dinasan/jadwal-dinas-viewer.html" title="Jadwal Dinasan Awak KA"></iframe>
+        <div class="schedule-dual-grid">
+            <div class="schedule-dual-card">
+                <div class="schedule-dual-label">Dinasan Hari Ini</div>
+                <div class="embed-wrapper-full">
+                    <iframe id="iframe-o241-today" src="./jadwal-dinasan/jadwal-dinas-viewer.html" title="Jadwal Dinasan Hari Ini" scrolling="no"></iframe>
+                </div>
+            </div>
+            <div class="schedule-dual-card">
+                <div class="schedule-dual-label">Dinasan Esok Hari</div>
+                <div id="tomorrow-unpublished-msg" class="schedule-empty-state" style="display: flex;">
+                    Memeriksa jadwal dinasan esok hari...
+                </div>
+                <div class="embed-wrapper-full" id="wrapper-o241-tomorrow" style="display: none;">
+                    <iframe id="iframe-o241-tomorrow" src="" title="Jadwal Dinasan Esok Hari" scrolling="no"></iframe>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -1274,15 +1342,102 @@
         }
         setTimeout(() => setInterval(autoScroll, 50), 60000);
 
-        document.getElementById('btn-reload-frame').addEventListener('click', () => {
-            const f = document.getElementById('iframe-o241');
-            const src = f.src; f.src = 'about:blank'; setTimeout(() => f.src = src, 100);
-        });
         document.getElementById('btn-reload-pantauan').addEventListener('click', () => {
             const f = document.getElementById('iframe-pantauan');
             const src = f.src; f.src = 'about:blank'; setTimeout(() => f.src = src, 100);
         });
+        function getDateIsoOffset(daysOffset) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysOffset);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
 
+        function setIframeDate(iframe, daysOffset) {
+            if (!iframe) return;
+            try {
+                const doc = iframe.contentDocument || iframe.contentWindow.document;
+                if (!doc) return;
+                const dateInput = doc.querySelector('input[type="date"]');
+                if (!dateInput) return;
+
+                const targetDate = getDateIsoOffset(daysOffset);
+                if (dateInput.value !== targetDate) {
+                    dateInput.value = targetDate;
+                    dateInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    dateInput.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            } catch (e) {
+                console.warn('Gagal mengatur tanggal iframe:', e);
+            }
+        }
+        function hideButtonsAndFit(iframe) {
+            if (!iframe) return;
+            try {
+                const doc = iframe.contentDocument || iframe.contentWindow.document;
+                if (!doc) return;
+
+                if (!doc.getElementById('tv-embed-hide-btns')) {
+                    const style = doc.createElement('style');
+                    style.id = 'tv-embed-hide-btns';
+                    style.textContent = `
+                        button,
+                        .btn,
+                        .btn-group,
+                        .action-bar,
+                        .toolbar,
+                        .command-bar,
+                        .no-print,
+                        a.btn,
+                        [role="button"] {
+                            display: none !important;
+                        }
+                        body, html {
+                            overflow: hidden !important;
+                        }
+                        table {
+                            font-size: 16px !important;
+                        }
+                        th, td {
+                            padding: 6px 8px !important;
+                        }
+                    `;
+                    doc.head.appendChild(style);
+                }
+
+                const h = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight);
+                if (h > 200) {
+                    iframe.style.height = h + 'px';
+                    if (iframe.parentElement) iframe.parentElement.style.minHeight = h + 'px';
+                }
+            } catch (e) {
+                console.warn('Gagal memproses iframe:', e);
+            }
+        }
+
+        const iframeToday = document.getElementById('iframe-o241-today');
+        const iframeTomorrow = document.getElementById('iframe-o241-tomorrow');
+
+        if (iframeToday) {
+            iframeToday.addEventListener('load', () => {
+                setIframeDate(iframeToday, 0);
+                hideButtonsAndFit(iframeToday);
+                setTimeout(() => hideButtonsAndFit(iframeToday), 1200);
+                setTimeout(() => hideButtonsAndFit(iframeToday), 3000);
+            });
+        }
+
+        if (iframeTomorrow) {
+            iframeTomorrow.addEventListener('load', () => {
+                setIframeDate(iframeTomorrow, 1);
+                hideButtonsAndFit(iframeTomorrow);
+                setTimeout(() => { setIframeDate(iframeTomorrow, 1); hideButtonsAndFit(iframeTomorrow); }, 1200);
+                setTimeout(() => hideButtonsAndFit(iframeTomorrow), 3000);
+                setTimeout(() => hideButtonsAndFit(iframeTomorrow), 4500);
+            });
+        }
         function applyDynamicConfig() {
             const cfg = getCfg();
             const divre = cfg.SITE_DIVRE || 'DIVRE I SUMATERA UTARA';
@@ -1811,6 +1966,56 @@
             if (skelEl) skelEl.style.display = 'none';
             if (wrapperEl) wrapperEl.style.display = 'block';
         }
+        async function checkTomorrowSchedulePublished() {
+            const db = getDb();
+            const msgEl = document.getElementById('tomorrow-unpublished-msg');
+            const wrapEl = document.getElementById('wrapper-o241-tomorrow');
+            const iframeEl = document.getElementById('iframe-o241-tomorrow');
+            if (!msgEl || !wrapEl || !iframeEl) return;
+
+            const tomorrowIso = getDateIsoOffset(1); // 2027-01-03
+
+            if (!db) {
+                wrapEl.style.display = 'none';
+                msgEl.style.display = 'flex';
+                msgEl.textContent = `Jadwal dinasan esok hari (${tomorrowIso}) belum dipublish.`;
+                return;
+            }
+
+            try {
+                const { data, error } = await db
+                    .from('jadwal_dinasan_publish')
+                    .select('tanggal')
+                    .eq('tanggal', tomorrowIso)
+                    .limit(1);
+
+                if (error) throw error;
+
+                if (!data || data.length === 0) {
+                    // Belum dipublish -> tampilkan notifikasi, sembunyikan iframe
+                    wrapEl.style.display = 'none';
+                    msgEl.style.display = 'flex';
+                    msgEl.textContent = `Jadwal dinasan esok hari (${tomorrowIso}) belum dipublish.`;
+                } else {
+                    // Sudah dipublish -> tampilkan iframe dengan tanggal esok hari
+                    msgEl.style.display = 'none';
+                    wrapEl.style.display = 'block';
+                    iframeEl.src = './jadwal-dinasan/jadwal-dinas-viewer.html?tanggal=' + encodeURIComponent(tomorrowIso);
+                    iframeEl.addEventListener('load', () => {
+                        setIframeDate(iframeEl, 1);
+                        if (typeof hideButtonsAndFit === 'function') {
+                            hideButtonsAndFit(iframeEl);
+                            setTimeout(() => hideButtonsAndFit(iframeEl), 1200);
+                        }
+                    }, { once: true });
+                }
+            } catch (err) {
+                console.warn('Gagal mengecek status publish jadwal esok hari:', err);
+                wrapEl.style.display = 'none';
+                msgEl.style.display = 'flex';
+                msgEl.textContent = `Jadwal dinasan esok hari (${tomorrowIso}) belum dipublish.`;
+            }
+        }
 
         window.openCertCardByIndex = function(idx) {
             const item = certRawData[idx]; if (!item) return;
@@ -1870,7 +2075,11 @@
         document.addEventListener('DOMContentLoaded', async () => {
             if (typeof window.loadDynamicConfig === 'function') await window.loadDynamicConfig();
             applyDynamicConfig();
-            await Promise.all([loadPersonnelAndEotmFromSupabase(), loadCertificationFromSupabase()]);
+            await Promise.all([
+            loadPersonnelAndEotmFromSupabase(),
+            loadCertificationFromSupabase(),
+            checkTomorrowSchedulePublished()
+        ]);
         });
     })();
 </script>
