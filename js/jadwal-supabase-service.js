@@ -473,7 +473,7 @@
    */
   async function saveJadwalHarianDraft({ tanggal, records, actor_email }) {
     const sb = getClient();
-    const callerNipp = String(localStorage.getItem("loggedInUserNipp") || "").trim();
+    const callerNipp = getCallerNipp();
 
     const { data, error } = await sb.rpc("simpan_draft_jadwal_harian", {
       input_nipp: callerNipp,
@@ -494,7 +494,7 @@
    */
   async function kirimJadwalHarian({ tanggal, records, actor_email }) {
     const sb = getClient();
-    const callerNipp = String(localStorage.getItem("loggedInUserNipp") || "").trim();
+    const callerNipp = getCallerNipp();
 
     if (!records || records.length === 0) {
       throw new Error(`Tidak ada data untuk dikirim pada tanggal ${tanggal}`);
@@ -532,7 +532,7 @@
    */
   async function syncJadwalDariSumber({ nipp, bulan, tahun, tanggal, force }) {
     const sb = getClient();
-    const callerNipp = String(nipp || localStorage.getItem("loggedInUserNipp") || "").trim();
+    const callerNipp = String(nipp || getCallerNipp()).trim();
     const { data, error } = await sb.functions.invoke("sync-jadwal-sumber", {
       body: { nipp: callerNipp, bulan, tahun, tanggal, force: Boolean(force) }
     });
@@ -577,4 +577,13 @@
     fetchPenyeliaTerkirimByTanggal,
     fetchAkumulasiJamKa
   };
+  function getCallerNipp() {
+    return String(
+      sessionStorage.getItem("loggedInUserNipp") ||
+      localStorage.getItem("loggedInUserNipp") ||
+      sessionStorage.getItem("loggedInNipp") ||
+      localStorage.getItem("loggedInNipp") ||
+      ""
+    ).trim();
+  }
 })();
